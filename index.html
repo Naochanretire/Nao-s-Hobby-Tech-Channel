@@ -1,0 +1,4685 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RealTrack Studio — ギター＆キーボード実曲練習プレイヤー</title>
+  <style>
+    /* ==========================================================================
+       1. Design Tokens & Studio Dark Theme
+       ========================================================================== */
+    :root {
+      --bg-base: #0f141e;
+      --bg-panel: #161d2b;
+      --bg-card: #1e2738;
+      --bg-hover: #263248;
+      --border-subtle: #2b3850;
+      --border-strong: #3d5070;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #9fb0cc;
+      --text-muted: #6d7f9e;
+
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-dark: #d97706;
+      --amber-glow: rgba(245, 158, 11, 0.16);
+
+      --cyan: #06b6d4;
+      --cyan-light: #22d3ee;
+      --cyan-glow: rgba(6, 182, 212, 0.16);
+
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --emerald-glow: rgba(16, 185, 129, 0.16);
+
+      --rose: #f43f5e;
+      --rose-glow: rgba(244, 63, 94, 0.16);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --transition: 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html { font-size: 16px; scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 10% 0%, rgba(245, 158, 11, 0.07), transparent 34%),
+        radial-gradient(circle at 90% 6%, rgba(6, 182, 212, 0.07), transparent 34%);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    /* ==========================================================================
+       2. Top Header
+       ========================================================================== */
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: rgba(15, 20, 30, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--amber-light), var(--amber-dark));
+      color: #0f141e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-panel);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      padding: 7px 13px;
+      min-height: 36px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-btn:hover { color: var(--text-primary); background: var(--bg-card); }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
+      color: #0f141e;
+      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.28);
+    }
+
+    /* ==========================================================================
+       3. Layout & Reusable Cards / Buttons
+       ========================================================================== */
+    .container {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      transition: var(--transition);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn-sm { padding: 5px 10px; min-height: 32px; font-size: 0.78rem; }
+
+    .btn-amber {
+      background: linear-gradient(135deg, var(--amber), var(--amber-dark));
+      color: #0f141e;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+    }
+    .btn-amber:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-surface {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+    .btn-surface:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+    .btn-cyan {
+      background: var(--cyan-glow);
+      color: var(--cyan-light);
+      border: 1px solid rgba(6, 182, 212, 0.42);
+    }
+    .btn-cyan:hover { background: rgba(6, 182, 212, 0.26); }
+
+    .btn-emerald {
+      background: var(--emerald-glow);
+      color: var(--emerald-light);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .btn-emerald:hover { background: rgba(16, 185, 129, 0.26); }
+
+    .btn-emerald.active {
+      background: var(--emerald);
+      color: #0f141e;
+      border-color: var(--emerald-light);
+    }
+
+    .btn-rose {
+      background: var(--rose-glow);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: rgba(15, 20, 30, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      min-height: 40px;
+      font-size: 0.88rem;
+      transition: var(--transition);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px var(--amber-glow);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: var(--radius-full);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .badge-amber { background: var(--amber-glow); color: var(--amber-light); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-cyan { background: var(--cyan-glow); color: var(--cyan-light); border: 1px solid rgba(6, 182, 212, 0.35); }
+    .badge-emerald { background: var(--emerald-glow); color: var(--emerald-light); border: 1px solid rgba(16, 185, 129, 0.35); }
+
+    /* ==========================================================================
+       4. Source Mode Tabs & Source Panels
+       ========================================================================== */
+    .source-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .source-tab {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      text-align: left;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .source-tab:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+    .source-tab.active {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), var(--bg-card));
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .source-tab-title { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
+    .source-tab-desc { font-size: 0.74rem; color: var(--text-secondary); }
+
+    .source-pane { display: none; }
+    .source-pane.active { display: block; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-align: center;
+      background: rgba(15, 20, 30, 0.45);
+      transition: var(--transition);
+      cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--amber);
+      background: var(--amber-glow);
+    }
+
+    /* Waveform Canvas */
+    .wave-wrap {
+      position: relative;
+      width: 100%;
+      height: 126px;
+      margin-top: 12px;
+      background: #0c111a;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .wave-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* EQ Grid */
+    .eq-panel {
+      margin-top: 14px;
+      padding: 14px;
+      background: rgba(15, 20, 30, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .eq-sliders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .eq-band-top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+
+    .range {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--bg-card);
+      -webkit-appearance: none;
+      appearance: none;
+      outline: none;
+    }
+    .range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--amber-light);
+      border: 2px solid var(--bg-base);
+      cursor: pointer;
+    }
+
+    /* YouTube Container */
+    .yt-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .yt-layout.yt-expanded {
+      grid-template-columns: 1fr;
+    }
+    .yt-layout.yt-expanded .yt-side-tips {
+      display: none;
+    }
+
+    .yt-frame-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0a0e16;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .yt-frame-box iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Active YouTube Song URL Bar */
+    .yt-active-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(15, 20, 30, 0.72));
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: var(--radius-md);
+    }
+
+    .yt-active-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .yt-active-name {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-direct-link {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--cyan-light);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-all;
+      transition: var(--transition);
+    }
+    .yt-direct-link:hover { color: var(--amber-light); }
+
+    /* YouTube 9-Song & Custom Preset Section */
+    .yt-presets-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .yt-presets-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .yt-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .yt-add-panel {
+      display: none;
+      margin-bottom: 14px;
+      padding: 16px;
+      background: rgba(15, 20, 30, 0.65);
+      border: 1px solid var(--amber);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    .yt-add-panel.open { display: block; }
+
+    .yt-add-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .yt-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .yt-field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .yt-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 12px;
+    }
+
+    .yt-preset-card {
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .yt-preset-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .yt-preset-card.active {
+      border-color: var(--amber);
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.18), var(--bg-card));
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .yt-preset-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .yt-preset-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .yt-preset-artist {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .yt-preset-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .yt-preset-url-box {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(15, 20, 30, 0.65);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .yt-preset-chords {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--amber-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .yt-card-actions a.btn {
+      text-decoration: none;
+    }
+
+    .yt-presets-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .yt-presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .yt-preset-card {
+      text-align: left;
+      padding: 12px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .yt-preset-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .yt-preset-card.active {
+      border-color: var(--amber);
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.18), var(--bg-card));
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .yt-preset-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .yt-preset-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .yt-preset-chords {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--amber-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .yt-preset-note {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* MIDI & Classics Grid */
+    .classics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .classic-card {
+      text-align: left;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .classic-card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+    .classic-card.active {
+      border-color: var(--amber);
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), var(--bg-card));
+    }
+
+    /* ==========================================================================
+       5. Unified Transport, Speed & A-B Loop Controller
+       ========================================================================== */
+    .transport-card {
+      background: linear-gradient(180deg, #1b2435 0%, var(--bg-panel) 100%);
+      border: 1px solid var(--border-strong);
+    }
+
+    .transport-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .transport-btns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-readout {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--amber-light);
+      background: rgba(15, 20, 30, 0.7);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-readout span { color: var(--text-muted); font-size: 0.95rem; }
+
+    /* Master Progress Bar */
+    .seek-bar-wrap {
+      margin: 14px 0;
+      position: relative;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .seek-track {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      background: #0c111a;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .seek-ab-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(16, 185, 129, 0.35);
+      border-left: 2px solid var(--emerald);
+      border-right: 2px solid var(--emerald);
+      display: none;
+    }
+
+    .seek-progress {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, var(--amber), var(--amber-light));
+      width: 0%;
+    }
+
+    /* Speed & A-B Grid */
+    .transport-subgrid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .sub-box {
+      background: rgba(15, 20, 30, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip-btn {
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      transition: var(--transition);
+    }
+    .chip-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .chip-btn.active { background: var(--amber); color: #0f141e; border-color: var(--amber); }
+
+    .ab-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ab-point-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 3px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    /* Bookmarks */
+    .bookmarks-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-full);
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .bm-chip:hover { border-color: var(--cyan); }
+    .bm-jump { color: var(--text-primary); display: inline-flex; align-items: center; gap: 5px; }
+    .bm-time { color: var(--cyan-light); font-family: var(--font-mono); font-size: 0.74rem; }
+    .bm-mini-btn { color: var(--text-muted); font-size: 0.75rem; padding: 0 3px; }
+    .bm-mini-btn:hover { color: var(--emerald-light); }
+    .bm-del:hover { color: var(--rose); }
+
+    /* ==========================================================================
+       6. Visualizers (12-Fret Guitar Fretboard + 2.5-Octave Piano)
+       ========================================================================== */
+    .viz-stack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    .viz-stack > .card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .viz-stack .scroll-x {
+      margin-top: auto;
+    }
+    .viz-stack.single-view {
+      grid-template-columns: 1fr;
+    }
+    @media (max-width: 900px) {
+      .viz-stack {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scroll-x { width: 100%; overflow-x: auto; padding-bottom: 4px; }
+
+    .fretboard-wrap {
+      width: 100%;
+      min-width: 360px;
+      height: 156px;
+      display: flex;
+      align-items: center;
+      background: #101622;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px 6px 4px;
+    }
+
+    .fretboard-svg { width: 100%; height: 100%; display: block; user-select: none; }
+    .fret-cell { cursor: pointer; }
+    .fret-cell:hover .fret-hover { opacity: 0.45; }
+
+    /* Piano Keyboard (C2 to B5 = 28 white keys, 48 keys total / 4 octaves) */
+    .piano-stage {
+      position: relative;
+      display: flex;
+      width: 100%;
+      min-width: 0;
+      height: 156px;
+      background: #0a0e16;
+      padding: 8px 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .w-key {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border: 1px solid #94a3b8;
+      border-radius: 0 0 10px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 4px;
+      color: #334155;
+      font-size: 0.58rem;
+      font-weight: 900;
+      z-index: 1;
+      transition: background 0.05s ease, transform 0.05s ease;
+    }
+    .w-key.active-lh { background: linear-gradient(180deg, #a5f3fc 0%, #06b6d4 100%); color: #083344; border-color: #0891b2; }
+    .w-key.active-rh { background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%); color: #0f141e; border-color: #d97706; }
+    .w-key.active-both { background: linear-gradient(180deg, #a7f3d0 0%, #10b981 100%); color: #064e3b; }
+    .w-key.pressed { transform: translateY(2px); filter: brightness(1.1); }
+
+    .b-key {
+      position: absolute;
+      top: 8px;
+      width: 2.3%;
+      height: 60%;
+      background: linear-gradient(180deg, #273247 0%, #0f172a 100%);
+      border: 1px solid #020617;
+      border-radius: 0 0 7px 7px;
+      z-index: 2;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      color: #cbd5e1;
+      font-size: 0.52rem;
+      font-weight: 800;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+      transition: background 0.05s ease;
+    }
+    .b-key.active-lh { background: linear-gradient(180deg, #22d3ee 0%, #0e7490 100%); color: #ffffff; }
+    .b-key.active-rh { background: linear-gradient(180deg, #fbbf24 0%, #b45309 100%); color: #0f141e; }
+    .b-key.active-both { background: linear-gradient(180deg, #34d399 0%, #047857 100%); color: #ffffff; }
+    .b-key.pressed { transform: translateX(-50%) translateY(2px); }
+
+    /* ==========================================================================
+       7. Bottom 2-Column Workspace: Chord/TAB Prompter & Utilities/Projects
+       ========================================================================== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .prompter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 350px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 14px;
+    }
+
+    .prompter-row {
+      display: grid;
+      grid-template-columns: 64px 96px 76px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      font-size: 0.84rem;
+    }
+    .prompter-row:hover { border-color: var(--border-strong); }
+    .prompter-row.active {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), var(--bg-card));
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.2);
+    }
+
+    .p-time {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: var(--cyan-light);
+      text-align: left;
+    }
+
+    .p-chord-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--amber-glow);
+      color: var(--amber-light);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      font-weight: 900;
+      font-size: 0.86rem;
+      text-align: center;
+    }
+    .p-chord-btn:hover { background: var(--amber); color: #0f141e; }
+
+    .p-memo {
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prompter-form {
+      display: grid;
+      grid-template-columns: 95px 1fr 1fr;
+      gap: 8px;
+      padding: 12px;
+      background: rgba(15, 20, 30, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    /* Tuner & Metronome */
+    .tuner-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .tuner-btn {
+      padding: 8px 4px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .tuner-btn:hover { border-color: var(--cyan); }
+    .tuner-btn.active {
+      background: var(--cyan);
+      color: #0f141e;
+      border-color: var(--cyan-light);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.45);
+    }
+
+    .metro-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .metro-lamp {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-strong);
+      transition: transform 0.05s ease;
+    }
+    .metro-lamp.lit {
+      background: var(--amber-light);
+      box-shadow: 0 0 12px var(--amber);
+      transform: scale(1.25);
+    }
+
+    /* Project List */
+    .project-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 165px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+
+    .project-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.82rem;
+    }
+    .project-item.active { border-color: var(--emerald); background: rgba(16, 185, 129, 0.1); }
+
+    /* Shortcut Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(8, 11, 18, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    /* User Manual Modal Styles */
+    .manual-modal-box {
+      max-width: 780px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .manual-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 20, 30, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .manual-nav {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(15, 20, 30, 0.42);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .manual-body {
+      padding: 18px 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .manual-sec {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .manual-sec h4 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--amber-light);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .manual-sec p, .manual-sec li {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .manual-sec ul, .manual-sec ol {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .manual-sec strong {
+      color: var(--text-primary);
+    }
+
+    .manual-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(6, 182, 212, 0.1);
+      border-left: 3px solid var(--cyan);
+      font-size: 0.8rem;
+      color: var(--cyan-light);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--amber-light);
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--amber);
+      border-left: 4px solid var(--amber);
+      padding: 10px 15px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       8. Responsive Breakpoints
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .yt-layout, .transport-subgrid, .bottom-grid, .eq-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .source-tabs { grid-template-columns: 1fr; }
+      .yt-add-grid { grid-template-columns: 1fr; }
+      .prompter-row { grid-template-columns: 58px 72px minmax(0, 1fr) auto; }
+      .prompter-row .p-sec { display: none; }
+      .prompter-form { grid-template-columns: 1fr; }
+      .tuner-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .container { padding: 12px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER
+       ======================================================================== -->
+  <header class="studio-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">RealTrack Studio</div>
+          <div class="brand-sub">ギター＆キーボード実曲練習プレイヤー</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="seg-group" role="tablist" aria-label="楽器表示切り替え">
+          <button type="button" class="seg-btn" data-view="guitar">🎸 エレキギター</button>
+          <button type="button" class="seg-btn" data-view="piano">🎹 キーボード</button>
+          <button type="button" class="seg-btn active" data-view="both">🎸+🎹 両方表示</button>
+        </div>
+        <button type="button" class="btn btn-cyan btn-sm" id="openManualModalBtn">📖 取扱説明書</button>
+        <button type="button" class="btn btn-surface btn-sm" id="openShortcutModalBtn">⌨️ ショートカット</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ======================================================================
+         1. REAL-SONG SOURCE SELECTOR (3 MODES)
+         ====================================================================== -->
+    <section class="card">
+      <div class="source-tabs" role="tablist" aria-label="音源ソース切り替え">
+        <button type="button" class="source-tab active" data-source="youtube" role="tab" aria-selected="true">
+          <span class="source-tab-title">▶️ YouTube実曲プレイヤー</span>
+          <span class="source-tab-desc">マイ練習曲20曲プリセット・A-Bリピート・コード同期</span>
+        </button>
+        <button type="button" class="source-tab" data-source="local" role="tab" aria-selected="false">
+          <span class="source-tab-title">🎧 ローカル音源 (MP3 / WAV / M4A)</span>
+          <span class="source-tab-desc">波形シーク・音程維持スロー再生・3バンドEQ</span>
+        </button>
+        <button type="button" class="source-tab" data-source="midi" role="tab" aria-selected="false">
+          <span class="source-tab-title">🎼 MIDI (.mid) ＆ クラシック名曲</span>
+          <span class="source-tab-desc">名曲5曲内蔵＋.mid読込で指板＆鍵盤リアルタイム発光</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: LOCAL AUDIO -->
+      <div class="source-pane" id="pane-local">
+        <div class="dropzone" id="audioDropzone">
+          <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+          <div style="font-weight:800; font-size:0.96rem; margin-bottom:4px;">📂 練習したい音源ファイルをドラッグ＆ドロップ、またはクリックして選択</div>
+          <div style="font-size:0.8rem; color:var(--text-secondary);" id="localFileStatus">対応形式：MP3 / WAV / M4A / OGG（ブラウザ内でローカル処理されます）</div>
+        </div>
+        <audio id="localAudioEl" crossorigin="anonymous" preload="metadata"></audio>
+
+        <div class="wave-wrap" id="waveWrap" title="クリックまたはドラッグで再生位置を移動">
+          <canvas id="waveCanvas" class="wave-canvas"></canvas>
+        </div>
+
+        <div class="eq-panel">
+          <div class="eq-sliders">
+            <div class="eq-band">
+              <div class="eq-band-top"><span>LOW (120Hz)</span><span id="eqLowVal">0 dB</span></div>
+              <input type="range" id="eqLow" class="range" min="-12" max="12" step="1" value="0" aria-label="低音EQ">
+            </div>
+            <div class="eq-band">
+              <div class="eq-band-top"><span>MID (1.2kHz)</span><span id="eqMidVal">0 dB</span></div>
+              <input type="range" id="eqMid" class="range" min="-12" max="12" step="1" value="0" aria-label="中音EQ">
+            </div>
+            <div class="eq-band">
+              <div class="eq-band-top"><span>HIGH (4.5kHz)</span><span id="eqHighVal">0 dB</span></div>
+              <input type="range" id="eqHigh" class="range" min="-12" max="12" step="1" value="0" aria-label="高音EQ">
+            </div>
+          </div>
+          <div class="preset-row" role="group" aria-label="EQプリセット">
+            <button type="button" class="chip-btn active" data-eq="flat">フラット</button>
+            <button type="button" class="chip-btn" data-eq="guitar">ギター強調</button>
+            <button type="button" class="chip-btn" data-eq="piano">ピアノ・中音強調</button>
+            <button type="button" class="chip-btn" data-eq="lowcut">低音カット</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: YOUTUBE PLAYER -->
+      <div class="source-pane active" id="pane-youtube">
+        <!-- Active Song Direct URL & Copy Bar -->
+        <div class="yt-active-bar" id="ytActiveSongBar">
+          <div class="yt-active-info">
+            <div class="yt-active-name" id="ytActiveSongTitle">🎵 曲を選択するかURLを読み込んでください</div>
+            <div>
+              <a id="ytActiveUrlLink" class="yt-direct-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
+              <span id="ytActiveUrlEmpty" style="font-size:0.75rem; color:var(--text-muted);">再生・選択中のYouTube URLがここに表示されます</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a id="ytActiveOpenBtn" class="btn btn-cyan btn-sm" href="#" target="_blank" rel="noopener noreferrer" style="display:none; text-decoration:none;">↗ YouTubeで開く</a>
+            <button type="button" class="btn btn-surface btn-sm" id="ytCopyUrlBtn" disabled>📋 URLコピー</button>
+          </div>
+        </div>
+
+        <div class="yt-layout" id="ytLayout">
+          <div>
+            <div style="display:flex; gap:8px; margin-bottom:8px;">
+              <input type="text" id="ytUrlInput" class="input" placeholder="YouTubeのURLまたは動画ID（例: https://youtu.be/xxxxx）を貼り付け">
+              <button type="button" class="btn btn-amber" id="ytLoadBtn">読み込む</button>
+            </div>
+            <div class="preset-row" id="ytQuickSpeedRow" style="margin-bottom:10px; align-items:center; justify-content:space-between;">
+              <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+                <span style="font-size:0.78rem; font-weight:800; color:var(--text-secondary);">YouTube速度：</span>
+                <button type="button" class="chip-btn" data-ytspeed="0.5">0.5x</button>
+                <button type="button" class="chip-btn" data-ytspeed="0.75">0.75x</button>
+                <button type="button" class="chip-btn active" data-ytspeed="1">1.0x</button>
+                <button type="button" class="chip-btn" data-ytspeed="1.25">1.25x</button>
+              </div>
+              <button type="button" class="btn btn-cyan btn-sm" id="ytExpandBtn">⛶ 動画を拡大</button>
+            </div>
+            <div class="yt-frame-box" id="ytFrameBox">
+              <div id="ytPlayerMount" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); font-size:0.9rem; padding:16px; text-align:center;">
+                下の「マイYouTube練習曲リスト」から曲を選ぶか、URLを入力して「読み込む」を押してください。
+              </div>
+            </div>
+          </div>
+          <div class="sub-box yt-side-tips">
+            <div style="font-weight:800; color:var(--amber-light); font-size:0.9rem;">💡 YouTube実曲練習のコツ</div>
+            <ul style="padding-left:18px; font-size:0.82rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:7px;">
+              <li>下の<strong>マイYouTube練習曲リスト</strong>のURLをクリックすると別タブでYouTubeへ直接飛び、<strong>「▶ アプリ内で練習」</strong>で埋め込み再生・コード同期・BPM設定が行えます。</li>
+              <li><strong>「＋ 新しいYouTube曲を追加」</strong>から好きな曲を登録でき、ブラウザに自動保存されます。</li>
+              <li>速度はYouTube標準の <strong>0.5x / 0.75x / 1.0x / 1.25x</strong> に対応（音程自動維持）。<span class="kbd">A</span> / <span class="kbd">B</span> / <span class="kbd">L</span> で区間リピートも可能です。</li>
+              <li>下の「コード＆TABプロンプター」のコードを押すと、指板と鍵盤で押さえ方を即座に確認できます。</li>
+            </ul>
+            <div id="ytApiStatus" style="font-size:0.78rem; color:var(--cyan-light); font-weight:700;">ステータス：リストから曲を選択またはURLを入力してください</div>
+          </div>
+        </div>
+
+        <!-- My YouTube Practice Song List (Initial 20 Songs + Custom Add/Save) -->
+        <div class="yt-presets-section">
+          <div class="yt-presets-header">
+            <div style="font-size:0.95rem; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              🎵 マイYouTube練習曲リスト
+              <span class="badge badge-amber" id="ytSongCountBadge">20曲</span>
+              <span class="badge badge-cyan" id="ytPresetActiveBadge">未選択</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="btn btn-amber btn-sm" id="toggleAddYtBtn">＋ 新しいYouTube曲を追加</button>
+              <button type="button" class="btn btn-surface btn-sm" id="ytExportJsonBtn">JSON書出</button>
+              <button type="button" class="btn btn-surface btn-sm" id="ytImportJsonBtn">JSON読込</button>
+              <input type="file" id="ytImportJsonInput" accept=".json" hidden>
+              <button type="button" class="btn btn-rose btn-sm" id="ytResetDefaultsBtn">初期20曲に戻す</button>
+            </div>
+          </div>
+
+          <!-- Add New YouTube Song Collapsible Form -->
+          <div class="yt-add-panel" id="ytAddSongPanel">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div style="font-weight:800; color:var(--amber-light); font-size:0.9rem;">＋ 新しいYouTube練習曲を登録</div>
+              <button type="button" class="btn btn-surface btn-sm" id="closeAddYtBtn">閉じる</button>
+            </div>
+            <form id="ytAddSongForm" class="yt-add-grid">
+              <div class="yt-field" style="grid-column: 1 / -1;">
+                <label for="addYtUrl">YouTube URL または 動画ID（必須）</label>
+                <input type="text" id="addYtUrl" class="input" placeholder="例: https://www.youtube.com/watch?v=xxxxx / https://youtu.be/xxxxx / shorts URL" required>
+              </div>
+              <div class="yt-field">
+                <label for="addYtTitle">曲名（必須）</label>
+                <input type="text" id="addYtTitle" class="input" placeholder="例: Hotel California" required>
+              </div>
+              <div class="yt-field">
+                <label for="addYtArtist">アーティスト名（任意）</label>
+                <input type="text" id="addYtArtist" class="input" placeholder="例: Eagles">
+              </div>
+              <div class="yt-field">
+                <label for="addYtInstrument">対象楽器</label>
+                <select id="addYtInstrument" class="select">
+                  <option value="ギター＆キーボード">ギター＆キーボード</option>
+                  <option value="ギター">ギター</option>
+                  <option value="キーボード">キーボード</option>
+                </select>
+              </div>
+              <div class="yt-field">
+                <label for="addYtBpm">BPM（デフォルト100）</label>
+                <input type="number" id="addYtBpm" class="input" min="40" max="240" value="100">
+              </div>
+              <div class="yt-field" style="grid-column: 1 / -1;">
+                <label for="addYtChords">コード進行・練習メモ（カンマ区切り `C, G, Am, F` または `0:00 C / 0:15 Am` 形式に対応）</label>
+                <textarea id="addYtChords" class="textarea" rows="2" placeholder="例: Bm, F#m, A, E, G, D, Em, F#7  または  0:00 Bm / 0:16 F#m / 0:32 A"></textarea>
+              </div>
+              <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" class="btn btn-surface btn-sm" id="cancelAddYtBtn">キャンセル</button>
+                <button type="submit" class="btn btn-emerald btn-sm">✓ リストに追加して保存</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="yt-toolbar">
+            <div class="preset-row" id="ytInstrumentFilter" role="group" aria-label="楽器フィルタ">
+              <button type="button" class="chip-btn active" data-ytfilter="all">すべて</button>
+              <button type="button" class="chip-btn" data-ytfilter="guitar">🎸 ギター</button>
+              <button type="button" class="chip-btn" data-ytfilter="keyboard">🎹 キーボード</button>
+            </div>
+            <div style="flex:1; max-width:320px; min-width:200px;">
+              <input type="search" id="ytSearchInput" class="input" placeholder="🔍 曲名・アーティスト・コードで検索..." style="min-height:34px; padding:5px 10px; font-size:0.82rem;">
+            </div>
+          </div>
+
+          <div class="yt-presets-grid" id="ytPresetsGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MIDI & CLASSICS -->
+      <div class="source-pane" id="pane-midi">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.84rem; font-weight:800;">🎹 シンセ音色：</span>
+            <select id="midiToneSelect" class="select" style="width:auto; min-height:36px; padding:5px 12px;">
+              <option value="piano">アコースティックピアノ風</option>
+              <option value="epiano">エレピ風 (Rhodes)</option>
+              <option value="cleanGuitar">クリーンギター</option>
+              <option value="odGuitar">オーバードライブギター</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="file" id="midiFileInput" accept=".mid,.midi" hidden>
+            <button type="button" class="btn btn-cyan btn-sm" id="midiUploadBtn">📂 自分の .mid ファイルを読み込む</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="midiDropzone" style="padding:12px;">
+          <span style="font-size:0.82rem; color:var(--text-secondary);" id="midiStatusText">
+            下のクラシック名曲を選ぶか、お手持ちの標準MIDIファイル（.mid Format 0/1）をここにドロップしてください
+          </span>
+        </div>
+
+        <div class="classics-grid" id="classicsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         2. UNIFIED PRACTICE TRANSPORT, SPEED, A-B LOOP & BOOKMARKS
+         ====================================================================== -->
+    <section class="card transport-card">
+      <div class="transport-top">
+        <div class="transport-btns">
+          <button type="button" class="btn btn-amber" id="playPauseBtn" style="min-width:180px; min-height:52px; font-size:1.15rem; font-weight:900; padding:12px 24px; box-shadow:0 6px 20px rgba(245,158,11,0.45);">▶ 再生</button>
+          <button type="button" class="btn btn-surface" id="rewindBtn" title="5秒戻る (←)">⏪ -5秒</button>
+          <button type="button" class="btn btn-surface" id="forwardBtn" title="5秒進む (→)">+5秒 ⏩</button>
+          <button type="button" class="btn btn-surface" id="toStartBtn">⏮ 先頭へ</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="badge badge-cyan" id="activeSourceBadge">ソース: YouTube実曲</span>
+          <div class="time-readout"><b id="timeCur">00:00.0</b> <span>/ <span id="timeDur">00:00.0</span></span></div>
+        </div>
+      </div>
+
+      <!-- Unified Seek Bar -->
+      <div class="seek-bar-wrap" id="seekBarWrap" title="クリックでシーク">
+        <div class="seek-track">
+          <div class="seek-ab-fill" id="seekAbFill"></div>
+          <div class="seek-progress" id="seekProgress"></div>
+        </div>
+      </div>
+
+      <!-- Speed & A-B Loop -->
+      <div class="transport-subgrid">
+        <div class="sub-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.82rem; font-weight:800;">⏱ 再生速度（音程維持）</span>
+            <span style="font-family:var(--font-mono); font-weight:900; color:var(--amber-light);" id="speedReadout">100% (1.00x)</span>
+          </div>
+          <div class="preset-row" id="speedPresets">
+            <button type="button" class="chip-btn" data-speed="0.5">50%</button>
+            <button type="button" class="chip-btn" data-speed="0.7">70%</button>
+            <button type="button" class="chip-btn" data-speed="0.75">75%</button>
+            <button type="button" class="chip-btn" data-speed="0.8">80%</button>
+            <button type="button" class="chip-btn" data-speed="0.9">90%</button>
+            <button type="button" class="chip-btn active" data-speed="1">100%</button>
+            <button type="button" class="chip-btn" data-speed="1.1">110%</button>
+            <button type="button" class="chip-btn" data-speed="1.25">125%</button>
+          </div>
+          <input type="range" id="speedSlider" class="range" min="0.5" max="1.25" step="0.05" value="1" aria-label="再生速度スライダー">
+        </div>
+
+        <div class="sub-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:0.82rem; font-weight:800;">🔁 A-B区間リピート</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-emerald btn-sm" id="abToggleBtn">ループ: OFF (L)</button>
+              <button type="button" class="btn btn-surface btn-sm" id="abClearBtn">クリア</button>
+            </div>
+          </div>
+
+          <div class="ab-row">
+            <button type="button" class="btn btn-emerald btn-sm" id="setABtn">A地点セット (A)</button>
+            <div class="ab-point-box">
+              <button type="button" class="btn-surface" style="padding:2px 6px; border-radius:4px;" id="aMinusBtn">-0.5</button>
+              <span id="abAText" style="min-width:56px; text-align:center; color:var(--emerald-light);">--:--.-</span>
+              <button type="button" class="btn-surface" style="padding:2px 6px; border-radius:4px;" id="aPlusBtn">+0.5</button>
+            </div>
+
+            <button type="button" class="btn btn-emerald btn-sm" id="setBBtn">B地点セット (B)</button>
+            <div class="ab-point-box">
+              <button type="button" class="btn-surface" style="padding:2px 6px; border-radius:4px;" id="bMinusBtn">-0.5</button>
+              <span id="abBText" style="min-width:56px; text-align:center; color:var(--emerald-light);">--:--.-</span>
+              <button type="button" class="btn-surface" style="padding:2px 6px; border-radius:4px;" id="bPlusBtn">+0.5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Section Bookmarks -->
+      <div class="bookmarks-bar">
+        <span style="font-size:0.8rem; font-weight:800; color:var(--text-secondary);">🔖 セクションブックマーク：</span>
+        <select id="bmPresetLabel" class="select" style="width:auto; min-height:32px; padding:4px 8px; font-size:0.8rem;">
+          <option value="イントロ">イントロ</option>
+          <option value="Aメロ">Aメロ</option>
+          <option value="Bメロ">Bメロ</option>
+          <option value="サビ">サビ</option>
+          <option value="ギターソロ">ギターソロ</option>
+          <option value="間奏">間奏</option>
+          <option value="アウトロ">アウトロ</option>
+        </select>
+        <button type="button" class="btn btn-cyan btn-sm" id="addBookmarkBtn">＋ 現在時刻を保存</button>
+        <div id="bookmarksList" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. INTERACTIVE VISUALIZERS (GUITAR FRETBOARD + 2.5-OCTAVE PIANO)
+         ====================================================================== -->
+    <section class="viz-stack">
+      <!-- Guitar 12-Fretboard -->
+      <div class="card" id="guitarVizCard">
+        <div class="card-header">
+          <div class="card-title">
+            🎸 リアルタイム12フレット指板
+            <span class="badge badge-amber" id="activeChordGuitar">コード: Am</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="quickChordSelect" class="select" style="width:auto; min-height:34px; padding:4px 10px; font-size:0.82rem;" aria-label="クイックコード表示"></select>
+            <button type="button" class="btn btn-amber btn-sm" id="strumChordBtn">🔊 コード試聴</button>
+            <button type="button" class="btn btn-surface btn-sm" id="clearChordOverlayBtn">クリア</button>
+          </div>
+        </div>
+        <div style="font-size:0.76rem; color:var(--text-secondary); margin-bottom:8px; display:flex; gap:14px; flex-wrap:wrap;">
+          <span><strong style="color:var(--amber-light);">●</strong> ルート / リアルタイム音</span>
+          <span><strong style="color:var(--cyan-light);">●</strong> コード構成音</span>
+          <span><strong>○</strong> 開放弦 / <strong style="color:var(--rose);">×</strong> ミュート</span>
+          <span style="margin-left:auto;">※任意のフレットをクリックで単音試聴</span>
+        </div>
+        <div class="scroll-x">
+          <div class="fretboard-wrap">
+            <svg id="fretboardSvg" class="fretboard-svg" viewBox="0 0 900 212" role="img" aria-label="ギター12フレット指板"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Piano 2.5-Octave Keyboard -->
+      <div class="card" id="pianoVizCard">
+        <div class="card-header">
+          <div class="card-title">
+            🎹 リアルタイム48鍵盤（C2〜B5・4オクターブ）
+            <span class="badge badge-amber" id="activeChordPiano">コード: Am</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <span style="font-size:0.78rem; color:var(--text-secondary);">表記：</span>
+            <button type="button" class="chip-btn active" data-keylabel="doremi">ドレミ</button>
+            <button type="button" class="chip-btn" data-keylabel="cde">C-D-E</button>
+            <button type="button" class="chip-btn" data-keylabel="off">OFF</button>
+          </div>
+        </div>
+        <div style="font-size:0.76rem; color:var(--text-secondary); margin-bottom:8px; display:flex; gap:14px; flex-wrap:wrap;">
+          <span><strong style="color:var(--cyan-light);">■</strong> 左手・ベース</span>
+          <span><strong style="color:var(--amber-light);">■</strong> 右手・メロディ/和音</span>
+          <span id="pianoNoteStatus" style="margin-left:auto; color:var(--cyan-light); font-weight:700;">鍵盤をクリック・タップで演奏</span>
+        </div>
+        <div class="scroll-x">
+          <div class="piano-stage" id="pianoStage" role="group" aria-label="ピアノ48鍵盤 C2からB5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. BOTTOM WORKSPACE: SYNCED CHORD/TAB PROMPTER & UTILITIES/PROJECTS
+         ====================================================================== -->
+    <section class="bottom-grid">
+
+      <!-- LEFT: SYNCED CHORD & TAB PROMPTER -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📝 同期コード＆TABプロンプター</h2>
+          <span style="font-size:0.76rem; color:var(--text-secondary);">再生時刻に合わせて自動ハイライト＆指板・鍵盤連動</span>
+        </div>
+
+        <div class="prompter-list" id="prompterList"></div>
+
+        <form id="prompterForm" class="prompter-form">
+          <div style="display:flex; gap:4px;">
+            <input type="text" id="pTimeInput" class="input" placeholder="00:00" value="00:00" required style="min-height:36px; padding:5px 8px; font-family:var(--font-mono);">
+            <button type="button" class="btn btn-surface btn-sm" id="grabTimeBtn" title="現在時刻を取得" style="padding:4px 7px;">⏱</button>
+          </div>
+          <input type="text" id="pSectionInput" class="input" placeholder="セクション (例: サビ)" style="min-height:36px;">
+          <input type="text" id="pChordInput" class="input" placeholder="コード (例: Am, G, Fmaj7)" required style="min-height:36px;">
+          <input type="text" id="pTabInput" class="input" placeholder="TAB / 運指メモ (例: 5弦開放→3Fハンマリング)" style="grid-column: 1 / -1; min-height:36px;">
+          <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.74rem; color:var(--text-muted);">コードをクリックすると即座に指板・鍵盤へ表示されます</span>
+            <button type="submit" class="btn btn-amber btn-sm">＋ タイムラインに追加</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- RIGHT: UTILITIES (TUNER / METRONOME) + PROJECT MANAGER -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Tuner & Metronome -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:10px;">
+            <h2 class="card-title">🎛 クイック練習ツール（チューナー＆メトロノーム）</h2>
+          </div>
+
+          <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">
+            基準音チューナー（クリックで発音 / 再クリックで停止）
+          </div>
+          <div class="tuner-grid" id="tunerGrid"></div>
+
+          <div style="border-top:1px solid var(--border-subtle); margin-top:14px; padding-top:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:0.8rem; font-weight:800;">⏱ メトロノーム</span>
+              <span style="font-family:var(--font-mono); font-weight:900; color:var(--amber-light);" id="metroBpmText">100 BPM</span>
+            </div>
+            <div class="metro-bar">
+              <div class="metro-lamp" id="metroLamp"></div>
+              <button type="button" class="btn btn-amber btn-sm" id="metroToggleBtn">▶ 開始</button>
+              <button type="button" class="btn btn-cyan btn-sm" id="metroTapBtn">タップテンポ</button>
+              <input type="range" id="metroBpmSlider" class="range" min="40" max="220" value="100" style="flex:1; min-width:110px;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Song Project Save/Load & Notes -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:10px;">
+            <h2 class="card-title">💾 曲プロジェクト保存・読込</h2>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-surface btn-sm" id="exportJsonBtn">JSON書出</button>
+              <button type="button" class="btn btn-surface btn-sm" id="importJsonBtn">JSON読込</button>
+              <input type="file" id="importJsonInput" accept=".json" hidden>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr auto; gap:8px; margin-bottom:8px;">
+            <input type="text" id="projectTitleInput" class="input" placeholder="曲タイトル（例：憧れのロック名曲）" style="min-height:36px;">
+            <button type="button" class="btn btn-emerald btn-sm" id="saveProjectBtn">保存</button>
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px; font-size:0.8rem;">
+            <label style="color:var(--text-secondary); white-space:nowrap;">達成速度(%):</label>
+            <input type="number" id="projectAchievedSpeed" class="input" min="25" max="150" value="70" style="width:82px; min-height:32px; padding:4px 8px;">
+            <button type="button" class="btn btn-surface btn-sm" id="syncAchievedSpeedBtn">現在速度を反映</button>
+          </div>
+
+          <textarea id="projectNotesInput" class="textarea" rows="2" placeholder="練習メモ（つまずいた箇所、使用音色、ピックの角度など）" style="min-height:60px;"></textarea>
+
+          <div class="project-list" id="projectList"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcutModal" role="dialog" aria-modal="true" aria-labelledby="shortcutTitle">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" id="shortcutTitle">⌨️ キーボードショートカット</h3>
+        <button type="button" class="btn btn-surface btn-sm" id="closeShortcutModalBtn">閉じる</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.88rem;">
+        <div style="display:flex; justify-content:space-between;"><span>再生 / 一時停止</span><span class="kbd">Space</span></div>
+        <div style="display:flex; justify-content:space-between;"><span>5秒戻る / 5秒進む</span><span><span class="kbd">←</span> / <span class="kbd">→</span></span></div>
+        <div style="display:flex; justify-content:space-between;"><span>A地点を現在時刻にセット</span><span class="kbd">A</span></div>
+        <div style="display:flex; justify-content:space-between;"><span>B地点を現在時刻にセット</span><span class="kbd">B</span></div>
+        <div style="display:flex; justify-content:space-between;"><span>A-Bリピート ON / OFF</span><span class="kbd">L</span></div>
+      </div>
+      <p style="font-size:0.76rem; color:var(--text-muted); margin-top:14px;">※テキスト入力欄にフォーカスがある時はショートカットは無効になります。</p>
+    </div>
+  </div>
+
+  <!-- User Manual Modal -->
+  <div class="modal-backdrop" id="manualModal" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <div class="modal-box manual-modal-box">
+      <div class="manual-header">
+        <div>
+          <h3 class="card-title" id="manualTitle">📖 RealTrack Studio 取扱説明書</h3>
+          <div style="font-size:0.74rem; color:var(--text-secondary); margin-top:2px;">ギター＆キーボード実曲練習プレイヤー 完全操作ガイド</div>
+        </div>
+        <button type="button" class="btn btn-surface btn-sm" id="closeManualModalBtn">閉じる</button>
+      </div>
+
+      <!-- Quick Section Jump Navigation -->
+      <div class="manual-nav" role="navigation" aria-label="取扱説明書 目次">
+        <button type="button" class="chip-btn" data-manual-jump="man-start">基本の流れ</button>
+        <button type="button" class="chip-btn" data-manual-jump="man-sources">3つの音源ソース</button>
+        <button type="button" class="chip-btn" data-manual-jump="man-transport">再生・速度・A-Bループ</button>
+        <button type="button" class="chip-btn" data-manual-jump="man-viz">指板＆鍵盤</button>
+        <button type="button" class="chip-btn" data-manual-jump="man-prompter">コード＆TAB同期</button>
+        <button type="button" class="chip-btn" data-manual-jump="man-tools">ツール＆保存</button>
+        <button type="button" class="chip-btn" data-manual-jump="man-faq">困ったときは</button>
+      </div>
+
+      <!-- Manual Content Body -->
+      <div class="manual-body" id="manualBody">
+        <section class="manual-sec" id="man-start">
+          <h4>🚀 はじめに（基本の練習フロー）</h4>
+          <ol>
+            <li>画面上部のボタンで表示したい楽器（<strong>エレキギター / キーボード / 両方表示</strong>）を選びます。</li>
+            <li>3つの音源タブ（<strong>YouTube実曲 / ローカル音源 / MIDI＆クラシック</strong>）から練習したい曲を読み込みます。</li>
+            <li><strong>再生速度（50%〜125%）</strong>や<strong>A-B区間リピート</strong>で難しいフレーズをゆっくり反復練習します。</li>
+            <li>指板・鍵盤ガイドやコード＆TABプロンプターで押さえ方を確認しながら、プロジェクトとして練習メモを保存できます。</li>
+          </ol>
+        </section>
+
+        <section class="manual-sec" id="man-sources">
+          <h4>🎵 1. 3つの音源ソースの使い方</h4>
+          <ul>
+            <li><strong>▶️ YouTube実曲プレイヤー（初期表示）</strong>：
+              <ul>
+                <li>下部の<strong>マイYouTube練習曲リスト（初期20曲）</strong>から曲カードまたは<strong>「▶ アプリ内で練習」</strong>を押すと、動画の読込・コード進行セット・メトロノームBPM同期が自動で行われます。</li>
+                <li>カード内のURLや<strong>「↗ YouTubeで開く」</strong>をクリックすると、別タブで直接YouTubeページへ移動できます。</li>
+                <li><strong>「＋ 新しいYouTube曲を追加」</strong>から好きな動画URLとコード進行を登録でき、ブラウザに自動保存されます。楽器フィルタ・キーワード検索・JSON書出／読込・初期20曲リセットにも対応しています。</li>
+              </ul>
+            </li>
+            <li><strong>🎧 ローカル音源 (MP3 / WAV / M4A / OGG)</strong>：
+              <ul>
+                <li>手持ちの音源ファイルをドロップまたは選択すると波形が描画され、波形クリックで任意の場所へシークできます。</li>
+                <li><strong>3バンドEQ（LOW / MID / HIGH）</strong>とプリセット（ギター強調・ピアノ強調・低音カット）で、耳コピしたいパートを聴き取りやすく調整できます。</li>
+              </ul>
+            </li>
+            <li><strong>🎼 MIDI (.mid) ＆ クラシック名曲</strong>：
+              <ul>
+                <li>内蔵クラシック名曲5曲（トルコ行進曲・乙女の祈り・エリーゼのために・カノン・禁じられた遊び）や、お手持ちの標準MIDIファイル（Format 0/1）を再生できます。</li>
+                <li>再生に合わせて<strong>12フレット指板と2.5オクターブ鍵盤がリアルタイムに発光</strong>します。音色はピアノ／エレピ／クリーンギター／オーバードライブギターから選択可能です。</li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+
+        <section class="manual-sec" id="man-transport">
+          <h4>🔁 2. 再生コントロール・速度・A-Bリピート・ブックマーク</h4>
+          <ul>
+            <li><strong>再生・シーク</strong>：再生／一時停止、-5秒／+5秒、先頭へ、およびシークバーのクリックで全モード共通の操作ができます。</li>
+            <li><strong>再生速度（音程維持）</strong>：50%〜125%の範囲で音程を保ったままスロー練習ができます。<br>※YouTubeモード時はYouTube仕様により 0.5x / 0.75x / 1.0x / 1.25x の最も近い速度に自動調整されます。</li>
+            <li><strong>A-B区間リピート</strong>：繰り返したい開始位置で<strong>「A地点セット (A)」</strong>、終了位置で<strong>「B地点セット (B)」</strong>を押すと自動でループがONになります。<strong>-0.5 / +0.5</strong>ボタンで0.5秒単位の微調整も可能です。</li>
+            <li><strong>セクションブックマーク</strong>：イントロ・Aメロ・サビなどの位置を「＋ 現在時刻を保存」で記録できます。保存したチップを押すとジャンプでき、<strong>🔁ボタン</strong>を押すと次のブックマークまでを一発でA-Bループに設定できます。</li>
+          </ul>
+        </section>
+
+        <section class="manual-sec" id="man-viz">
+          <h4>🎸🎹 3. リアルタイム指板＆鍵盤ビジュアライザー</h4>
+          <ul>
+            <li><strong>12フレット指板</strong>：<strong style="color:var(--amber-light);">●（オレンジ）</strong>はルート音／リアルタイム演奏音、<strong style="color:var(--cyan-light);">●（シアン）</strong>はコード構成音、<strong>○</strong>は開放弦、<strong style="color:var(--rose);">×</strong>はミュート弦を示します。任意のフレットをクリックすると単音試聴でき、「🔊 コード試聴」でストローク音を確認できます。</li>
+            <li><strong>2.5オクターブ鍵盤（C3〜G5）</strong>：<strong style="color:var(--cyan-light);">■（シアン）</strong>は左手・ベース音、<strong style="color:var(--amber-light);">■（オレンジ）</strong>は右手・メロディ／和音を示します。表記は<strong>ドレミ / C-D-E / OFF</strong>で切り替えでき、鍵盤のクリック・タップで演奏できます。</li>
+          </ul>
+        </section>
+
+        <section class="manual-sec" id="man-prompter">
+          <h4>📝 4. 同期コード＆TABプロンプター</h4>
+          <ul>
+            <li>楽曲の再生時刻に合わせて該当行が自動ハイライトされ、そのコードの押さえ方が指板と鍵盤へ自動連動します。</li>
+            <li><strong>時刻</strong>をクリックするとその位置へジャンプ、<strong>コードボタン</strong>をクリックすると押さえ方の表示とコード試聴ができます。</li>
+            <li>下部フォームの<strong>⏱ボタン</strong>で現在の再生時刻を取り込み、自分だけのコード進行・運指メモをタイムラインへ追加できます。</li>
+          </ul>
+        </section>
+
+        <section class="manual-sec" id="man-tools">
+          <h4>🎛💾 5. クイック練習ツール＆曲プロジェクト保存</h4>
+          <ul>
+            <li><strong>基準音チューナー</strong>：ギター6弦（E2）〜1弦（E4）および基準音A4（440Hz）を発音します。もう一度押すと停止します。</li>
+            <li><strong>メトロノーム</strong>：BPM 40〜220の調整に加え、曲のリズムに合わせて<strong>「タップテンポ」</strong>を数回押すと自動でBPMを計測できます。</li>
+            <li><strong>曲プロジェクト保存・読込</strong>：現在のYouTube URL・ブックマーク・A-B地点・プロンプター・達成速度・練習メモをひとまとめにしてブラウザへ保存できます。別端末への移行やバックアップには<strong>JSON書出／JSON読込</strong>をご活用ください。</li>
+          </ul>
+          <div class="manual-tip">
+            💡 <strong>ショートカットキー：</strong> <span class="kbd">Space</span> 再生/停止 ／ <span class="kbd">←</span> <span class="kbd">→</span> ±5秒移動 ／ <span class="kbd">A</span> A地点 ／ <span class="kbd">B</span> B地点 ／ <span class="kbd">L</span> ループON/OFF ／ <span class="kbd">Esc</span> ウィンドウを閉じる
+          </div>
+        </section>
+
+        <section class="manual-sec" id="man-faq">
+          <h4>❓ 6. 困ったときは（トラブルシューティング）</h4>
+          <ul>
+            <li><strong>音が出ない場合</strong>：ブラウザの仕様により最初の操作までは音声がロックされています。画面上の「▶ 再生」や鍵盤・フレットを一度クリックしてからお試しください。</li>
+            <li><strong>YouTube動画がアプリ内で再生できない場合</strong>：一部の公式動画は権利設定により埋め込み再生が制限されることがあります。その場合は<strong>「↗ YouTubeで開く」</strong>ボタンからYouTube本体で再生しながら、本アプリのコード・指板・メトロノームを併用してください。</li>
+            <li><strong>データが消えないようにするには</strong>：保存データは現在のブラウザ内（localStorage）に保存されます。大切な曲リストや練習プロジェクトは定期的に<strong>「JSON書出」</strong>でバックアップしておくことをおすすめします。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (Replaces native confirm) -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h3 class="card-title" id="confirmModalTitle">確認</h3>
+      </div>
+      <p id="confirmModalMessage" style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:18px; line-height:1.55;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-surface btn-sm" id="confirmCancelBtn">キャンセル</button>
+        <button type="button" class="btn btn-rose btn-sm" id="confirmOkBtn">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-box" id="toastBox" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       RealTrack Studio — Complete Vanilla JS Engine
+       ========================================================================== */
+    (function () {
+      'use strict';
+
+      const STORAGE_PROJECTS = 'realtrack_studio_projects_v1';
+      const STORAGE_YT_SONGS = 'realtrack_yt_songs_v2';
+      const GUITAR_OPEN_MIDI = [40, 45, 50, 55, 59, 64]; // 6E, 5A, 4D, 3G, 2B, 1E
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const DOREMI = ['ド', 'ド#', 'レ', 'レ#', 'ミ', 'ファ', 'ファ#', 'ソ', 'ソ#', 'ラ', 'ラ#', 'シ'];
+
+      /* ------------------------------------------------------------------------
+         Utility Helpers
+         ------------------------------------------------------------------------ */
+      function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function midiToName(m) { return `${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`; }
+      function midiToDoremi(m) { return DOREMI[m % 12]; }
+
+      function copyToClipboard(text) {
+        if (!text) return false;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      let confirmCallback = null;
+      function openConfirmModal(title, message, okLabel, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        document.getElementById('confirmOkBtn').textContent = okLabel || '実行する';
+        confirmCallback = onConfirm;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+      function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.remove('open');
+        confirmCallback = null;
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        const whole = Math.floor(rem);
+        const tenths = Math.floor((rem - whole) * 10);
+        return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenths}`;
+      }
+
+      function parseTimeStr(str) {
+        const clean = String(str || '').trim();
+        if (!clean) return 0;
+        const parts = clean.split(':').map(Number);
+        if (parts.length === 2 && !parts.some(Number.isNaN)) return parts[0] * 60 + parts[1];
+        const num = Number(clean);
+        return Number.isFinite(num) ? Math.max(0, num) : 0;
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2300);
+      }
+
+      /* ------------------------------------------------------------------------
+         1. Web Audio API Engine (Synths, 3-Band EQ, Tuner, Metronome)
+         ------------------------------------------------------------------------ */
+      const AudioCore = {
+        ctx: null,
+        distCurve: null,
+        mediaSource: null,
+        eqLow: null,
+        eqMid: null,
+        eqHigh: null,
+        tunerOsc: null,
+        tunerGain: null,
+        tunerActiveKey: null,
+
+        ensure() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AC();
+            this.distCurve = this.makeDistCurve(30);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+
+        makeDistCurve(amount) {
+          const n = 256, curve = new Float32Array(n);
+          for (let i = 0; i < n; i++) {
+            const x = (i * 2) / n - 1;
+            curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+          }
+          return curve;
+        },
+
+        connectLocalAudioEQ(audioEl) {
+          const ctx = this.ensure();
+          if (this.mediaSource) return;
+          try {
+            this.mediaSource = ctx.createMediaElementSource(audioEl);
+            this.eqLow = ctx.createBiquadFilter();
+            this.eqLow.type = 'lowshelf';
+            this.eqLow.frequency.value = 120;
+
+            this.eqMid = ctx.createBiquadFilter();
+            this.eqMid.type = 'peaking';
+            this.eqMid.frequency.value = 1200;
+            this.eqMid.Q.value = 1.1;
+
+            this.eqHigh = ctx.createBiquadFilter();
+            this.eqHigh.type = 'highshelf';
+            this.eqHigh.frequency.value = 4500;
+
+            this.mediaSource.connect(this.eqLow);
+            this.eqLow.connect(this.eqMid);
+            this.eqMid.connect(this.eqHigh);
+            this.eqHigh.connect(ctx.destination);
+          } catch (e) {
+            console.warn('EQ init skipped:', e);
+          }
+        },
+
+        setEQ(low, mid, high) {
+          if (this.eqLow) this.eqLow.gain.value = low;
+          if (this.eqMid) this.eqMid.gain.value = mid;
+          if (this.eqHigh) this.eqHigh.gain.value = high;
+        },
+
+        playSynthNote(midi, tone = 'piano', time = null, dur = 0.8, vel = 0.8) {
+          const ctx = this.ensure();
+          const t = time !== null ? time : ctx.currentTime;
+          const freq = midiToFreq(midi);
+          const vol = Math.min(0.32, Math.max(0.05, vel * 0.24));
+
+          if (tone === 'cleanGuitar' || tone === 'odGuitar') {
+            const od = tone === 'odGuitar';
+            const o1 = ctx.createOscillator();
+            const o2 = ctx.createOscillator();
+            o1.type = 'sawtooth';
+            o2.type = 'triangle';
+            o1.frequency.setValueAtTime(freq, t);
+            o2.frequency.setValueAtTime(freq, t);
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(od ? Math.min(freq * 7, 3200) : Math.min(freq * 9, 4400), t);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.8, 380), t + Math.min(0.45, dur));
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(od ? vol * 0.72 : vol, t + 0.006);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.15, dur));
+
+            const m1 = ctx.createGain(); m1.gain.value = od ? 0.7 : 0.45;
+            const m2 = ctx.createGain(); m2.gain.value = od ? 0.3 : 0.55;
+            o1.connect(m1); o2.connect(m2);
+
+            if (od) {
+              const ws = ctx.createWaveShaper();
+              ws.curve = this.distCurve;
+              m1.connect(ws); m2.connect(ws); ws.connect(filter);
+            } else {
+              m1.connect(filter); m2.connect(filter);
+            }
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            o1.start(t); o2.start(t);
+            o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+          } else if (tone === 'epiano') {
+            const o1 = ctx.createOscillator();
+            const o2 = ctx.createOscillator();
+            o1.type = 'sine';
+            o2.type = 'sine';
+            o1.frequency.setValueAtTime(freq, t);
+            o2.frequency.setValueAtTime(freq * 3, t);
+            const bellGain = ctx.createGain();
+            bellGain.gain.setValueAtTime(0.14, t);
+            bellGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(vol, t + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.2, dur));
+
+            o1.connect(gain); o2.connect(bellGain); bellGain.connect(gain);
+            gain.connect(ctx.destination);
+            o1.start(t); o2.start(t);
+            o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+          } else {
+            // Acoustic Piano style
+            const o1 = ctx.createOscillator();
+            const o2 = ctx.createOscillator();
+            o1.type = 'triangle';
+            o2.type = 'sine';
+            o1.frequency.setValueAtTime(freq, t);
+            o2.frequency.setValueAtTime(freq * 2, t);
+
+            const g2 = ctx.createGain();
+            g2.gain.setValueAtTime(0.22, t);
+            g2.gain.exponentialRampToValueAtTime(0.01, t + Math.min(0.4, dur));
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(vol, t + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(0.2, dur));
+
+            o1.connect(gain); o2.connect(g2); g2.connect(gain);
+            gain.connect(ctx.destination);
+            o1.start(t); o2.start(t);
+            o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+          }
+        },
+
+        playClick(time, accent) {
+          const ctx = this.ensure();
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(accent ? 1280 : 860, time);
+          osc.frequency.exponentialRampToValueAtTime(420, time + 0.03);
+          g.gain.setValueAtTime(0.001, time);
+          g.gain.linearRampToValueAtTime(accent ? 0.36 : 0.22, time + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(time); osc.stop(time + 0.05);
+        },
+
+        toggleTuner(key, freq) {
+          const ctx = this.ensure();
+          if (this.tunerActiveKey === key) {
+            this.stopTuner();
+            return false;
+          }
+          this.stopTuner();
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          g.gain.setValueAtTime(0.001, ctx.currentTime);
+          g.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.04);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start();
+          this.tunerOsc = osc;
+          this.tunerGain = g;
+          this.tunerActiveKey = key;
+          return true;
+        },
+
+        stopTuner() {
+          if (this.tunerOsc && this.tunerGain && this.ctx) {
+            try {
+              this.tunerGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.06);
+              this.tunerOsc.stop(this.ctx.currentTime + 0.08);
+            } catch {}
+          }
+          this.tunerOsc = null;
+          this.tunerGain = null;
+          this.tunerActiveKey = null;
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         2. Chord Dictionary (Guitar + Piano Voicings)
+         ------------------------------------------------------------------------ */
+      const CHORD_DB = {
+        C:      { frets: [-1, 3, 2, 0, 1, 0], roots: [1, 4],    lh: [48, 55], rh: [60, 64, 67] },
+        'C/G':  { frets: [3, 3, 2, 0, 1, 0],  roots: [1, 4],    lh: [55, 60], rh: [60, 64, 67] },
+        Cm:     { frets: [-1, 3, 5, 5, 4, 3], roots: [1, 3],    lh: [48, 55], rh: [60, 63, 67] },
+        Cm7:    { frets: [-1, 3, 5, 3, 4, 3], roots: [1],       lh: [48, 55], rh: [60, 63, 67, 70] },
+        C7:     { frets: [-1, 3, 2, 3, 1, 0], roots: [1, 4],    lh: [48, 55], rh: [60, 64, 67, 70] },
+        Cmaj7:  { frets: [-1, 3, 2, 0, 0, 0], roots: [1],       lh: [48, 55], rh: [60, 64, 67, 71] },
+        Db:     { frets: [-1, 4, 6, 6, 6, 4], roots: [1, 3],    lh: [49, 56], rh: [61, 65, 68] },
+        'C#m':  { frets: [-1, 4, 6, 6, 5, 4], roots: [1, 3],    lh: [49, 56], rh: [61, 64, 68] },
+        'C#m7': { frets: [-1, 4, 6, 4, 5, 4], roots: [1],       lh: [49, 56], rh: [61, 64, 68, 71] },
+        D:      { frets: [-1, -1, 0, 2, 3, 2],roots: [2, 4],    lh: [50, 57], rh: [62, 66, 69] },
+        D5:     { frets: [-1, 5, 7, 7, -1, -1],roots: [1, 3],   lh: [50, 57], rh: [62, 69] },
+        'D/F#': { frets: [2, 0, 0, 2, 3, 2],  roots: [2, 4],    lh: [54, 57], rh: [62, 66, 69] },
+        Dm:     { frets: [-1, -1, 0, 2, 3, 1],roots: [2, 4],    lh: [50, 57], rh: [62, 65, 69] },
+        D7:     { frets: [-1, -1, 0, 2, 1, 2],roots: [2],       lh: [50, 57], rh: [62, 66, 69, 72] },
+        Dm7:    { frets: [-1, -1, 0, 2, 1, 1],roots: [2],       lh: [50, 57], rh: [62, 65, 69, 72] },
+        Dmaj7:  { frets: [-1, -1, 0, 2, 2, 2],roots: [2],       lh: [50, 57], rh: [62, 66, 69, 73] },
+        Eb:     { frets: [-1, 6, 8, 8, 8, 6], roots: [1, 3],    lh: [51, 58], rh: [63, 67, 70] },
+        Eb7:    { frets: [-1, 6, 8, 6, 8, 6], roots: [1],       lh: [51, 58], rh: [63, 67, 70, 73] },
+        E:      { frets: [0, 2, 2, 1, 0, 0],  roots: [0, 2, 5], lh: [52, 59], rh: [64, 68, 71] },
+        E5:     { frets: [0, 2, 2, -1, -1, -1],roots: [0, 2],   lh: [52, 59], rh: [64, 71] },
+        Em:     { frets: [0, 2, 2, 0, 0, 0],  roots: [0, 2, 5], lh: [52, 59], rh: [64, 67, 71] },
+        E7:     { frets: [0, 2, 0, 1, 0, 0],  roots: [0, 5],    lh: [52, 59], rh: [64, 68, 71, 74] },
+        Em7:    { frets: [0, 2, 0, 0, 0, 0],  roots: [0, 5],    lh: [52, 59], rh: [64, 67, 71, 74] },
+        Emaj7:  { frets: [0, 2, 1, 1, 0, 0],  roots: [0, 5],    lh: [52, 59], rh: [64, 68, 71, 75] },
+        F:      { frets: [1, 3, 3, 2, 1, 1],  roots: [0, 2, 5], lh: [53, 60], rh: [65, 69, 72] },
+        Fm:     { frets: [1, 3, 3, 1, 1, 1],  roots: [0, 2, 5], lh: [53, 60], rh: [65, 68, 72] },
+        Fm7:    { frets: [1, 3, 1, 1, 1, 1],  roots: [0, 5],    lh: [53, 60], rh: [65, 68, 72, 75] },
+        F7:     { frets: [1, 3, 1, 2, 1, 1],  roots: [0, 5],    lh: [53, 60], rh: [65, 69, 72, 75] },
+        Fmaj7:  { frets: [1, -1, 2, 2, 1, 0], roots: [0],       lh: [53, 60], rh: [65, 69, 72, 76] },
+        'F#7':  { frets: [2, 4, 2, 3, 2, 2],  roots: [0, 5],    lh: [54, 61], rh: [66, 70, 73, 76] },
+        'F#m':  { frets: [2, 4, 4, 2, 2, 2],  roots: [0, 2, 5], lh: [54, 61], rh: [66, 69, 73] },
+        'F#m7': { frets: [2, 4, 2, 2, 2, 2],  roots: [0, 5],    lh: [54, 61], rh: [66, 69, 73, 76] },
+        G:      { frets: [3, 2, 0, 0, 0, 3],  roots: [0, 3, 5], lh: [55, 62], rh: [67, 71, 74] },
+        Gm:     { frets: [3, 5, 5, 3, 3, 3],  roots: [0, 2, 5], lh: [55, 62], rh: [67, 70, 74] },
+        Gm7:    { frets: [3, 5, 3, 3, 3, 3],  roots: [0, 5],    lh: [55, 62], rh: [67, 70, 74, 77] },
+        G7:     { frets: [3, 2, 0, 0, 0, 1],  roots: [0, 3],    lh: [55, 62], rh: [67, 71, 74, 77] },
+        Gmaj7:  { frets: [3, 2, 0, 0, 0, 2],  roots: [0, 3],    lh: [55, 62], rh: [67, 71, 74, 78] },
+        'G#':   { frets: [4, 6, 6, 5, 4, 4],  roots: [0, 2, 5], lh: [56, 63], rh: [68, 72, 75] },
+        'G#m7': { frets: [4, 6, 4, 4, 4, 4],  roots: [0, 5],    lh: [56, 63], rh: [68, 71, 75, 78] },
+        Abmaj7: { frets: [4, 6, 5, 5, 4, 4],  roots: [0, 5],    lh: [56, 63], rh: [68, 72, 75, 79] },
+        A:      { frets: [-1, 0, 2, 2, 2, 0], roots: [1, 3],    lh: [57, 64], rh: [61, 64, 69] },
+        'A/C#': { frets: [-1, 4, 2, 2, 2, 0], roots: [1, 3],    lh: [49, 57], rh: [61, 64, 69] },
+        Am:     { frets: [-1, 0, 2, 2, 1, 0], roots: [1, 3],    lh: [57, 64], rh: [60, 64, 69] },
+        'Am/E': { frets: [0, 0, 2, 2, 1, 0],  roots: [0, 1],    lh: [52, 57], rh: [60, 64, 69] },
+        A7:     { frets: [-1, 0, 2, 0, 2, 0], roots: [1],       lh: [57, 64], rh: [61, 64, 67, 69] },
+        Am7:    { frets: [-1, 0, 2, 0, 1, 0], roots: [1],       lh: [57, 64], rh: [60, 64, 67, 69] },
+        Amaj7:  { frets: [-1, 0, 2, 1, 2, 0], roots: [1],       lh: [57, 64], rh: [61, 64, 68, 69] },
+        Bb:     { frets: [-1, 1, 3, 3, 3, 1], roots: [1, 3],    lh: [58, 65], rh: [62, 65, 70] },
+        Bbm7:   { frets: [-1, 1, 3, 1, 2, 1], roots: [1],       lh: [58, 65], rh: [61, 65, 68, 70] },
+        B:      { frets: [-1, 2, 4, 4, 4, 2], roots: [1, 3],    lh: [59, 66], rh: [63, 66, 71] },
+        B5:     { frets: [-1, 2, 4, 4, -1, -1],roots: [1, 3],   lh: [59, 66], rh: [66, 71] },
+        Bm:     { frets: [-1, 2, 4, 4, 3, 2], roots: [1, 3],    lh: [59, 66], rh: [62, 66, 71] },
+        Bm7:    { frets: [-1, 2, 4, 2, 3, 2], roots: [1],       lh: [59, 66], rh: [62, 66, 69, 71] },
+        B7:     { frets: [-1, 2, 1, 2, 0, 2], roots: [1, 4],    lh: [59, 66], rh: [63, 66, 69, 71] }
+      };
+
+      function findChord(name) {
+        if (!name) return null;
+        const clean = String(name).trim();
+        if (CHORD_DB[clean]) return { name: clean, ...CHORD_DB[clean] };
+        const lower = clean.toLowerCase();
+        const key = Object.keys(CHORD_DB).find(k => k.toLowerCase() === lower);
+        return key ? { name: key, ...CHORD_DB[key] } : null;
+      }
+
+      /* ------------------------------------------------------------------------
+         2b. Default My YouTube Practice Songs (All 20 Songs)
+         ------------------------------------------------------------------------ */
+      const DEFAULT_YT_SONGS = [
+        {
+          id: 'yt-stairway-to-heaven',
+          title: 'Stairway to Heaven',
+          artist: 'Led Zeppelin',
+          videoId: 'QkF3oxziUI4',
+          url: 'https://www.youtube.com/watch?v=QkF3oxziUI4',
+          instrument: 'ギター',
+          bpm: 82,
+          key: 'Am',
+          chordsText: 'Am, G#, C/G, D/F#, Fmaj7, G, Am',
+          note: 'イントロのクリシェアルペジオ＆後半ソロ'
+        },
+        {
+          id: 'yt-hotel-california',
+          title: 'Hotel California',
+          artist: 'Eagles',
+          videoId: 'dLl4PZtxia8',
+          url: 'https://www.youtube.com/watch?v=dLl4PZtxia8',
+          instrument: 'ギター',
+          bpm: 74,
+          key: 'Bm',
+          chordsText: 'Bm, F#7, A, E, G, D, Em, F#7',
+          note: '12弦風アルペジオ＆ツインリード'
+        },
+        {
+          id: 'yt-let-it-be',
+          title: 'Let It Be',
+          artist: 'The Beatles',
+          videoId: 'QDYfEBY9NM4',
+          url: 'https://www.youtube.com/watch?v=QDYfEBY9NM4',
+          instrument: 'キーボード',
+          bpm: 72,
+          key: 'C',
+          chordsText: 'C, G, Am, F, C, G, F, C',
+          note: '王道ピアノバッキング＆オクターブベース'
+        },
+        {
+          id: 'yt-ob-la-di',
+          title: 'Ob-La-Di, Ob-La-Da',
+          artist: 'The Beatles',
+          videoId: '9x5WY_jmsko',
+          url: 'https://www.youtube.com/watch?v=9x5WY_jmsko',
+          instrument: 'キーボード',
+          bpm: 113,
+          key: 'Bb',
+          chordsText: 'Bb, F7, Gm, Eb, Bb, F7, Bb',
+          note: 'スカ風裏打ちリズム＆軽快ピアノ'
+        },
+        {
+          id: 'yt-highway-star',
+          title: 'Highway Star',
+          artist: 'Deep Purple',
+          videoId: 'Q4VkYR4Zj5w',
+          url: 'https://www.youtube.com/watch?v=Q4VkYR4Zj5w',
+          instrument: 'ギター',
+          bpm: 172,
+          key: 'Gm',
+          chordsText: 'Gm, F, C, Dm, Gm, A7, Dm',
+          note: '高速8分刻みリフ＆クラシカルソロ'
+        },
+        {
+          id: 'yt-burn',
+          title: 'Burn',
+          artist: 'Deep Purple',
+          videoId: 'ZQGstnfTmAk',
+          url: 'https://www.youtube.com/watch?v=ZQGstnfTmAk',
+          instrument: 'ギター',
+          bpm: 180,
+          key: 'Gm',
+          chordsText: 'Gm, Bb, C, Gm, F, C, Gm',
+          note: '象徴的なハードロックリフ＆オルガンソロ'
+        },
+        {
+          id: 'yt-africa',
+          title: 'Africa',
+          artist: 'Toto',
+          videoId: 'FTQbiNvZqaY',
+          url: 'https://www.youtube.com/watch?v=FTQbiNvZqaY',
+          instrument: 'キーボード',
+          bpm: 93,
+          key: 'A',
+          chordsText: 'A, G#m7, C#m7, F#m7, D, E, A',
+          note: 'シンセブラス＆16ビートグルーヴ'
+        },
+        {
+          id: 'yt-jump',
+          title: 'Jump',
+          artist: 'Van Halen',
+          videoId: 'SwYN7mTi6HM',
+          url: 'https://www.youtube.com/watch?v=SwYN7mTi6HM',
+          instrument: 'キーボード',
+          bpm: 130,
+          key: 'C',
+          chordsText: 'G, C, F, G, C, Am, G',
+          note: 'シンセリフ＆ライトハンドギターソロ'
+        },
+        {
+          id: 'yt-whole-lotta-love',
+          title: 'Whole Lotta Love',
+          artist: 'Led Zeppelin',
+          videoId: 'HQmmM_qwG4k',
+          url: 'https://www.youtube.com/watch?v=HQmmM_qwG4k',
+          instrument: 'ギター',
+          bpm: 90,
+          key: 'E',
+          chordsText: 'E5, D5, E5, B5, D5, E5',
+          note: 'ブルースロック定番リフ＆チョーキング'
+        },
+        {
+          id: 'yt-walk-this-way',
+          title: 'Walk This Way',
+          artist: 'Aerosmith',
+          videoId: '4c8O2n1Gfto',
+          url: 'https://www.youtube.com/watch?v=4c8O2n1Gfto',
+          instrument: 'ギター',
+          bpm: 109,
+          key: 'E',
+          chordsText: 'C, E, C, E, A7, D7, E7',
+          note: 'ファンキーな16分ギターリフ'
+        },
+        {
+          id: 'yt-lady-madonna',
+          title: 'Lady Madonna',
+          artist: 'The Beatles',
+          videoId: 'uLRiGX3L-kw',
+          url: 'https://www.youtube.com/watch?v=uLRiGX3L-kw',
+          instrument: 'キーボード',
+          bpm: 109,
+          key: 'A',
+          chordsText: 'A, D, A, D, F, G, A',
+          note: 'ブギウギ調ピアノリフ'
+        },
+        {
+          id: 'yt-imagine',
+          title: 'Imagine',
+          artist: 'John Lennon',
+          videoId: 'YkgkThdzX-8',
+          url: 'https://www.youtube.com/watch?v=YkgkThdzX-8',
+          instrument: 'キーボード',
+          bpm: 76,
+          key: 'C',
+          chordsText: 'C, Cmaj7, F, Am, Dm, G7',
+          note: '定番ピアノバラード伴奏'
+        },
+        {
+          id: 'yt-long-train',
+          title: "Long Train Runnin'",
+          artist: 'The Doobie Brothers',
+          videoId: 'TnGzgenHpvU',
+          url: 'https://www.youtube.com/watch?v=TnGzgenHpvU',
+          instrument: 'ギター',
+          bpm: 117,
+          key: 'Gm',
+          chordsText: 'Gm7, Cm7, Eb7, D7, Gm7',
+          note: '16ビートカッティング練習の決定版'
+        },
+        {
+          id: 'yt-china-grove',
+          title: 'China Grove',
+          artist: 'The Doobie Brothers',
+          videoId: 'WpzEodjyLco',
+          url: 'https://www.youtube.com/watch?v=WpzEodjyLco',
+          instrument: 'ギター',
+          bpm: 146,
+          key: 'E',
+          chordsText: 'E, D, A, C#m7, B, E',
+          note: 'ドライブ感あふれるパワーコードリフ'
+        },
+        {
+          id: 'yt-the-stranger',
+          title: 'The Stranger',
+          artist: 'Billy Joel',
+          videoId: 'E5ofVsxTPoc',
+          url: 'https://www.youtube.com/watch?v=E5ofVsxTPoc',
+          instrument: 'キーボード',
+          bpm: 98,
+          key: 'Am',
+          chordsText: 'Am, Am/E, F, E7, Dm, G, C',
+          note: '静かなピアノ＆口笛からロック展開'
+        },
+        {
+          id: 'yt-hey-jude',
+          title: 'Hey Jude',
+          artist: 'The Beatles',
+          videoId: 'A_MjCqQoLLA',
+          url: 'https://www.youtube.com/watch?v=A_MjCqQoLLA',
+          instrument: 'キーボード',
+          bpm: 74,
+          key: 'F',
+          chordsText: 'F, C, C7, F, Bb, F, C7, F',
+          note: '感動的なピアノバラード＆コーダ'
+        },
+        {
+          id: 'yt-just-the-way',
+          title: 'Just The Way You Are',
+          artist: 'Billy Joel',
+          videoId: 'HaA3YZ6QdJU',
+          url: 'https://www.youtube.com/watch?v=HaA3YZ6QdJU',
+          instrument: 'キーボード',
+          bpm: 139,
+          key: 'D',
+          chordsText: 'Dmaj7, Bm7, Gmaj7, A7, F#m7, Em7',
+          note: 'エレピの美しいテンションコード'
+        },
+        {
+          id: 'yt-were-all-alone',
+          title: "We're All Alone",
+          artist: 'Boz Scaggs',
+          videoId: 'jjLSJWhGmmA',
+          url: 'https://www.youtube.com/watch?v=jjLSJWhGmmA',
+          instrument: 'キーボード',
+          bpm: 66,
+          key: 'C',
+          chordsText: 'C, Am7, Dm7, G7, Em7, Fmaj7',
+          note: 'AOR名バラードのアルペジオ伴奏'
+        },
+        {
+          id: 'yt-asayake',
+          title: 'Asayake',
+          artist: 'Casiopea',
+          videoId: 'r7jkrDBkMGI',
+          url: 'https://www.youtube.com/watch?v=r7jkrDBkMGI',
+          instrument: 'ギター',
+          bpm: 126,
+          key: 'D',
+          chordsText: 'Dmaj7, C#m7, F#m7, Bm7, Em7, A7',
+          note: 'フュージョン名曲の爽快カッティング＆テーマ'
+        },
+        {
+          id: 'yt-jasmine',
+          title: 'Jasmine',
+          artist: 'Naniwa Express',
+          videoId: 'XzNlUclEslo',
+          url: 'https://www.youtube.com/watch?v=XzNlUclEslo',
+          instrument: 'ギター',
+          bpm: 132,
+          key: 'Fm',
+          chordsText: 'Fm7, Bbm7, Eb7, Abmaj7, Db, C7',
+          note: 'ジャズフュージョン・グルーヴ＆ソロ'
+        }
+      ];
+
+      /* ------------------------------------------------------------------------
+         3. Lightweight Standard MIDI File (SMF Format 0/1) Parser
+         ------------------------------------------------------------------------ */
+      function parseStandardMidi(arrayBuffer) {
+        const view = new DataView(arrayBuffer);
+        let pos = 0;
+        const readStr = (n) => {
+          let s = '';
+          for (let i = 0; i < n; i++) s += String.fromCharCode(view.getUint8(pos++));
+          return s;
+        };
+        const readU32 = () => { const v = view.getUint32(pos); pos += 4; return v; };
+        const readU16 = () => { const v = view.getUint16(pos); pos += 2; return v; };
+        const readVLQ = () => {
+          let val = 0;
+          while (pos < view.byteLength) {
+            const b = view.getUint8(pos++);
+            val = (val << 7) | (b & 0x7f);
+            if (!(b & 0x80)) break;
+          }
+          return val;
+        };
+
+        if (readStr(4) !== 'MThd') throw new Error('有効なMIDIヘッダではありません');
+        const headerLen = readU32();
+        readU16(); // format
+        const numTracks = readU16();
+        const division = readU16();
+        pos = 8 + headerLen;
+        const ppq = (division & 0x8000) ? 480 : division;
+
+        const rawNotes = [];
+        const tempos = [{ tick: 0, usPerBeat: 500000 }];
+
+        for (let t = 0; t < numTracks && pos < view.byteLength; t++) {
+          if (readStr(4) !== 'MTrk') break;
+          const trkLen = readU32();
+          const trkEnd = pos + trkLen;
+          let tick = 0;
+          let runningStatus = 0;
+          const openNotes = new Map();
+
+          while (pos < trkEnd) {
+            tick += readVLQ();
+            let status = view.getUint8(pos);
+            if (status < 0x80) {
+              status = runningStatus;
+            } else {
+              pos++;
+              if (status < 0xf0) runningStatus = status;
+            }
+
+            if (status === 0xff) {
+              const metaType = view.getUint8(pos++);
+              const len = readVLQ();
+              if (metaType === 0x51 && len === 3) {
+                const us = (view.getUint8(pos) << 16) | (view.getUint8(pos + 1) << 8) | view.getUint8(pos + 2);
+                tempos.push({ tick, usPerBeat: us });
+              }
+              pos += len;
+            } else if (status === 0xf0 || status === 0xf7) {
+              const len = readVLQ();
+              pos += len;
+            } else {
+              const type = status & 0xf0;
+              const ch = status & 0x0f;
+              if (type === 0x90 || type === 0x80) {
+                const note = view.getUint8(pos++);
+                const vel = view.getUint8(pos++);
+                const key = `${ch}-${note}`;
+                if (type === 0x90 && vel > 0) {
+                  openNotes.set(key, { tick, note, vel: vel / 127, ch });
+                } else if (openNotes.has(key)) {
+                  const st = openNotes.get(key);
+                  openNotes.delete(key);
+                  if (ch !== 9) {
+                    rawNotes.push({
+                      startTick: st.tick,
+                      durTicks: Math.max(ppq / 8, tick - st.tick),
+                      midi: st.note,
+                      vel: st.vel,
+                      hand: st.note < 60 ? 'lh' : 'rh'
+                    });
+                  }
+                }
+              } else if (type === 0xc0 || type === 0xd0) {
+                pos += 1;
+              } else {
+                pos += 2;
+              }
+            }
+          }
+          pos = trkEnd;
+        }
+
+        tempos.sort((a, b) => a.tick - b.tick);
+        const tickToSec = (targetTick) => {
+          let sec = 0, lastTick = 0, curUs = 500000;
+          for (const tp of tempos) {
+            if (tp.tick >= targetTick) break;
+            sec += ((tp.tick - lastTick) / ppq) * (curUs / 1e6);
+            lastTick = tp.tick;
+            curUs = tp.usPerBeat;
+          }
+          sec += ((targetTick - lastTick) / ppq) * (curUs / 1e6);
+          return sec;
+        };
+
+        const notes = rawNotes.map(n => {
+          const start = tickToSec(n.startTick);
+          const end = tickToSec(n.startTick + n.durTicks);
+          return { start, dur: Math.max(0.08, end - start), midi: n.midi, vel: n.vel, hand: n.hand };
+        }).sort((a, b) => a.start - b.start);
+
+        const duration = notes.length ? Math.max(...notes.map(n => n.start + n.dur)) + 0.5 : 4;
+        return { notes, duration };
+      }
+
+      /* ------------------------------------------------------------------------
+         4. Built-in Public Domain Classics (Real-time Guitar & Piano Sync)
+         ------------------------------------------------------------------------ */
+      function buildSequenceFromSteps(bpm, steps) {
+        const secPerBeat = 60 / bpm;
+        const notes = steps.map(s => ({
+          start: s.b * secPerBeat,
+          dur: Math.max(0.12, (s.d || 0.5) * secPerBeat),
+          midi: s.m,
+          vel: s.v || 0.82,
+          hand: s.h || (s.m < 60 ? 'lh' : 'rh'),
+          str: s.str,
+          fret: s.fret
+        })).sort((a, b) => a.start - b.start);
+        const duration = notes.length ? Math.max(...notes.map(n => n.start + n.dur)) + 0.6 : 4;
+        return { notes, duration };
+      }
+
+      // 1) Mozart - Turkish March (Rondo Alla Turca)
+      const CLASSIC_TURKISH = (() => {
+        const s = [];
+        const motif1 = [
+          [0, 71, 0.25], [0.25, 69, 0.25], [0.5, 68, 0.25], [0.75, 69, 0.25],
+          [1, 72, 1.0],
+          [2, 74, 0.25], [2.25, 72, 0.25], [2.5, 71, 0.25], [2.75, 72, 0.25],
+          [3, 76, 1.0],
+          [4, 77, 0.25], [4.25, 76, 0.25], [4.5, 75, 0.25], [4.75, 76, 0.25],
+          [5, 83, 0.25], [5.25, 81, 0.25], [5.5, 80, 0.25], [5.75, 81, 0.25],
+          [6, 83, 0.25], [6.25, 81, 0.25], [6.5, 80, 0.25], [6.75, 81, 0.25],
+          [7, 84, 1.0],
+          [8, 81, 0.5], [8.5, 84, 0.5], [9, 79, 0.5], [9.5, 81, 0.5],
+          [10, 76, 0.5], [10.5, 79, 0.5], [11, 74, 0.5], [11.5, 76, 0.5],
+          [12, 72, 0.5], [12.5, 71, 0.5], [13, 69, 1.5]
+        ];
+        motif1.forEach(([b, m, d]) => s.push({ b, m, d, h: 'rh' }));
+        // LH Alberti/March accompaniment
+        [1, 3, 5, 7, 9, 11, 13, 14].forEach((b, idx) => {
+          const root = idx === 5 || idx === 6 ? 52 : 57;
+          const chord = root === 52 ? [56, 59] : [60, 64];
+          s.push({ b, m: root, d: 0.45, h: 'lh', v: 0.65 });
+          chord.forEach(c => s.push({ b: b + 0.5, m: c, d: 0.4, h: 'lh', v: 0.55 }));
+        });
+        return {
+          id: 'c-turkish',
+          title: 'モーツァルト「トルコ行進曲」',
+          subtitle: 'Piano / Keyboard • 軽快な16分音符モチーフ',
+          tone: 'piano',
+          chords: [
+            { time: 0, section: 'テーマA', chord: 'Am', tab: 'シ-ラ-ソ#-ラ-ド（右手3-2-1-2-4）' },
+            { time: 4.1, section: '展開', chord: 'E7', tab: 'ドミナント進行で駆け上がる' },
+            { time: 6.8, section: '解決', chord: 'Am', tab: 'Aマイナーへ着地' }
+          ],
+          data: buildSequenceFromSteps(116, s)
+        };
+      })();
+
+      // 2) Badarzewska - Maiden's Prayer (C major playable arrangement)
+      const CLASSIC_MAIDEN = (() => {
+        const s = [];
+        const phrase = [
+          // C
+          { b: 0, m: 48, d: 1.5, h: 'lh' }, { b: 0, m: 60, d: 0.5, h: 'rh' }, { b: 0.5, m: 64, d: 0.5, h: 'rh' },
+          { b: 1, m: 67, d: 0.5, h: 'rh' }, { b: 1.5, m: 72, d: 0.5, h: 'rh' }, { b: 2, m: 55, d: 1.5, h: 'lh' },
+          { b: 2, m: 76, d: 1.0, h: 'rh' }, { b: 3, m: 74, d: 0.5, h: 'rh' }, { b: 3.5, m: 72, d: 0.5, h: 'rh' },
+          // F
+          { b: 4, m: 53, d: 1.5, h: 'lh' }, { b: 4, m: 65, d: 0.5, h: 'rh' }, { b: 4.5, m: 69, d: 0.5, h: 'rh' },
+          { b: 5, m: 72, d: 0.5, h: 'rh' }, { b: 5.5, m: 77, d: 0.5, h: 'rh' }, { b: 6, m: 60, d: 1.5, h: 'lh' },
+          { b: 6, m: 76, d: 1.0, h: 'rh' }, { b: 7, m: 74, d: 1.0, h: 'rh' },
+          // G7
+          { b: 8, m: 55, d: 1.5, h: 'lh' }, { b: 8, m: 67, d: 0.5, h: 'rh' }, { b: 8.5, m: 71, d: 0.5, h: 'rh' },
+          { b: 9, m: 74, d: 0.5, h: 'rh' }, { b: 9.5, m: 77, d: 0.5, h: 'rh' }, { b: 10, m: 59, d: 1.5, h: 'lh' },
+          { b: 10, m: 76, d: 0.5, h: 'rh' }, { b: 10.5, m: 74, d: 0.5, h: 'rh' }, { b: 11, m: 71, d: 1.0, h: 'rh' },
+          // C resolve
+          { b: 12, m: 48, d: 2, h: 'lh' }, { b: 12, m: 55, d: 2, h: 'lh' },
+          { b: 12, m: 64, d: 2, h: 'rh' }, { b: 12, m: 67, d: 2, h: 'rh' }, { b: 12, m: 72, d: 2.5, h: 'rh' }
+        ];
+        phrase.forEach(x => s.push(x));
+        return {
+          id: 'c-maiden',
+          title: 'バダジェフスカ「乙女の祈り」',
+          subtitle: 'Piano / Keyboard • 華やかな上昇アルペジオ',
+          tone: 'piano',
+          chords: [
+            { time: 0, section: 'メイン', chord: 'C', tab: 'ド-ミ-ソ-ドと滑らかに上昇' },
+            { time: 2.8, section: '広がり', chord: 'F', tab: 'ファ-ラ-ド-ファで温かく' },
+            { time: 5.7, section: '橋渡し', chord: 'G7', tab: 'ソ-シ-レ-ファ' },
+            { time: 8.5, section: '解決', chord: 'C', tab: '柔らかく和音で着地' }
+          ],
+          data: buildSequenceFromSteps(84, s)
+        };
+      })();
+
+      // 3) Beethoven - Für Elise
+      const CLASSIC_ELISE = (() => {
+        const s = [];
+        const rh = [
+          [0, 76, 0.5], [0.5, 75, 0.5], [1, 76, 0.5], [1.5, 75, 0.5], [2, 76, 0.5], [2.5, 71, 0.5],
+          [3, 74, 0.5], [3.5, 72, 0.5], [4, 69, 1.4],
+          [5.5, 60, 0.5], [6, 64, 0.5], [6.5, 69, 0.5], [7, 71, 1.4],
+          [8.5, 64, 0.5], [9, 68, 0.5], [9.5, 71, 0.5], [10, 72, 1.4],
+          [11.5, 64, 0.5], [12, 76, 0.5], [12.5, 75, 0.5], [13, 76, 0.5], [13.5, 75, 0.5], [14, 76, 0.5],
+          [14.5, 71, 0.5], [15, 74, 0.5], [15.5, 72, 0.5], [16, 69, 2.0]
+        ];
+        rh.forEach(([b, m, d]) => s.push({ b, m, d, h: 'rh' }));
+        const lh = [
+          [4, 45, 0.5], [4.5, 52, 0.5], [5, 57, 0.5],
+          [7, 40, 0.5], [7.5, 52, 0.5], [8, 56, 0.5],
+          [10, 45, 0.5], [10.5, 52, 0.5], [11, 57, 0.5],
+          [16, 45, 0.6], [16.5, 52, 0.6], [17, 57, 1.2]
+        ];
+        lh.forEach(([b, m, d]) => s.push({ b, m, d, h: 'lh', v: 0.65 }));
+        return {
+          id: 'c-elise',
+          title: 'ベートーヴェン「エリーゼのために」',
+          subtitle: 'Piano / Keyboard • 永遠の名曲冒頭テーマ',
+          tone: 'piano',
+          chords: [
+            { time: 0, section: '冒頭', chord: 'Am', tab: 'ミ-レ#-ミ-レ#-ミ-シ-レ-ド-ラ' },
+            { time: 3.9, section: '中間', chord: 'E7', tab: '左手：ミ-ミ-ソ# の分散和音' },
+            { time: 6.7, section: '再現', chord: 'Am', tab: '再びメインモチーフへ' }
+          ],
+          data: buildSequenceFromSteps(108, s)
+        };
+      })();
+
+      // 4) Pachelbel - Canon in D
+      const CLASSIC_CANON = (() => {
+        const s = [];
+        const prog = [
+          { bass: 50, rh: [66, 69, 74] }, // D
+          { bass: 57, rh: [64, 69, 73] }, // A
+          { bass: 59, rh: [62, 66, 71] }, // Bm
+          { bass: 54, rh: [61, 66, 69] }, // F#m
+          { bass: 55, rh: [62, 67, 71] }, // G
+          { bass: 50, rh: [62, 66, 69] }, // D
+          { bass: 55, rh: [62, 67, 71] }, // G
+          { bass: 57, rh: [64, 69, 73] }  // A
+        ];
+        prog.forEach((p, idx) => {
+          const b0 = idx * 2;
+          s.push({ b: b0, m: p.bass, d: 1.9, h: 'lh', v: 0.72 });
+          s.push({ b: b0, m: p.rh[2], d: 0.9, h: 'rh', v: 0.85 });
+          s.push({ b: b0 + 0.5, m: p.rh[1], d: 0.6, h: 'rh', v: 0.65 });
+          s.push({ b: b0 + 1.0, m: p.rh[0], d: 0.6, h: 'rh', v: 0.65 });
+          s.push({ b: b0 + 1.5, m: p.rh[1], d: 0.5, h: 'rh', v: 0.7 });
+        });
+        return {
+          id: 'c-canon',
+          title: 'パッヘルベル「カノン (Canon in D)」',
+          subtitle: 'Keyboard & Guitar • 王道コード進行の基礎',
+          tone: 'epiano',
+          chords: [
+            { time: 0, section: '前半', chord: 'D', tab: 'D → A → Bm → F#m' },
+            { time: 6.3, section: '後半', chord: 'G', tab: 'G → D → G → A' }
+          ],
+          data: buildSequenceFromSteps(76, s)
+        };
+      })();
+
+      // 5) Spanish Folk - Romance Anónimo (禁じられた遊び) with EXACT Guitar Fretboard positions!
+      const CLASSIC_ROMANCE = (() => {
+        const s = [];
+        // Accurate 1st-string melody frets in E minor:
+        // Bar 1: 7, 7, 7 (bass 6th open E)
+        // Bar 2: 7, 5, 3 (bass 6th open E)
+        // Bar 3: 3, 2, 0 (bass 6th open E)
+        // Bar 4: 0, 3, 7 (bass 6th open E)
+        // Bar 5: 12, 12, 12 (bass 6th open E)
+        // Bar 6: 12, 10, 8 (bass 5th open A -> Am)
+        // Bar 7: 8, 7, 5 (bass 5th open A -> Am)
+        // Bar 8: 7, 8, 7 (bass 5th 2F B -> B7)
+        const bars = [
+          { bassStr: 0, bassFret: 0, frets: [7, 7, 7] },
+          { bassStr: 0, bassFret: 0, frets: [7, 5, 3] },
+          { bassStr: 0, bassFret: 0, frets: [3, 2, 0] },
+          { bassStr: 0, bassFret: 0, frets: [0, 3, 7] },
+          { bassStr: 0, bassFret: 0, frets: [12, 12, 12] },
+          { bassStr: 1, bassFret: 0, frets: [12, 10, 8] },
+          { bassStr: 1, bassFret: 0, frets: [8, 7, 5] },
+          { bassStr: 1, bassFret: 2, frets: [7, 8, 7] }
+        ];
+        let beat = 0;
+        bars.forEach(bar => {
+          bar.frets.forEach((f1, tripIdx) => {
+            if (tripIdx === 0) {
+              s.push({
+                b: beat,
+                m: GUITAR_OPEN_MIDI[bar.bassStr] + bar.bassFret,
+                d: 2.8, h: 'lh', v: 0.78, str: bar.bassStr, fret: bar.bassFret
+              });
+            }
+            // Triplet: 1st string (melody), 2nd string open (B), 3rd string open (G)
+            s.push({ b: beat, m: GUITAR_OPEN_MIDI[5] + f1, d: 0.9, h: 'rh', v: 0.88, str: 5, fret: f1 });
+            s.push({ b: beat + 0.33, m: GUITAR_OPEN_MIDI[4], d: 0.6, h: 'rh', v: 0.58, str: 4, fret: 0 });
+            s.push({ b: beat + 0.66, m: GUITAR_OPEN_MIDI[3], d: 0.6, h: 'rh', v: 0.55, str: 3, fret: 0 });
+            beat += 1.0;
+          });
+        });
+        return {
+          id: 'c-romance',
+          title: 'スペイン民謡「禁じられた遊び」',
+          subtitle: 'Guitar • 正確な1弦メロディ＆アルペジオ運指',
+          tone: 'cleanGuitar',
+          chords: [
+            { time: 0, section: '主題1', chord: 'Em', tab: '1弦 7-7-7 | 7-5-3 | 3-2-0 | 0-3-7（2・3弦開放）' },
+            { time: 7.5, section: '高音部', chord: 'Em', tab: '1弦 12Fへスライド（小指）' },
+            { time: 9.4, section: '展開', chord: 'Am', tab: '5弦開放ベース：1弦 12-10-8 | 8-7-5' },
+            { time: 13.1, section: '緊張', chord: 'B7', tab: '5弦2Fベース：1弦 7-8-7' }
+          ],
+          data: buildSequenceFromSteps(96, s)
+        };
+      })();
+
+      const CLASSICS = [CLASSIC_TURKISH, CLASSIC_MAIDEN, CLASSIC_ELISE, CLASSIC_CANON, CLASSIC_ROMANCE];
+
+      /* ------------------------------------------------------------------------
+         5. Application State
+         ------------------------------------------------------------------------ */
+      const State = {
+        source: 'youtube',        // 'youtube' (default) | 'local' | 'midi'
+        view: 'both',             // 'guitar' | 'piano' | 'both'
+        isPlaying: false,
+        speed: 1.0,
+        duration: 0,
+        currentTime: 0,
+
+        // A-B Loop
+        loopEnabled: false,
+        loopA: null,
+        loopB: null,
+
+        // Local Audio
+        waveformPeaks: null,
+        localFileName: '',
+
+        // YouTube
+        ytPlayer: null,
+        ytReady: false,
+        ytVideoId: '',
+        ytUrl: '',
+        ytSongs: [],
+        ytFilter: 'all',
+        ytSearch: '',
+        activeYtPresetId: null,
+        // MIDI Playback
+        midiTrack: null,          // { title, duration, notes }
+        midiTone: 'piano',
+        midiPlayStartCtx: 0,
+        midiOffsetSec: 0,
+        midiScheduledIdx: 0,
+        activeMidiNotes: [],      // [{ midi, hand, str, fret, endTime }]
+
+        // Visualizers
+        selectedChord: findChord('Am'),
+        pianoLabelMode: 'doremi', // 'doremi' | 'cde' | 'off'
+
+        // Bookmarks & Chord/TAB Prompter
+        bookmarks: [
+          { id: 'bm1', time: 0, label: 'イントロ' }
+        ],
+        prompter: [
+          { id: 'p1', time: 0, section: 'イントロ', chord: 'Am', tab: '5弦開放ベースで丁寧に弾き始める' },
+          { id: 'p2', time: 8, section: 'Aメロ', chord: 'F', tab: '1Fバレーまたは簡易Fコード' },
+          { id: 'p3', time: 16, section: 'サビ', chord: 'C', tab: '開放弦を響かせてストローク' },
+          { id: 'p4', time: 24, section: 'サビ後半', chord: 'G', tab: 'リズムを強調して次へ繋ぐ' }
+        ],
+        activePrompterId: null,
+
+        // Metronome
+        metroRunning: false,
+        metroBpm: 100,
+        metroBeat: 0,
+        metroTimer: null,
+        tapTimes: [],
+
+        // Saved Projects
+        projects: [],
+        activeProjectId: null
+      };
+
+      /* ------------------------------------------------------------------------
+         6. Unified Transport & Loop Engine
+         ------------------------------------------------------------------------ */
+      const localAudio = document.getElementById('localAudioEl');
+
+      function applyPreservePitch(el) {
+        el.preservesPitch = true;
+        if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = true;
+        if ('mozPreservesPitch' in el) el.mozPreservesPitch = true;
+      }
+      applyPreservePitch(localAudio);
+
+      const Transport = {
+        play() {
+          AudioCore.ensure();
+          if (State.source === 'local') {
+            if (!localAudio.src) {
+              showToast('先にローカル音源ファイルを選択してください');
+              return;
+            }
+            AudioCore.connectLocalAudioEQ(localAudio);
+            applyPreservePitch(localAudio);
+            localAudio.playbackRate = State.speed;
+            localAudio.play().then(() => {
+              State.isPlaying = true;
+              updateTransportUI();
+            }).catch(() => showToast('音声の再生を開始できませんでした'));
+          } else if (State.source === 'youtube') {
+            if (!State.ytPlayer || !State.ytReady) {
+              showToast('先にYouTube URLを読み込んでください');
+              return;
+            }
+            State.ytPlayer.setPlaybackRate(nearestYtRate(State.speed));
+            State.ytPlayer.playVideo();
+            State.isPlaying = true;
+            updateTransportUI();
+          } else if (State.source === 'midi') {
+            if (!State.midiTrack) loadClassic(CLASSICS[0].id);
+            const ctx = AudioCore.ensure();
+            if (State.currentTime >= State.midiTrack.duration - 0.05) {
+              State.currentTime = State.loopEnabled && State.loopA !== null ? State.loopA : 0;
+            }
+            State.midiOffsetSec = State.currentTime;
+            State.midiPlayStartCtx = ctx.currentTime;
+            State.midiScheduledIdx = State.midiTrack.notes.findIndex(n => n.start >= State.currentTime - 0.01);
+            if (State.midiScheduledIdx < 0) State.midiScheduledIdx = State.midiTrack.notes.length;
+            State.isPlaying = true;
+            updateTransportUI();
+          }
+        },
+
+        pause() {
+          State.isPlaying = false;
+          if (State.source === 'local') {
+            localAudio.pause();
+          } else if (State.source === 'youtube' && State.ytPlayer && State.ytReady) {
+            State.ytPlayer.pauseVideo();
+          } else if (State.source === 'midi') {
+            State.activeMidiNotes = [];
+            renderVisualizers();
+          }
+          updateTransportUI();
+        },
+
+        toggle() {
+          if (State.isPlaying) this.pause();
+          else this.play();
+        },
+
+        seek(sec) {
+          const dur = this.getDuration();
+          const target = Math.max(0, dur > 0 ? Math.min(dur, sec) : Math.max(0, sec));
+          State.currentTime = target;
+
+          if (State.source === 'local' && localAudio.src) {
+            localAudio.currentTime = target;
+          } else if (State.source === 'youtube' && State.ytPlayer && State.ytReady) {
+            State.ytPlayer.seekTo(target, true);
+          } else if (State.source === 'midi' && State.midiTrack) {
+            State.midiOffsetSec = target;
+            State.midiPlayStartCtx = AudioCore.ensure().currentTime;
+            State.midiScheduledIdx = State.midiTrack.notes.findIndex(n => n.start >= target - 0.01);
+            if (State.midiScheduledIdx < 0) State.midiScheduledIdx = State.midiTrack.notes.length;
+            State.activeMidiNotes = [];
+          }
+          updateSeekUI();
+          syncPrompterToTime(target);
+        },
+
+        setSpeed(rate) {
+          const clamped = Math.max(0.5, Math.min(1.25, Number(rate) || 1));
+          if (State.source === 'midi' && State.isPlaying) {
+            const nowPos = this.getCurrentTime();
+            State.midiOffsetSec = nowPos;
+            State.midiPlayStartCtx = AudioCore.ensure().currentTime;
+          }
+          State.speed = clamped;
+
+          if (State.source === 'local') {
+            applyPreservePitch(localAudio);
+            localAudio.playbackRate = clamped;
+          } else if (State.source === 'youtube' && State.ytPlayer && State.ytReady) {
+            State.ytPlayer.setPlaybackRate(nearestYtRate(clamped));
+          }
+          updateSpeedUI();
+        },
+
+        getCurrentTime() {
+          if (State.source === 'local') return localAudio.currentTime || 0;
+          if (State.source === 'youtube' && State.ytPlayer && State.ytReady && State.ytPlayer.getCurrentTime) {
+            return State.ytPlayer.getCurrentTime() || 0;
+          }
+          if (State.source === 'midi') {
+            if (!State.isPlaying || !AudioCore.ctx) return State.currentTime;
+            return State.midiOffsetSec + (AudioCore.ctx.currentTime - State.midiPlayStartCtx) * State.speed;
+          }
+          return 0;
+        },
+
+        getDuration() {
+          if (State.source === 'local') return Number.isFinite(localAudio.duration) ? localAudio.duration : 0;
+          if (State.source === 'youtube' && State.ytPlayer && State.ytReady && State.ytPlayer.getDuration) {
+            return State.ytPlayer.getDuration() || 0;
+          }
+          if (State.source === 'midi' && State.midiTrack) return State.midiTrack.duration;
+          return 0;
+        }
+      };
+
+      function nearestYtRate(r) {
+        const allowed = [0.5, 0.75, 1, 1.25];
+        return allowed.reduce((prev, curr) => Math.abs(curr - r) < Math.abs(prev - r) ? curr : prev);
+      }
+
+      /* Main Animation Loop (Syncs Playhead, A-B Loop, MIDI Scheduler, Prompter, Visualizers) */
+      function mainTick() {
+        const cur = Transport.getCurrentTime();
+        const dur = Transport.getDuration();
+        State.currentTime = cur;
+        State.duration = dur;
+
+        // A-B Loop check across ALL 3 sources
+        if (State.isPlaying && State.loopEnabled && State.loopA !== null && State.loopB !== null && State.loopB > State.loopA + 0.1) {
+          if (cur >= State.loopB) {
+            Transport.seek(State.loopA);
+          }
+        }
+
+        // MIDI Lookahead Scheduler
+        if (State.source === 'midi' && State.isPlaying && State.midiTrack) {
+          const ctx = AudioCore.ctx;
+          const notes = State.midiTrack.notes;
+          const lookAheadSongSec = 0.12 * State.speed;
+
+          while (State.midiScheduledIdx < notes.length) {
+            const n = notes[State.midiScheduledIdx];
+            if (n.start > cur + lookAheadSongSec) break;
+            if (n.start >= cur - 0.05) {
+              const deltaReal = Math.max(0, (n.start - cur) / State.speed);
+              const playAt = ctx.currentTime + deltaReal;
+              const realDur = Math.max(0.12, n.dur / State.speed);
+              AudioCore.playSynthNote(n.midi, State.midiTone, playAt, realDur, n.vel);
+              State.activeMidiNotes.push({
+                midi: n.midi,
+                hand: n.hand,
+                str: n.str,
+                fret: n.fret,
+                startTime: n.start,
+                endTime: n.start + n.dur
+              });
+            }
+            State.midiScheduledIdx++;
+          }
+
+          // Prune finished MIDI notes and update visualizers
+          const prevCount = State.activeMidiNotes.length;
+          State.activeMidiNotes = State.activeMidiNotes.filter(n => n.endTime >= cur);
+          if (State.activeMidiNotes.length > 0 || prevCount > 0) {
+            renderVisualizers();
+          }
+
+          // Handle end of MIDI track
+          if (dur > 0 && cur >= dur) {
+            if (State.loopEnabled && State.loopA !== null) {
+              Transport.seek(State.loopA);
+            } else {
+              Transport.pause();
+              State.currentTime = 0;
+              updateSeekUI();
+            }
+          }
+        }
+
+        updateSeekUI();
+        if (State.source === 'local') drawWaveform();
+        if (State.isPlaying) syncPrompterToTime(cur);
+        requestAnimationFrame(mainTick);
+      }
+
+      function updateTransportUI() {
+        const btn = document.getElementById('playPauseBtn');
+        if (btn) btn.textContent = State.isPlaying ? '⏸ 一時停止' : '▶ 再生';
+      }
+
+      function updateSeekUI() {
+        const curEl = document.getElementById('timeCur');
+        const durEl = document.getElementById('timeDur');
+        const progEl = document.getElementById('seekProgress');
+        if (curEl) curEl.textContent = formatTime(State.currentTime);
+        if (durEl) durEl.textContent = formatTime(State.duration);
+        const pct = State.duration > 0 ? Math.min(100, Math.max(0, (State.currentTime / State.duration) * 100)) : 0;
+        if (progEl) progEl.style.width = `${pct}%`;
+      }
+
+      function updateSpeedUI() {
+        const pct = Math.round(State.speed * 100);
+        document.getElementById('speedReadout').textContent = `${pct}% (${State.speed.toFixed(2)}x)`;
+        document.getElementById('speedSlider').value = String(State.speed);
+        document.querySelectorAll('#speedPresets .chip-btn').forEach(b => {
+          b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - State.speed) < 0.01);
+        });
+        const ytRate = nearestYtRate(State.speed);
+        document.querySelectorAll('[data-ytspeed]').forEach(b => {
+          b.classList.toggle('active', Math.abs(Number(b.dataset.ytspeed) - ytRate) < 0.01);
+        });
+        if (typeof refreshYtLaunchLinks === 'function') refreshYtLaunchLinks();
+      }
+
+      function updateAbUI() {
+        document.getElementById('abAText').textContent = State.loopA !== null ? formatTime(State.loopA) : '--:--.-';
+        document.getElementById('abBText').textContent = State.loopB !== null ? formatTime(State.loopB) : '--:--.-';
+        const toggleBtn = document.getElementById('abToggleBtn');
+        toggleBtn.textContent = `ループ: ${State.loopEnabled ? 'ON' : 'OFF'} (L)`;
+        toggleBtn.classList.toggle('active', State.loopEnabled);
+
+        const fill = document.getElementById('seekAbFill');
+        if (State.loopA !== null && State.loopB !== null && State.duration > 0 && State.loopB > State.loopA) {
+          const leftPct = Math.min(100, Math.max(0, (State.loopA / State.duration) * 100));
+          const rightPct = Math.min(100, Math.max(0, (State.loopB / State.duration) * 100));
+          fill.style.display = 'block';
+          fill.style.left = `${leftPct}%`;
+          fill.style.width = `${Math.max(0.5, rightPct - leftPct)}%`;
+        } else {
+          fill.style.display = 'none';
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         7. Local Audio Waveform Canvas & 3-Band EQ
+         ------------------------------------------------------------------------ */
+      const waveCanvas = document.getElementById('waveCanvas');
+      const waveCtx = waveCanvas ? waveCanvas.getContext('2d') : null;
+
+      function resizeWaveCanvas() {
+        const wrap = document.getElementById('waveWrap');
+        if (!wrap || !waveCanvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(100, wrap.clientWidth);
+        const h = Math.max(80, wrap.clientHeight);
+        waveCanvas.width = Math.floor(w * dpr);
+        waveCanvas.height = Math.floor(h * dpr);
+        if (waveCtx) waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawWaveform();
+      }
+
+      function drawWaveform() {
+        const wrap = document.getElementById('waveWrap');
+        if (!wrap || !waveCtx) return;
+        const w = wrap.clientWidth;
+        const h = wrap.clientHeight;
+        if (!w || !h) return;
+
+        waveCtx.clearRect(0, 0, w, h);
+        waveCtx.fillStyle = '#0c111a';
+        waveCtx.fillRect(0, 0, w, h);
+
+        // Center line
+        waveCtx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        waveCtx.lineWidth = 1;
+        waveCtx.beginPath();
+        waveCtx.moveTo(0, h / 2);
+        waveCtx.lineTo(w, h / 2);
+        waveCtx.stroke();
+
+        // A-B region highlight
+        if (State.loopA !== null && State.loopB !== null && State.duration > 0 && State.loopB > State.loopA) {
+          const x1 = (State.loopA / State.duration) * w;
+          const x2 = (State.loopB / State.duration) * w;
+          waveCtx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+          waveCtx.fillRect(x1, 0, x2 - x1, h);
+        }
+
+        const peaks = State.waveformPeaks;
+        if (!peaks || !peaks.length) {
+          waveCtx.fillStyle = '#6d7f9e';
+          waveCtx.font = '600 13px sans-serif';
+          waveCtx.textAlign = 'center';
+          waveCtx.fillText('音源ファイルを読み込むと波形が表示されます', w / 2, h / 2 + 5);
+          return;
+        }
+
+        const barW = w / peaks.length;
+        const playRatio = State.duration > 0 ? State.currentTime / State.duration : 0;
+        const playX = playRatio * w;
+
+        for (let i = 0; i < peaks.length; i++) {
+          const x = i * barW;
+          const amp = Math.max(0.03, peaks[i]) * (h * 0.44);
+          waveCtx.fillStyle = x <= playX ? '#f59e0b' : '#3d5070';
+          waveCtx.fillRect(x, h / 2 - amp, Math.max(1, barW - 0.8), amp * 2);
+        }
+
+        // Playhead
+        waveCtx.strokeStyle = '#fbbf24';
+        waveCtx.lineWidth = 2;
+        waveCtx.beginPath();
+        waveCtx.moveTo(playX, 0);
+        waveCtx.lineTo(playX, h);
+        waveCtx.stroke();
+      }
+
+      async function handleLocalAudioFile(file) {
+        if (!file) return;
+        Transport.pause();
+        const url = URL.createObjectURL(file);
+        localAudio.src = url;
+        State.localFileName = file.name;
+        document.getElementById('localFileStatus').textContent = `読み込み中：${file.name}...`;
+        document.getElementById('projectTitleInput').value = file.name.replace(/\.[^/.]+$/, '');
+
+        try {
+          const buf = await file.arrayBuffer();
+          const ctx = AudioCore.ensure();
+          const decoded = await ctx.decodeAudioData(buf.slice(0));
+          const chData = decoded.getChannelData(0);
+          const samples = 240;
+          const blockSize = Math.max(1, Math.floor(chData.length / samples));
+          const peaks = new Float32Array(samples);
+          for (let i = 0; i < samples; i++) {
+            let max = 0;
+            const start = i * blockSize;
+            for (let j = 0; j < blockSize && start + j < chData.length; j += 8) {
+              const v = Math.abs(chData[start + j]);
+              if (v > max) max = v;
+            }
+            peaks[i] = max;
+          }
+          State.waveformPeaks = peaks;
+          document.getElementById('localFileStatus').textContent = `読込完了：${file.name}（${formatTime(decoded.duration)}）`;
+          drawWaveform();
+          showToast(`「${file.name}」を読み込みました`);
+        } catch (err) {
+          document.getElementById('localFileStatus').textContent = `読込完了：${file.name}（波形解析スキップ）`;
+          State.waveformPeaks = null;
+          drawWaveform();
+        }
+      }
+
+      function applyEqPreset(preset) {
+        const map = {
+          flat: [0, 0, 0],
+          guitar: [-2, 5, 3],
+          piano: [-1, 4, 2],
+          lowcut: [-10, 1, 2]
+        };
+        const [l, m, h] = map[preset] || [0, 0, 0];
+        const lowEl = document.getElementById('eqLow');
+        const midEl = document.getElementById('eqMid');
+        const highEl = document.getElementById('eqHigh');
+        if (lowEl) lowEl.value = String(l);
+        if (midEl) midEl.value = String(m);
+        if (highEl) highEl.value = String(h);
+        document.getElementById('eqLowVal').textContent = `${l} dB`;
+        document.getElementById('eqMidVal').textContent = `${m} dB`;
+        document.getElementById('eqHighVal').textContent = `${h} dB`;
+        AudioCore.setEQ(l, m, h);
+        document.querySelectorAll('[data-eq]').forEach(b => b.classList.toggle('active', b.dataset.eq === preset));
+      }
+
+      /* ------------------------------------------------------------------------
+         8. YouTube Player & My 20-Song Preset Engine
+         ------------------------------------------------------------------------ */
+      function extractYouTubeId(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return null;
+        if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+        try {
+          const u = new URL(s.startsWith('http') ? s : `https://${s}`);
+          if (u.hostname.includes('youtu.be')) {
+            const id = u.pathname.replace(/^\//, '').split('/')[0];
+            return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+          }
+          const v = u.searchParams.get('v');
+          if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+          const m = u.pathname.match(/\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+        } catch {}
+        const fallback = s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+        return fallback ? fallback[1] : null;
+      }
+
+      let ytApiCallbacks = [];
+      let ytApiScriptLoaded = false;
+
+      function ensureYouTubeAPI(cb) {
+        if (window.YT && window.YT.Player) {
+          cb();
+          return;
+        }
+        ytApiCallbacks.push(cb);
+        if (!ytApiScriptLoaded) {
+          ytApiScriptLoaded = true;
+          const prevReady = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = () => {
+            if (typeof prevReady === 'function') prevReady();
+            ytApiCallbacks.forEach(fn => { try { fn(); } catch {} });
+            ytApiCallbacks = [];
+          };
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
+      }
+
+      function buildYtWatchUrl(videoId) {
+        if (!videoId) return '';
+        const startSec = Math.floor(State.loopA !== null ? State.loopA : (State.currentTime || 0));
+        return startSec > 0
+          ? `https://www.youtube.com/watch?v=${videoId}&t=${startSec}s`
+          : `https://www.youtube.com/watch?v=${videoId}`;
+      }
+
+      function refreshYtLaunchLinks() {
+        const launchBtn = document.getElementById('ytLaunchExtBtn');
+        const copyInfoBtn = document.getElementById('ytCopyPracticeInfoBtn');
+        const guideBadge = document.getElementById('ytSpeedGuideBadge');
+        const openBtn = document.getElementById('ytActiveOpenBtn');
+        const linkEl = document.getElementById('ytActiveUrlLink');
+        const ytRate = nearestYtRate(State.speed);
+
+        if (guideBadge) {
+          const startSec = Math.floor(State.loopA !== null ? State.loopA : (State.currentTime || 0));
+          const posText = startSec > 0 ? ` / 開始位置: ${startSec}秒` : '';
+          guideBadge.textContent = `設定速度: ${ytRate}x${posText}（YouTube歯車 → 再生速度で「${ytRate}x」を選択）`;
+        }
+
+        if (!State.ytVideoId) {
+          if (launchBtn) {
+            launchBtn.href = '#';
+            launchBtn.style.pointerEvents = 'none';
+            launchBtn.style.opacity = '0.5';
+          }
+          if (copyInfoBtn) copyInfoBtn.disabled = true;
+          return;
+        }
+
+        const watchUrl = buildYtWatchUrl(State.ytVideoId);
+        if (launchBtn) {
+          launchBtn.href = watchUrl;
+          launchBtn.style.pointerEvents = 'auto';
+          launchBtn.style.opacity = '1';
+        }
+        if (copyInfoBtn) copyInfoBtn.disabled = false;
+        if (openBtn) openBtn.href = watchUrl;
+        if (linkEl) {
+          linkEl.href = watchUrl;
+          linkEl.textContent = watchUrl;
+        }
+      }
+
+      function loadYouTubeVideo(rawUrl, displayTitle = null) {
+        const vid = extractYouTubeId(rawUrl);
+        if (!vid) {
+          showToast('有効なYouTube URLまたは11桁の動画IDを入力してください');
+          return;
+        }
+        State.ytVideoId = vid;
+        State.ytUrl = `https://www.youtube.com/watch?v=${vid}`;
+        document.getElementById('ytUrlInput').value = State.ytUrl;
+        const titleText = displayTitle || `YouTube動画 (ID: ${vid})`;
+        updateActiveYtBar(titleText, vid);
+        document.getElementById('ytApiStatus').textContent = `動画ID「${vid}」を読み込み中...`;
+
+        ensureYouTubeAPI(() => {
+          if (State.ytPlayer && State.ytReady) {
+            State.ytPlayer.loadVideoById(vid);
+            if (typeof State.ytPlayer.setPlaybackRate === 'function') {
+              State.ytPlayer.setPlaybackRate(nearestYtRate(State.speed));
+            }
+            document.getElementById('ytApiStatus').textContent = `読み込み完了：${titleText}`;
+          } else {
+            const mount = document.getElementById('ytPlayerMount');
+            if (!mount) return;
+            mount.innerHTML = '';
+            const originParam = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+              ? { origin: window.location.origin }
+              : {};
+            State.ytPlayer = new window.YT.Player('ytPlayerMount', {
+              videoId: vid,
+              playerVars: {
+                playsinline: 1,
+                rel: 0,
+                modestbranding: 1,
+                enablejsapi: 1,
+                ...originParam
+              },
+              events: {
+                onReady: () => {
+                  State.ytReady = true;
+                  if (typeof State.ytPlayer.setPlaybackRate === 'function') {
+                    State.ytPlayer.setPlaybackRate(nearestYtRate(State.speed));
+                  }
+                  document.getElementById('ytApiStatus').textContent = `再生準備完了：${titleText}`;
+                  showToast('YouTube動画を読み込みました');
+                },
+                onStateChange: (e) => {
+                  State.isPlaying = (e.data === window.YT.PlayerState.PLAYING);
+                  updateTransportUI();
+                },
+                onError: (e) => {
+                  const code = e && e.data;
+                  const msgMap = {
+                    2: 'URLまたは動画IDが不正です',
+                    5: 'HTML5プレーヤーで再生できない動画です',
+                    100: '動画が非公開または削除されています',
+                    101: '動画のオーナーが外部サイトでの再生を許可していません',
+                    150: '動画のオーナーが外部サイトでの再生を許可していません'
+                  };
+                  const reason = msgMap[code] || `YouTubeエラー (コード: ${code})`;
+                  document.getElementById('ytApiStatus').textContent = `再生エラー：${reason}（右上の「↗ YouTubeで開く」も利用できます）`;
+                  showToast(`YouTube再生エラー: ${reason}`);
+                }
+              }
+            });
+          }
+        });
+      }
+
+      function updateActiveYtBar(title, videoId) {
+        const titleEl = document.getElementById('ytActiveSongTitle');
+        const linkEl = document.getElementById('ytActiveUrlLink');
+        const emptyEl = document.getElementById('ytActiveUrlEmpty');
+        const openBtn = document.getElementById('ytActiveOpenBtn');
+        const copyBtn = document.getElementById('ytCopyUrlBtn');
+
+        if (!videoId) {
+          titleEl.textContent = '🎵 曲を選択するかURLを読み込んでください';
+          linkEl.style.display = 'none';
+          emptyEl.style.display = 'inline';
+          openBtn.style.display = 'none';
+          copyBtn.disabled = true;
+          return;
+        }
+
+        const canonical = `https://www.youtube.com/watch?v=${videoId}`;
+        titleEl.textContent = `🎵 選択中：${title}`;
+        linkEl.href = canonical;
+        linkEl.textContent = canonical;
+        linkEl.style.display = 'inline';
+        emptyEl.style.display = 'none';
+        openBtn.href = canonical;
+        openBtn.style.display = 'inline-flex';
+        copyBtn.disabled = false;
+      }
+
+      /* Parse comma-separated chords ("C, G, Am, F") or timestamped ("0:00 C / 0:15 Am") */
+      function parseChordsToPrompter(chordsText, defaultNote) {
+        const raw = String(chordsText || '').trim();
+        if (!raw) {
+          return [{ id: `p-${Date.now()}-0`, time: 0, section: 'メモ', chord: 'C', tab: defaultNote || '練習メモ' }];
+        }
+
+        // Check for timestamped entries separated by "/" or newline
+        const hasTimestamp = /\d+:\d{2}/.test(raw);
+        if (hasTimestamp) {
+          const entries = raw.split(/[/\n]+/).map(s => s.trim()).filter(Boolean);
+          const list = [];
+          entries.forEach((entry, idx) => {
+            const m = entry.match(/^(\d+:\d{2}(?:\.\d+)?)\s+(\S+)(?:\s+(.*))?$/);
+            if (m) {
+              list.push({
+                id: `p-${Date.now()}-${idx}`,
+                time: parseTimeStr(m[1]),
+                section: `ポイント${idx + 1}`,
+                chord: m[2],
+                tab: m[3] || defaultNote || ''
+              });
+            }
+          });
+          if (list.length) return list;
+        }
+
+        // Otherwise comma / slash / pipe separated chords spaced every 8 seconds
+        const chords = raw.split(/[,、|\n/]+/).map(s => s.trim()).filter(Boolean);
+        return chords.map((ch, idx) => ({
+          id: `p-${Date.now()}-${idx}`,
+          time: idx * 8,
+          section: idx === 0 ? 'イントロ' : `セクション${idx + 1}`,
+          chord: ch,
+          tab: idx === 0 ? (defaultNote || `${ch} からスタート`) : `コードチェンジ → ${ch}`
+        }));
+      }
+
+      /* YouTube Songs localStorage Persistence */
+      function loadYtSongsFromStorage() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_YT_SONGS) || 'null');
+          if (Array.isArray(saved) && saved.length > 0) {
+            State.ytSongs = saved;
+          } else {
+            State.ytSongs = DEFAULT_YT_SONGS.map(s => ({ ...s }));
+            saveYtSongsToStorage();
+          }
+        } catch {
+          State.ytSongs = DEFAULT_YT_SONGS.map(s => ({ ...s }));
+        }
+        renderYtPresetsGrid();
+      }
+
+      function saveYtSongsToStorage() {
+        try { localStorage.setItem(STORAGE_YT_SONGS, JSON.stringify(State.ytSongs)); } catch {}
+      }
+
+      function matchesInstrumentFilter(inst, filter) {
+        if (filter === 'all') return true;
+        const s = String(inst || '');
+        if (filter === 'guitar') return s.includes('ギター');
+        if (filter === 'keyboard') return s.includes('キーボード');
+        return true;
+      }
+
+      /* Render My YouTube Practice Song List (with direct clickable URL + Practice & Delete buttons) */
+      function renderYtPresetsGrid() {
+        const grid = document.getElementById('ytPresetsGrid');
+        const countBadge = document.getElementById('ytSongCountBadge');
+        if (!grid) return;
+
+        const q = State.ytSearch.trim().toLowerCase();
+        const filtered = State.ytSongs.filter(song => {
+          if (!matchesInstrumentFilter(song.instrument, State.ytFilter)) return false;
+          if (!q) return true;
+          const hay = `${song.title} ${song.artist || ''} ${song.chordsText || ''} ${song.note || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (countBadge) countBadge.textContent = `${filtered.length} / ${State.ytSongs.length}曲`;
+        grid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:22px; color:var(--text-muted); font-size:0.86rem;">条件に一致する曲がありません。フィルタを変更するか「＋ 新しいYouTube曲を追加」から登録してください。</div>';
+          return;
+        }
+
+        filtered.forEach((song, index) => {
+          const canonicalUrl = `https://www.youtube.com/watch?v=${song.videoId}`;
+          const displayName = song.artist ? `${song.artist} - ${song.title}` : song.title;
+
+          const card = document.createElement('div');
+          card.className = `yt-preset-card${State.activeYtPresetId === song.id ? ' active' : ''}`;
+          card.innerHTML = `
+            <div class="yt-preset-top">
+              <div style="min-width:0;">
+                <div class="yt-preset-title">${index + 1}. ${escapeHtml(song.title)}</div>
+                ${song.artist ? `<div class="yt-preset-artist">${escapeHtml(song.artist)}</div>` : ''}
+              </div>
+              <button type="button" class="btn btn-rose btn-sm yt-del-btn" title="この曲を削除" style="min-height:28px; padding:2px 8px; flex-shrink:0;">削除</button>
+            </div>
+            <div class="yt-preset-meta">
+              <span class="badge badge-cyan">${escapeHtml(song.instrument || 'ギター＆キーボード')}</span>
+              <span class="badge badge-emerald">BPM ${Number(song.bpm) || 100}</span>
+              ${song.key ? `<span class="badge badge-amber">Key: ${escapeHtml(song.key)}</span>` : ''}
+            </div>
+            <div class="yt-preset-url-box">
+              <a href="${escapeHtml(canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="yt-direct-link yt-ext-link" title="新しいタブでYouTubeを開く">${escapeHtml(canonicalUrl)}</a>
+            </div>
+            <div class="yt-preset-chords" title="${escapeHtml(song.chordsText || '')}">コード例: ${escapeHtml(song.chordsText || '-')}</div>
+            <div class="yt-card-actions">
+              <button type="button" class="btn btn-amber btn-sm yt-practice-btn" style="flex:1;">▶ アプリ内で練習</button>
+              <a href="${escapeHtml(canonicalUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-cyan btn-sm yt-ext-link">↗ YouTubeで開く</a>
+            </div>
+          `;
+
+          // Card click loads song into app player
+          card.addEventListener('click', () => selectYtPreset(song.id));
+
+          // Prevent card click when clicking direct YouTube links
+          card.querySelectorAll('.yt-ext-link').forEach(a => {
+            a.addEventListener('click', (e) => e.stopPropagation());
+          });
+
+          // Practice button
+          card.querySelector('.yt-practice-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectYtPreset(song.id);
+          });
+
+          // Delete button with custom confirmation modal
+          card.querySelector('.yt-del-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openConfirmModal(
+              '曲の削除',
+              `「${displayName}」をマイYouTube練習曲リストから削除しますか？`,
+              '削除する',
+              () => {
+                State.ytSongs = State.ytSongs.filter(x => x.id !== song.id);
+                if (State.activeYtPresetId === song.id) {
+                  State.activeYtPresetId = null;
+                  document.getElementById('ytPresetActiveBadge').textContent = '未選択';
+                }
+                saveYtSongsToStorage();
+                renderYtPresetsGrid();
+                showToast(`「${displayName}」を削除しました`);
+              }
+            );
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      function selectYtPreset(presetId) {
+        const song = State.ytSongs.find(s => s.id === presetId);
+        if (!song) return;
+
+        const displayName = song.artist ? `${song.artist} - ${song.title}` : song.title;
+        State.activeYtPresetId = song.id;
+        const url = `https://www.youtube.com/watch?v=${song.videoId}`;
+        document.getElementById('ytUrlInput').value = url;
+        document.getElementById('ytPresetActiveBadge').textContent = displayName;
+        document.getElementById('projectTitleInput').value = displayName;
+
+        // Reset A-B loop for new song
+        State.loopA = null;
+        State.loopB = null;
+        State.loopEnabled = false;
+        updateAbUI();
+
+        // Sync Metronome BPM to match the song
+        const bpm = Math.max(40, Math.min(220, Number(song.bpm) || 100));
+        State.metroBpm = bpm;
+        document.getElementById('metroBpmSlider').value = String(bpm);
+        document.getElementById('metroBpmText').textContent = `${bpm} BPM`;
+        restartMetronomeIfRunning();
+
+        // Build synced chord & practice memo into Prompter
+        State.prompter = parseChordsToPrompter(song.chordsText, song.note);
+        State.activePrompterId = null;
+        renderPrompter();
+        if (State.prompter[0]) setSelectedChord(State.prompter[0].chord);
+
+        renderYtPresetsGrid();
+        loadYouTubeVideo(url, displayName);
+        showToast(`「${displayName}」をセットしました（BPM ${bpm}）`);
+      }
+
+      /* ------------------------------------------------------------------------
+         9. MIDI & Classics Grid
+         ------------------------------------------------------------------------ */
+      function renderClassicsGrid() {
+        const grid = document.getElementById('classicsGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        CLASSICS.forEach(c => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `classic-card${State.midiTrack && State.midiTrack.id === c.id ? ' active' : ''}`;
+          card.innerHTML = `
+            <div style="font-weight:800; font-size:0.88rem; color:var(--text-primary);">${escapeHtml(c.title)}</div>
+            <div style="font-size:0.74rem; color:var(--text-secondary);">${escapeHtml(c.subtitle)}</div>
+          `;
+          card.addEventListener('click', () => loadClassic(c.id));
+          grid.appendChild(card);
+        });
+      }
+
+      function loadClassic(id) {
+        const c = CLASSICS.find(x => x.id === id);
+        if (!c) return;
+        Transport.pause();
+        State.midiTrack = { id: c.id, title: c.title, duration: c.data.duration, notes: c.data.notes };
+        State.midiTone = c.tone;
+        document.getElementById('midiToneSelect').value = c.tone;
+        State.currentTime = 0;
+        State.duration = c.data.duration;
+        State.loopA = null; State.loopB = null; State.loopEnabled = false;
+
+        // Populate synced chord prompter for this classic
+        State.prompter = c.chords.map((ch, i) => ({
+          id: `cl-${i}`, time: ch.time, section: ch.section, chord: ch.chord, tab: ch.tab
+        }));
+        if (c.chords[0]) setSelectedChord(c.chords[0].chord);
+
+        document.getElementById('midiStatusText').textContent = `選択中：${c.title}（再生ボタンを押すと指板＆鍵盤がリアルタイム発光します）`;
+        renderClassicsGrid();
+        renderPrompter();
+        updateAbUI();
+        updateSeekUI();
+      }
+
+      async function handleMidiFile(file) {
+        if (!file) return;
+        try {
+          Transport.pause();
+          const buf = await file.arrayBuffer();
+          const parsed = parseStandardMidi(buf);
+          State.midiTrack = { id: `mid-${Date.now()}`, title: file.name, duration: parsed.duration, notes: parsed.notes };
+          State.currentTime = 0;
+          State.duration = parsed.duration;
+          document.getElementById('midiStatusText').textContent = `MIDI読込完了：${file.name}（全${parsed.notes.length}音・${formatTime(parsed.duration)}）`;
+          renderClassicsGrid();
+          updateSeekUI();
+          showToast(`MIDIファイル「${file.name}」を読み込みました`);
+        } catch (err) {
+          showToast(`MIDI解析エラー: ${err.message}`);
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         10. Visualizers: 12-Fret Guitar Fretboard & 2.5-Octave Piano Keyboard
+         ------------------------------------------------------------------------ */
+      function mapMidiToGuitarPos(midi) {
+        // Pick the most natural position within frets 0..12
+        let best = null;
+        for (let s = 5; s >= 0; s--) {
+          const f = midi - GUITAR_OPEN_MIDI[s];
+          if (f >= 0 && f <= 12) {
+            if (!best || f < best.fret) best = { str: s, fret: f };
+          }
+        }
+        return best;
+      }
+
+      function renderGuitarFretboard() {
+        const svg = document.getElementById('fretboardSvg');
+        const numFrets = 12, leftX = 70, topY = 24, boardW = 810, boardH = 156;
+        const fretW = boardW / numFrets, strGap = boardH / 5;
+        const strNames = ['1弦 E', '2弦 B', '3弦 G', '4弦 D', '5弦 A', '6弦 E'];
+
+        const chordDots = new Map();
+        const muted = new Set();
+        if (State.selectedChord) {
+          State.selectedChord.frets.forEach((f, s) => {
+            if (f === -1) muted.add(s);
+            else chordDots.set(`${s}-${f}`, { root: State.selectedChord.roots.includes(s), fret: f });
+          });
+        }
+
+        const liveDots = new Map();
+        if (State.source === 'midi') {
+          State.activeMidiNotes.forEach(n => {
+            const pos = (n.str !== undefined && n.fret !== undefined) ? { str: n.str, fret: n.fret } : mapMidiToGuitarPos(n.midi);
+            if (pos && pos.fret >= 0 && pos.fret <= 12) {
+              liveDots.set(`${pos.str}-${pos.fret}`, { fret: pos.fret, hand: n.hand });
+            }
+          });
+        }
+
+        let html = `<rect x="${leftX}" y="${topY}" width="${boardW}" height="${boardH}" rx="6" fill="#182030" stroke="#334155" stroke-width="1.5"/>`;
+        html += `<rect x="${leftX - 6}" y="${topY}" width="6" height="${boardH}" rx="2" fill="#e2e8f0"/>`;
+
+        [3, 5, 7, 9].forEach(f => {
+          html += `<circle cx="${leftX + (f - 0.5) * fretW}" cy="${topY + boardH / 2}" r="5.5" fill="rgba(255,255,255,0.09)"/>`;
+        });
+        html += `<circle cx="${leftX + 11.5 * fretW}" cy="${topY + boardH * 0.3}" r="5" fill="rgba(255,255,255,0.1)"/>`;
+        html += `<circle cx="${leftX + 11.5 * fretW}" cy="${topY + boardH * 0.7}" r="5" fill="rgba(255,255,255,0.1)"/>`;
+
+        for (let f = 1; f <= numFrets; f++) {
+          const x = leftX + f * fretW;
+          html += `<line x1="${x}" y1="${topY}" x2="${x}" y2="${topY + boardH}" stroke="#475569" stroke-width="2"/>`;
+          html += `<text x="${leftX + (f - 0.5) * fretW}" y="${topY + boardH + 20}" fill="#94a3b8" font-size="11.5" font-weight="700" text-anchor="middle">${f}</text>`;
+        }
+
+        for (let row = 0; row < 6; row++) {
+          const y = topY + row * strGap;
+          const s = 5 - row;
+          html += `<line x1="${leftX}" y1="${y}" x2="${leftX + boardW}" y2="${y}" stroke="#cbd5e1" stroke-width="${1.1 + row * 0.42}" opacity="0.72"/>`;
+          html += `<text x="8" y="${y + 4}" fill="#94a3b8" font-size="11" font-weight="700">${strNames[row]}</text>`;
+          if (muted.has(s) && liveDots.size === 0) {
+            html += `<text x="${leftX - 18}" y="${y + 5}" fill="#f43f5e" font-size="14" font-weight="900" text-anchor="middle">×</text>`;
+          }
+        }
+
+        for (let s = 0; s < 6; s++) {
+          const y = topY + (5 - s) * strGap;
+          for (let f = 0; f <= numFrets; f++) {
+            const cx = f === 0 ? leftX - 18 : leftX + (f - 0.5) * fretW;
+            const key = `${s}-${f}`;
+            const ch = chordDots.get(key);
+            const live = liveDots.get(key);
+
+            html += `<g class="fret-cell" data-str="${s}" data-fret="${f}">`;
+            html += `<circle cx="${cx}" cy="${y}" r="13" fill="transparent"/>`;
+            html += `<circle class="fret-hover" cx="${cx}" cy="${y}" r="10" fill="rgba(255,255,255,0.22)" opacity="0"/>`;
+
+            if (live) {
+              const fill = live.hand === 'lh' ? '#06b6d4' : '#f59e0b';
+              html += `<circle cx="${cx}" cy="${y}" r="15" fill="${fill}" opacity="0.35"/>`;
+              html += `<circle cx="${cx}" cy="${y}" r="11.5" fill="${fill}" stroke="#0f141e" stroke-width="2"/>`;
+              html += `<text x="${cx}" y="${y + 4}" fill="#0f141e" font-size="10.5" font-weight="900" text-anchor="middle">${f}</text>`;
+            } else if (ch) {
+              if (f === 0) {
+                html += `<circle cx="${cx}" cy="${y}" r="7.5" fill="#101622" stroke="${ch.root ? '#fbbf24' : '#22d3ee'}" stroke-width="2.4"/>`;
+              } else {
+                const fill = ch.root ? '#f59e0b' : '#06b6d4';
+                html += `<circle cx="${cx}" cy="${y}" r="10.5" fill="${fill}" stroke="#0f141e" stroke-width="1.8"/>`;
+                html += `<text x="${cx}" y="${y + 4}" fill="#0f141e" font-size="10" font-weight="900" text-anchor="middle">${ch.root ? 'R' : NOTE_NAMES[(GUITAR_OPEN_MIDI[s] + f) % 12]}</text>`;
+              }
+            }
+            html += `</g>`;
+          }
+        }
+        svg.innerHTML = html;
+
+        svg.querySelectorAll('.fret-cell').forEach(g => {
+          g.addEventListener('click', () => {
+            const midi = GUITAR_OPEN_MIDI[Number(g.dataset.str)] + Number(g.dataset.fret);
+            AudioCore.playSynthNote(midi, 'cleanGuitar', null, 1.1, 0.9);
+          });
+        });
+      }
+
+      /* 4-Octave Piano (C2=36 to B5=83 = 48 keys total) */
+      const PIANO_KEYS = [];
+      for (let m = 36; m <= 83; m++) {
+        PIANO_KEYS.push({ midi: m, black: [1, 3, 6, 8, 10].includes(m % 12), name: midiToName(m), short: NOTE_NAMES[m % 12], doremi: midiToDoremi(m) });
+      }
+
+      function buildPianoKeyboard() {
+        const stage = document.getElementById('pianoStage');
+        stage.innerHTML = '';
+        const whites = PIANO_KEYS.filter(k => !k.black);
+        const totalW = whites.length;
+
+        whites.forEach(k => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-key';
+          btn.dataset.midi = String(k.midi);
+          btn.innerHTML = pianoKeyLabel(k, false);
+          btn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerPianoKey(btn, k); });
+          stage.appendChild(btn);
+        });
+
+        let wIdx = 0;
+        PIANO_KEYS.forEach(k => {
+          if (!k.black) { wIdx++; }
+          else {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'b-key';
+            btn.dataset.midi = String(k.midi);
+            btn.style.left = `calc(8px + (100% - 16px) * ${wIdx / totalW})`;
+            btn.innerHTML = pianoKeyLabel(k, true);
+            btn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerPianoKey(btn, k); });
+            stage.appendChild(btn);
+          }
+        });
+        updatePianoHighlights();
+      }
+
+      function pianoKeyLabel(k, isBlack) {
+        if (State.pianoLabelMode === 'off') return '';
+        if (State.pianoLabelMode === 'doremi') return `<span>${k.doremi}</span>`;
+        return `<span>${isBlack ? k.short : k.name}</span>`;
+      }
+
+      function triggerPianoKey(btn, k) {
+        AudioCore.playSynthNote(k.midi, 'piano', null, 1.2, 0.9);
+        btn.classList.add('pressed');
+        document.getElementById('pianoNoteStatus').textContent = `演奏音：${k.doremi}（${k.name}）`;
+        setTimeout(() => btn.classList.remove('pressed'), 160);
+      }
+
+      function updatePianoHighlights() {
+        const lh = new Set(), rh = new Set();
+        if (State.source === 'midi' && State.activeMidiNotes.length > 0) {
+          State.activeMidiNotes.forEach(n => {
+            if (n.hand === 'lh') lh.add(n.midi);
+            else rh.add(n.midi);
+          });
+        } else if (State.selectedChord) {
+          State.selectedChord.lh.forEach(m => lh.add(m));
+          State.selectedChord.rh.forEach(m => rh.add(m));
+        }
+
+        document.querySelectorAll('#pianoStage [data-midi]').forEach(el => {
+          const m = Number(el.dataset.midi);
+          el.classList.remove('active-lh', 'active-rh', 'active-both');
+          const inL = lh.has(m), inR = rh.has(m);
+          if (inL && inR) el.classList.add('active-both');
+          else if (inR) el.classList.add('active-rh');
+          else if (inL) el.classList.add('active-lh');
+        });
+      }
+
+      function renderVisualizers() {
+        renderGuitarFretboard();
+        updatePianoHighlights();
+      }
+
+      function setSelectedChord(chordName) {
+        const ch = findChord(chordName);
+        State.selectedChord = ch;
+        const txt = ch ? `コード: ${ch.name}` : 'コード未選択';
+        document.getElementById('activeChordGuitar').textContent = txt;
+        document.getElementById('activeChordPiano').textContent = txt;
+        if (ch) document.getElementById('quickChordSelect').value = ch.name;
+        renderVisualizers();
+      }
+
+      /* ------------------------------------------------------------------------
+         11. Bookmarks, Synced Chord/TAB Prompter, Tuner, Metronome, Projects
+         ------------------------------------------------------------------------ */
+      function renderBookmarks() {
+        const wrap = document.getElementById('bookmarksList');
+        wrap.innerHTML = '';
+        State.bookmarks.sort((a, b) => a.time - b.time);
+        State.bookmarks.forEach((bm, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'bm-chip';
+          chip.innerHTML = `
+            <button type="button" class="bm-jump" title="この位置へジャンプ">
+              <span>${escapeHtml(bm.label)}</span>
+              <span class="bm-time">${formatTime(bm.time).slice(0, 5)}</span>
+            </button>
+            <button type="button" class="bm-mini-btn bm-loop" title="このセクションをA-Bループに設定">🔁</button>
+            <button type="button" class="bm-mini-btn bm-del" title="削除">×</button>
+          `;
+          chip.querySelector('.bm-jump').addEventListener('click', () => Transport.seek(bm.time));
+          chip.querySelector('.bm-loop').addEventListener('click', () => {
+            const nextBm = State.bookmarks[idx + 1];
+            State.loopA = bm.time;
+            State.loopB = nextBm ? nextBm.time : Math.min(State.duration || bm.time + 10, bm.time + 10);
+            State.loopEnabled = true;
+            updateAbUI();
+            Transport.seek(State.loopA);
+            showToast(`「${bm.label}」をA-Bループに設定しました`);
+          });
+          chip.querySelector('.bm-del').addEventListener('click', () => {
+            State.bookmarks = State.bookmarks.filter(x => x.id !== bm.id);
+            renderBookmarks();
+          });
+          wrap.appendChild(chip);
+        });
+      }
+
+      function renderPrompter() {
+        const list = document.getElementById('prompterList');
+        State.prompter.sort((a, b) => a.time - b.time);
+        list.innerHTML = '';
+        if (State.prompter.length === 0) {
+          list.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.84rem;">まだタイムラインメモがありません。下のフォームから追加してください。</div>';
+          return;
+        }
+        State.prompter.forEach(item => {
+          const row = document.createElement('div');
+          row.className = `prompter-row${item.id === State.activePrompterId ? ' active' : ''}`;
+          row.dataset.pid = item.id;
+          row.innerHTML = `
+            <button type="button" class="p-time" title="この時刻へジャンプ">${formatTime(item.time).slice(0, 5)}</button>
+            <span class="p-sec" style="font-weight:700; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(item.section || '-')}</span>
+            <button type="button" class="p-chord-btn" title="指板・鍵盤に表示">${escapeHtml(item.chord)}</button>
+            <span class="p-memo" title="${escapeHtml(item.tab)}">${escapeHtml(item.tab || '')}</span>
+            <button type="button" class="btn btn-rose btn-sm" style="min-height:28px; padding:2px 8px;">削除</button>
+          `;
+          row.querySelector('.p-time').addEventListener('click', () => Transport.seek(item.time));
+          row.querySelector('.p-chord-btn').addEventListener('click', () => {
+            setSelectedChord(item.chord);
+            strumCurrentChord();
+          });
+          row.querySelector('.btn-rose').addEventListener('click', () => {
+            State.prompter = State.prompter.filter(x => x.id !== item.id);
+            renderPrompter();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function syncPrompterToTime(sec) {
+        if (!State.prompter.length) return;
+        let current = null;
+        for (const item of State.prompter) {
+          if (item.time <= sec + 0.1) current = item;
+          else break;
+        }
+        if (current && current.id !== State.activePrompterId) {
+          State.activePrompterId = current.id;
+          document.querySelectorAll('#prompterList .prompter-row').forEach(r => {
+            const on = r.dataset.pid === current.id;
+            r.classList.toggle('active', on);
+          });
+          const ch = findChord(current.chord);
+          if (ch) setSelectedChord(ch.name);
+        }
+      }
+
+      function strumCurrentChord() {
+        if (!State.selectedChord) return;
+        const ctx = AudioCore.ensure();
+        const now = ctx.currentTime + 0.01;
+        let i = 0;
+        State.selectedChord.frets.forEach((f, s) => {
+          if (f >= 0) {
+            AudioCore.playSynthNote(GUITAR_OPEN_MIDI[s] + f, 'cleanGuitar', now + i * 0.032, 1.2, 0.85);
+            i++;
+          }
+        });
+      }
+
+      /* Reference Tuner */
+      const TUNER_NOTES = [
+        { k: 'E2', label: '6弦 E2', freq: 82.41 },
+        { k: 'A2', label: '5弦 A2', freq: 110.00 },
+        { k: 'D3', label: '4弦 D3', freq: 146.83 },
+        { k: 'G3', label: '3弦 G3', freq: 196.00 },
+        { k: 'B3', label: '2弦 B3', freq: 246.94 },
+        { k: 'E4', label: '1弦 E4', freq: 329.63 },
+        { k: 'A4', label: 'A4 440', freq: 440.00 }
+      ];
+
+      function initTuner() {
+        const grid = document.getElementById('tunerGrid');
+        TUNER_NOTES.forEach(t => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tuner-btn';
+          btn.dataset.tkey = t.k;
+          btn.innerHTML = `<span>${t.label}</span><span style="font-size:0.65rem; opacity:0.75;">${Math.round(t.freq)}Hz</span>`;
+          btn.addEventListener('click', () => {
+            const on = AudioCore.toggleTuner(t.k, t.freq);
+            document.querySelectorAll('.tuner-btn').forEach(b => b.classList.remove('active'));
+            if (on) btn.classList.add('active');
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /* Metronome */
+      function toggleMetronome() {
+        const btn = document.getElementById('metroToggleBtn');
+        const lamp = document.getElementById('metroLamp');
+        if (State.metroRunning) {
+          clearInterval(State.metroTimer);
+          State.metroRunning = false;
+          btn.textContent = '▶ 開始';
+          lamp.classList.remove('lit');
+          return;
+        }
+        AudioCore.ensure();
+        State.metroRunning = true;
+        State.metroBeat = 0;
+        btn.textContent = '■ 停止';
+        const tick = () => {
+          const ctx = AudioCore.ensure();
+          AudioCore.playClick(ctx.currentTime + 0.01, State.metroBeat % 4 === 0);
+          lamp.classList.add('lit');
+          setTimeout(() => lamp.classList.remove('lit'), 90);
+          State.metroBeat++;
+        };
+        tick();
+        State.metroTimer = setInterval(tick, (60 / State.metroBpm) * 1000);
+      }
+
+      function restartMetronomeIfRunning() {
+        if (!State.metroRunning) return;
+        clearInterval(State.metroTimer);
+        State.metroTimer = setInterval(() => {
+          const ctx = AudioCore.ensure();
+          AudioCore.playClick(ctx.currentTime + 0.01, State.metroBeat % 4 === 0);
+          const lamp = document.getElementById('metroLamp');
+          lamp.classList.add('lit');
+          setTimeout(() => lamp.classList.remove('lit'), 90);
+          State.metroBeat++;
+        }, (60 / State.metroBpm) * 1000);
+      }
+
+      /* Project Save/Load (localStorage + JSON Export/Import) */
+      function loadProjectsFromStorage() {
+        try {
+          State.projects = JSON.parse(localStorage.getItem(STORAGE_PROJECTS) || '[]');
+        } catch { State.projects = []; }
+        renderProjectList();
+      }
+
+      function saveProjectsToStorage() {
+        try { localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(State.projects)); } catch {}
+      }
+
+      function buildCurrentProjectObj() {
+        return {
+          id: State.activeProjectId || `proj-${Date.now()}`,
+          title: document.getElementById('projectTitleInput').value.trim() || '無題の練習曲',
+          ytUrl: document.getElementById('ytUrlInput').value.trim(),
+          bookmarks: State.bookmarks,
+          loopA: State.loopA,
+          loopB: State.loopB,
+          prompter: State.prompter,
+          achievedSpeed: Number(document.getElementById('projectAchievedSpeed').value) || 100,
+          notes: document.getElementById('projectNotesInput').value,
+          updatedAt: new Date().toLocaleDateString('ja-JP')
+        };
+      }
+
+      function applyProjectObj(proj) {
+        State.activeProjectId = proj.id;
+        document.getElementById('projectTitleInput').value = proj.title || '';
+        document.getElementById('ytUrlInput').value = proj.ytUrl || '';
+        document.getElementById('projectAchievedSpeed').value = proj.achievedSpeed || 100;
+        document.getElementById('projectNotesInput').value = proj.notes || '';
+        State.bookmarks = Array.isArray(proj.bookmarks) ? proj.bookmarks : [];
+        State.prompter = Array.isArray(proj.prompter) ? proj.prompter : [];
+        State.loopA = proj.loopA ?? null;
+        State.loopB = proj.loopB ?? null;
+        State.loopEnabled = false;
+        renderBookmarks();
+        renderPrompter();
+        updateAbUI();
+        renderProjectList();
+        if (proj.ytUrl && State.source === 'youtube') loadYouTubeVideo(proj.ytUrl);
+        showToast(`プロジェクト「${proj.title}」を読み込みました`);
+      }
+
+      function renderProjectList() {
+        const list = document.getElementById('projectList');
+        list.innerHTML = '';
+        if (State.projects.length === 0) {
+          list.innerHTML = '<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:8px;">保存済みプロジェクトはありません</div>';
+          return;
+        }
+        State.projects.forEach(p => {
+          const item = document.createElement('div');
+          item.className = `project-item${p.id === State.activeProjectId ? ' active' : ''}`;
+          item.innerHTML = `
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.title)}</div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">達成速度 ${p.achievedSpeed || 100}% • ${escapeHtml(p.updatedAt || '')}</div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="btn btn-cyan btn-sm proj-load-btn">開く</button>
+              <button type="button" class="btn btn-rose btn-sm proj-del-btn">削除</button>
+            </div>
+          `;
+          item.querySelector('.proj-load-btn').addEventListener('click', () => applyProjectObj(p));
+          item.querySelector('.proj-del-btn').addEventListener('click', () => {
+            State.projects = State.projects.filter(x => x.id !== p.id);
+            if (State.activeProjectId === p.id) State.activeProjectId = null;
+            saveProjectsToStorage();
+            renderProjectList();
+            showToast(`「${p.title}」を削除しました`);
+          });
+          list.appendChild(item);
+        });
+      }
+
+      /* ------------------------------------------------------------------------
+         12. UI Event Listeners
+         ------------------------------------------------------------------------ */
+      // Instrument View Switcher (Guitar / Piano / Both)
+      document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          State.view = btn.dataset.view;
+          document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('guitarVizCard').style.display = (State.view === 'piano') ? 'none' : '';
+          document.getElementById('pianoVizCard').style.display = (State.view === 'guitar') ? 'none' : '';
+          document.querySelector('.viz-stack').classList.toggle('single-view', State.view !== 'both');
+        });
+      });
+
+      // Source Mode Tabs (YouTube / Local Audio / MIDI)
+      const SOURCE_LABELS = {
+        youtube: 'ソース: YouTube実曲',
+        local: 'ソース: ローカル音源',
+        midi: 'ソース: MIDI / クラシック'
+      };
+      document.querySelectorAll('.source-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const next = tab.dataset.source;
+          if (next === State.source) return;
+          Transport.pause();
+          State.source = next;
+          document.querySelectorAll('.source-tab').forEach(t => {
+            const on = t === tab;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.source-pane').forEach(p => {
+            p.classList.toggle('active', p.id === `pane-${next}`);
+          });
+          document.getElementById('activeSourceBadge').textContent = SOURCE_LABELS[next] || '';
+          if (next === 'local') resizeWaveCanvas();
+          if (next === 'midi' && !State.midiTrack) loadClassic(CLASSICS[0].id);
+          updateSeekUI();
+          updateAbUI();
+        });
+      });
+
+      // Local Audio Dropzone, File Input, Waveform Seek & EQ
+      const audioDz = document.getElementById('audioDropzone');
+      const audioInp = document.getElementById('audioFileInput');
+      audioDz.addEventListener('click', () => audioInp.click());
+      audioInp.addEventListener('change', (e) => handleLocalAudioFile(e.target.files[0]));
+      audioDz.addEventListener('dragover', (e) => { e.preventDefault(); audioDz.classList.add('dragover'); });
+      audioDz.addEventListener('dragleave', () => audioDz.classList.remove('dragover'));
+      audioDz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        audioDz.classList.remove('dragover');
+        handleLocalAudioFile(e.dataTransfer.files[0]);
+      });
+
+      localAudio.addEventListener('loadedmetadata', () => {
+        State.duration = localAudio.duration || 0;
+        updateSeekUI();
+        updateAbUI();
+      });
+      localAudio.addEventListener('ended', () => {
+        State.isPlaying = false;
+        updateTransportUI();
+      });
+
+      document.getElementById('waveWrap').addEventListener('pointerdown', (e) => {
+        if (!State.duration) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        Transport.seek(ratio * State.duration);
+      });
+
+      const updateEqFromSliders = () => {
+        const l = Number(document.getElementById('eqLow').value);
+        const m = Number(document.getElementById('eqMid').value);
+        const h = Number(document.getElementById('eqHigh').value);
+        document.getElementById('eqLowVal').textContent = `${l} dB`;
+        document.getElementById('eqMidVal').textContent = `${m} dB`;
+        document.getElementById('eqHighVal').textContent = `${h} dB`;
+        AudioCore.setEQ(l, m, h);
+        document.querySelectorAll('[data-eq]').forEach(b => b.classList.remove('active'));
+      };
+      document.getElementById('eqLow').addEventListener('input', updateEqFromSliders);
+      document.getElementById('eqMid').addEventListener('input', updateEqFromSliders);
+      document.getElementById('eqHigh').addEventListener('input', updateEqFromSliders);
+      document.querySelectorAll('[data-eq]').forEach(btn => {
+        btn.addEventListener('click', () => applyEqPreset(btn.dataset.eq));
+      });
+
+      // YouTube Load, Copy URL, Add Song, Filter/Search, JSON Export/Import & Reset
+      document.getElementById('ytLoadBtn').addEventListener('click', () => loadYouTubeVideo(document.getElementById('ytUrlInput').value));
+      const ytExpandBtn = document.getElementById('ytExpandBtn');
+      const ytLayout = document.getElementById('ytLayout');
+      if (ytExpandBtn && ytLayout) {
+        ytExpandBtn.addEventListener('click', () => {
+          const expanded = ytLayout.classList.toggle('yt-expanded');
+          ytExpandBtn.textContent = expanded ? '🗗 通常サイズに戻す' : '⛶ 動画を拡大';
+        });
+      }
+      document.querySelectorAll('[data-ytspeed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rate = Number(btn.dataset.ytspeed);
+          Transport.setSpeed(rate);
+          if (State.ytPlayer && State.ytReady && typeof State.ytPlayer.setPlaybackRate === 'function') {
+            State.ytPlayer.setPlaybackRate(rate);
+          }
+          showToast(`YouTube再生速度を ${rate}x に設定しました`);
+        });
+      });
+
+      document.getElementById('ytCopyUrlBtn').addEventListener('click', () => {
+        if (!State.ytVideoId) return;
+        const url = buildYtWatchUrl(State.ytVideoId);
+        if (copyToClipboard(url)) showToast('YouTube URL（開始位置付き）をコピーしました');
+        else showToast('URLのコピーに失敗しました');
+      });
+
+      const copyInfoBtn = document.getElementById('ytCopyPracticeInfoBtn');
+      if (copyInfoBtn) {
+        copyInfoBtn.addEventListener('click', () => {
+          if (!State.ytVideoId) return;
+          const url = buildYtWatchUrl(State.ytVideoId);
+          const ytRate = nearestYtRate(State.speed);
+          const chords = State.prompter.map(p => p.chord).join(', ');
+          const text = `${document.getElementById('projectTitleInput').value || 'YouTube練習曲'}\nURL: ${url}\n目標再生速度: ${ytRate}x\nBPM: ${State.metroBpm}\nコード進行: ${chords}`;
+          if (copyToClipboard(text)) showToast('URL・速度・BPM・コード情報をコピーしました');
+          else showToast('コピーに失敗しました');
+        });
+      }
+
+      const ytAddPanel = document.getElementById('ytAddSongPanel');
+      document.getElementById('toggleAddYtBtn').addEventListener('click', () => {
+        ytAddPanel.classList.toggle('open');
+        if (ytAddPanel.classList.contains('open')) document.getElementById('addYtUrl').focus();
+      });
+      document.getElementById('closeAddYtBtn').addEventListener('click', () => ytAddPanel.classList.remove('open'));
+      document.getElementById('cancelAddYtBtn').addEventListener('click', () => ytAddPanel.classList.remove('open'));
+
+      document.getElementById('ytAddSongForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawUrl = document.getElementById('addYtUrl').value.trim();
+        const vid = extractYouTubeId(rawUrl);
+        if (!vid) {
+          showToast('有効なYouTube URLまたは11桁の動画IDを入力してください');
+          return;
+        }
+        const title = document.getElementById('addYtTitle').value.trim();
+        if (!title) {
+          showToast('曲名を入力してください');
+          return;
+        }
+        const artist = document.getElementById('addYtArtist').value.trim();
+        const instrument = document.getElementById('addYtInstrument').value;
+        const bpm = Math.max(40, Math.min(240, Number(document.getElementById('addYtBpm').value) || 100));
+        const chordsText = document.getElementById('addYtChords').value.trim();
+
+        const newSong = {
+          id: `yt-custom-${Date.now()}`,
+          title,
+          artist,
+          videoId: vid,
+          url: `https://www.youtube.com/watch?v=${vid}`,
+          instrument,
+          bpm,
+          chordsText: chordsText || 'C, G, Am, F',
+          note: artist ? `${artist} — マイ追加曲` : 'マイ追加曲'
+        };
+
+        State.ytSongs.unshift(newSong);
+        saveYtSongsToStorage();
+        renderYtPresetsGrid();
+        e.target.reset();
+        document.getElementById('addYtBpm').value = '100';
+        ytAddPanel.classList.remove('open');
+        showToast(`「${title}」をリストに追加して保存しました`);
+      });
+
+      document.querySelectorAll('#ytInstrumentFilter .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          State.ytFilter = btn.dataset.ytfilter;
+          document.querySelectorAll('#ytInstrumentFilter .chip-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderYtPresetsGrid();
+        });
+      });
+
+      document.getElementById('ytSearchInput').addEventListener('input', (e) => {
+        State.ytSearch = e.target.value;
+        renderYtPresetsGrid();
+      });
+
+      document.getElementById('ytExportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(State.ytSongs, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'realtrack-youtube-songs.json';
+        a.click();
+        showToast('YouTube曲リストをJSON書き出ししました');
+      });
+
+      document.getElementById('ytImportJsonBtn').addEventListener('click', () => document.getElementById('ytImportJsonInput').click());
+      document.getElementById('ytImportJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const arr = JSON.parse(reader.result);
+            if (!Array.isArray(arr)) throw new Error('配列形式ではありません');
+            const valid = arr.map((item, i) => {
+              const vid = extractYouTubeId(item.videoId || item.url || '');
+              if (!vid || !item.title) return null;
+              return {
+                id: item.id || `yt-imp-${Date.now()}-${i}`,
+                title: String(item.title),
+                artist: String(item.artist || ''),
+                videoId: vid,
+                url: `https://www.youtube.com/watch?v=${vid}`,
+                instrument: String(item.instrument || 'ギター＆キーボード'),
+                bpm: Math.max(40, Math.min(240, Number(item.bpm) || 100)),
+                chordsText: String(item.chordsText || ''),
+                note: String(item.note || '')
+              };
+            }).filter(Boolean);
+            if (!valid.length) throw new Error('有効な曲データがありません');
+            State.ytSongs = valid;
+            saveYtSongsToStorage();
+            renderYtPresetsGrid();
+            showToast(`${valid.length}曲のYouTubeリストを読み込みました`);
+          } catch (err) {
+            showToast(`JSON読込エラー: ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('ytResetDefaultsBtn').addEventListener('click', () => {
+        openConfirmModal(
+          '曲リストの初期化',
+          'マイYouTube練習曲リストを初期の20曲にリセットしますか？（追加した曲は消去されます）',
+          '初期20曲に戻す',
+          () => {
+            State.ytSongs = DEFAULT_YT_SONGS.map(s => ({ ...s }));
+            State.activeYtPresetId = null;
+            document.getElementById('ytPresetActiveBadge').textContent = '未選択';
+            saveYtSongsToStorage();
+            renderYtPresetsGrid();
+            showToast('初期の20曲にリセットしました');
+          }
+        );
+      });
+
+      // Custom Confirmation Modal Listeners
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const fn = confirmCallback;
+        closeConfirmModal();
+        if (fn) fn();
+      });
+      document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeConfirmModal();
+      });
+
+      // MIDI Upload & Tone
+      document.getElementById('midiUploadBtn').addEventListener('click', () => document.getElementById('midiFileInput').click());
+      document.getElementById('midiFileInput').addEventListener('change', (e) => handleMidiFile(e.target.files[0]));
+      const midiDz = document.getElementById('midiDropzone');
+      midiDz.addEventListener('dragover', (e) => { e.preventDefault(); midiDz.classList.add('dragover'); });
+      midiDz.addEventListener('dragleave', () => midiDz.classList.remove('dragover'));
+      midiDz.addEventListener('drop', (e) => { e.preventDefault(); midiDz.classList.remove('dragover'); handleMidiFile(e.dataTransfer.files[0]); });
+      document.getElementById('midiToneSelect').addEventListener('change', (e) => { State.midiTone = e.target.value; });
+
+      // Transport Controls
+      document.getElementById('playPauseBtn').addEventListener('click', () => Transport.toggle());
+      document.getElementById('rewindBtn').addEventListener('click', () => Transport.seek(Transport.getCurrentTime() - 5));
+      document.getElementById('forwardBtn').addEventListener('click', () => Transport.seek(Transport.getCurrentTime() + 5));
+      document.getElementById('toStartBtn').addEventListener('click', () => Transport.seek(0));
+
+      document.getElementById('seekBarWrap').addEventListener('pointerdown', (e) => {
+        if (!State.duration) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        Transport.seek(ratio * State.duration);
+      });
+
+      document.querySelectorAll('#speedPresets .chip-btn').forEach(b => {
+        b.addEventListener('click', () => Transport.setSpeed(Number(b.dataset.speed)));
+      });
+      document.getElementById('speedSlider').addEventListener('input', (e) => Transport.setSpeed(Number(e.target.value)));
+
+      // A-B Loop Controls
+      function setPointA() {
+        State.loopA = Transport.getCurrentTime();
+        if (State.loopB !== null && State.loopB <= State.loopA) State.loopB = null;
+        updateAbUI();
+        showToast(`A地点を ${formatTime(State.loopA)} に設定しました`);
+      }
+      function setPointB() {
+        const t = Transport.getCurrentTime();
+        if (State.loopA !== null && t <= State.loopA + 0.1) {
+          showToast('B地点はA地点より後に設定してください');
+          return;
+        }
+        State.loopB = t;
+        if (State.loopA === null) State.loopA = 0;
+        State.loopEnabled = true;
+        updateAbUI();
+        showToast(`B地点を ${formatTime(State.loopB)} に設定（ループON）`);
+      }
+      function toggleLoop() {
+        if (State.loopA === null || State.loopB === null) {
+          showToast('先にA地点とB地点を設定してください');
+          return;
+        }
+        State.loopEnabled = !State.loopEnabled;
+        updateAbUI();
+      }
+
+      document.getElementById('setABtn').addEventListener('click', setPointA);
+      document.getElementById('setBBtn').addEventListener('click', setPointB);
+      document.getElementById('abToggleBtn').addEventListener('click', toggleLoop);
+      document.getElementById('abClearBtn').addEventListener('click', () => {
+        State.loopA = null; State.loopB = null; State.loopEnabled = false; updateAbUI();
+      });
+      document.getElementById('aMinusBtn').addEventListener('click', () => { if (State.loopA !== null) { State.loopA = Math.max(0, State.loopA - 0.5); updateAbUI(); } });
+      document.getElementById('aPlusBtn').addEventListener('click', () => { if (State.loopA !== null) { State.loopA += 0.5; updateAbUI(); } });
+      document.getElementById('bMinusBtn').addEventListener('click', () => { if (State.loopB !== null) { State.loopB = Math.max((State.loopA || 0) + 0.2, State.loopB - 0.5); updateAbUI(); } });
+      document.getElementById('bPlusBtn').addEventListener('click', () => { if (State.loopB !== null) { State.loopB += 0.5; updateAbUI(); } });
+
+      // Bookmarks
+      document.getElementById('addBookmarkBtn').addEventListener('click', () => {
+        const label = document.getElementById('bmPresetLabel').value;
+        const time = Transport.getCurrentTime();
+        State.bookmarks.push({ id: `bm-${Date.now()}`, time, label });
+        renderBookmarks();
+        showToast(`ブックマーク「${label} (${formatTime(time).slice(0, 5)})」を追加しました`);
+      });
+
+      // Visualizer Controls
+      const quickChordSel = document.getElementById('quickChordSelect');
+      Object.keys(CHORD_DB).forEach(k => quickChordSel.add(new Option(`コード: ${k}`, k)));
+      quickChordSel.value = 'Am';
+      quickChordSel.addEventListener('change', (e) => setSelectedChord(e.target.value));
+      document.getElementById('strumChordBtn').addEventListener('click', strumCurrentChord);
+      document.getElementById('clearChordOverlayBtn').addEventListener('click', () => setSelectedChord(null));
+
+      document.querySelectorAll('[data-keylabel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          State.pianoLabelMode = btn.dataset.keylabel;
+          document.querySelectorAll('[data-keylabel]').forEach(b => b.classList.toggle('active', b === btn));
+          buildPianoKeyboard();
+        });
+      });
+
+      // Synced Chord/TAB Prompter Form
+      document.getElementById('grabTimeBtn').addEventListener('click', () => {
+        document.getElementById('pTimeInput').value = formatTime(Transport.getCurrentTime()).slice(0, 5);
+      });
+      document.getElementById('prompterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const time = parseTimeStr(document.getElementById('pTimeInput').value);
+        const section = document.getElementById('pSectionInput').value.trim();
+        const chord = document.getElementById('pChordInput').value.trim();
+        const tab = document.getElementById('pTabInput').value.trim();
+        if (!chord) return;
+        State.prompter.push({ id: `p-${Date.now()}`, time, section, chord, tab });
+        renderPrompter();
+        if (findChord(chord)) setSelectedChord(chord);
+        document.getElementById('pChordInput').value = '';
+        document.getElementById('pTabInput').value = '';
+      });
+
+      // Metronome
+      document.getElementById('metroToggleBtn').addEventListener('click', toggleMetronome);
+      document.getElementById('metroBpmSlider').addEventListener('input', (e) => {
+        State.metroBpm = Number(e.target.value);
+        document.getElementById('metroBpmText').textContent = `${State.metroBpm} BPM`;
+        restartMetronomeIfRunning();
+      });
+      document.getElementById('metroTapBtn').addEventListener('click', () => {
+        const now = performance.now();
+        if (State.tapTimes.length && now - State.tapTimes[State.tapTimes.length - 1] > 2000) State.tapTimes = [];
+        State.tapTimes.push(now);
+        if (State.tapTimes.length > 5) State.tapTimes.shift();
+        if (State.tapTimes.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < State.tapTimes.length; i++) sum += State.tapTimes[i] - State.tapTimes[i - 1];
+          const bpm = Math.max(40, Math.min(220, Math.round(60000 / (sum / (State.tapTimes.length - 1)))));
+          State.metroBpm = bpm;
+          document.getElementById('metroBpmSlider').value = String(bpm);
+          document.getElementById('metroBpmText').textContent = `${bpm} BPM`;
+          restartMetronomeIfRunning();
+        }
+      });
+
+      // Project Save / Export / Import
+      document.getElementById('syncAchievedSpeedBtn').addEventListener('click', () => {
+        document.getElementById('projectAchievedSpeed').value = String(Math.round(State.speed * 100));
+      });
+      document.getElementById('saveProjectBtn').addEventListener('click', () => {
+        const obj = buildCurrentProjectObj();
+        const idx = State.projects.findIndex(p => p.id === obj.id);
+        if (idx >= 0) State.projects[idx] = obj;
+        else State.projects.unshift(obj);
+        State.activeProjectId = obj.id;
+        saveProjectsToStorage();
+        renderProjectList();
+        showToast(`プロジェクト「${obj.title}」を保存しました`);
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const obj = buildCurrentProjectObj();
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${obj.title || 'realtrack-project'}.json`;
+        a.click();
+        showToast('JSONファイルを書き出しました');
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const proj = JSON.parse(reader.result);
+            proj.id = `proj-${Date.now()}`;
+            applyProjectObj(proj);
+          } catch { showToast('JSONファイルの形式が正しくありません'); }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Keyboard Shortcuts (Safe when typing in inputs)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('manualModal').classList.remove('open');
+          document.getElementById('shortcutModal').classList.remove('open');
+          closeConfirmModal();
+          return;
+        }
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+        if (e.code === 'Space') { e.preventDefault(); Transport.toggle(); }
+        else if (e.code === 'ArrowLeft') { e.preventDefault(); Transport.seek(Transport.getCurrentTime() - 5); }
+        else if (e.code === 'ArrowRight') { e.preventDefault(); Transport.seek(Transport.getCurrentTime() + 5); }
+        else if (e.key.toLowerCase() === 'a') setPointA();
+        else if (e.key.toLowerCase() === 'b') setPointB();
+        else if (e.key.toLowerCase() === 'l') toggleLoop();
+      });
+
+      // Shortcut Modal
+      const scModal = document.getElementById('shortcutModal');
+      document.getElementById('openShortcutModalBtn').addEventListener('click', () => scModal.classList.add('open'));
+      document.getElementById('closeShortcutModalBtn').addEventListener('click', () => scModal.classList.remove('open'));
+      scModal.addEventListener('click', (e) => { if (e.target === scModal) scModal.classList.remove('open'); });
+
+      // User Manual Modal
+      const manualModal = document.getElementById('manualModal');
+      const manualBody = document.getElementById('manualBody');
+      document.getElementById('openManualModalBtn').addEventListener('click', () => {
+        manualModal.classList.add('open');
+        if (manualBody) manualBody.scrollTop = 0;
+      });
+      document.getElementById('closeManualModalBtn').addEventListener('click', () => manualModal.classList.remove('open'));
+      manualModal.addEventListener('click', (e) => { if (e.target === manualModal) manualModal.classList.remove('open'); });
+      document.querySelectorAll('[data-manual-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.manualJump);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      window.addEventListener('resize', resizeWaveCanvas);
+
+      /* ------------------------------------------------------------------------
+         14. Boot Application
+         ------------------------------------------------------------------------ */
+      initTuner();
+      buildPianoKeyboard();
+      renderGuitarFretboard();
+      loadYtSongsFromStorage();
+      renderClassicsGrid();
+      renderBookmarks();
+      renderPrompter();
+      loadProjectsFromStorage();
+      resizeWaveCanvas();
+      requestAnimationFrame(mainTick);
+    })();
+  </script>
+</body>
+</html>
