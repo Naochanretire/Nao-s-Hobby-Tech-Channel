@@ -447,6 +447,22 @@
 
     details p { margin: 6px 0 0; }
     summary { font-weight: 700; cursor: pointer; }
+
+    /* ===== v24 追加 ===== */
+    :root[data-theme="dark"] { --bg:#0f172a; --card:#1e293b; --text:#e5e7eb; --muted:#94a3b8; --border:#334155; --primary:#3b82f6; --primary-soft:#1e3a5f; --up:#f87171; --down:#60a5fa; }
+    :root[data-theme="dark"] .fx-header-badge, :root[data-theme="dark"] .manual-open-btn, :root[data-theme="dark"] .status-badge { background:#0f172a; color:var(--text); }
+    :root[data-theme="dark"] .pill-btn, :root[data-theme="dark"] .fx-ttm-input, :root[data-theme="dark"] input, :root[data-theme="dark"] select { background:#0f172a; color:var(--text); border-color:var(--border); }
+    .toolbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    .toolbar input[type=search] { flex:1; min-width:180px; padding:6px 10px; font-size:15px; border:1px solid var(--border); border-radius:999px; background:var(--card); color:var(--text); }
+    .toolbar select { padding:6px 8px; font-size:14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); }
+    .index-strip { display:flex; gap:6px; overflow-x:auto; margin-bottom:10px; padding-bottom:2px; scrollbar-width:thin; }
+    .index-pill { flex:0 0 auto; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:4px 10px; font-size:13px; white-space:nowrap; cursor:pointer; }
+    .index-pill b { display:block; font-size:14px; }
+    .move-btns { display:inline-flex; gap:2px; }
+    .move-btn { border:1px solid var(--border); background:transparent; color:var(--muted); border-radius:6px; cursor:pointer; font-size:12px; padding:1px 6px; }
+    .flash { animation: flashbg 1.2s ease-out; }
+    @keyframes flashbg { from { background:#fef08a; } to { background:var(--card); } }
+    .stale-note { color:#b45309; font-size:12px; font-weight:600; }
   </style>
 </head>
 <body>
@@ -493,6 +509,19 @@
         <h2 class="card-title" id="forecastHeading">S&P 500 基準価額予報</h2>
         <span class="muted" id="forecastUpdated">最新データ取得中...</span>
       </div>
+      <div class="index-strip" id="indexStrip"></div>
+      <div class="toolbar">
+        <input type="search" id="fundSearch" placeholder="🔍 銘柄名で検索（全カテゴリ横断）">
+        <select id="fundSort" title="並び替え">
+          <option value="default">並び順：標準</option>
+          <option value="chgDesc">予想騰落率：高い順</option>
+          <option value="chgAsc">予想騰落率：低い順</option>
+          <option value="fee">信託報酬：安い順</option>
+          <option value="name">名前順</option>
+        </select>
+        <button type="button" class="pill-btn" id="autoRefreshBtn" title="約1分ごとに自動更新">⏱ 自動更新：OFF</button>
+        <button type="button" class="pill-btn" id="themeBtn" title="ダーク/ライト切替">🌙</button>
+      </div>
       <div class="forecast-grid" id="forecastGrid"></div>
     </div>
     <details>
@@ -501,6 +530,11 @@
         ドル円の増減は、日本時間9:55までは「リアルレート − 前日仲値」、9:55以降（原則10:00頃公開）は「リアルレート − 当日仲値」で計算しています。確定基準価額（直近確定）はGAS APIから自動反映され、手動対象の銘柄はカード下部の入力欄から上書きできます。
       </p>
       <div id="navSyncInfo" class="muted" style="margin-top:4px;"></div>
+      <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span class="muted">お気に入りのバックアップ:</span>
+        <button type="button" class="btn btn-sm" id="favExportBtn">コピー（書き出し）</button>
+        <button type="button" class="btn btn-sm" id="favImportBtn">貼り付け（読み込み）</button>
+      </div>
       <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
         <span class="muted">GAS API URL:</span>
         <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;">
@@ -815,8 +849,7 @@ window.addEventListener('error', function(e) {
     } catch (e) {}
   }
 
-  let gasApiUrl = DEFAULT_GAS_API_URL;
-  safeSetStorage('toruoka_gas_api_url_v15', gasApiUrl);
+  let gasApiUrl = safeGetStorage('toruoka_gas_api_url_v15', DEFAULT_GAS_API_URL) || DEFAULT_GAS_API_URL;
   const gasInputEl = document.getElementById('gasUrlInput');
   if (gasInputEl) gasInputEl.value = gasApiUrl;
   document.getElementById('saveGasUrlBtn')?.addEventListener('click', () => {
@@ -1109,7 +1142,7 @@ window.addEventListener('error', function(e) {
     if (activeToolId === 'leverage') renderLeverage();
   }
 
-  function updateHeaderSummary() {
+  let updateHeaderSummary = function () {
     const nk = INDICES.find(x => x.id === 'nk225');
     const tp = INDICES.find(x => x.id === 'topix');
     const fmtSign = v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
@@ -1257,7 +1290,9 @@ window.addEventListener('error', function(e) {
     }
   });
 
-  let currentForecastTab = 'jp';
+  let currentForecastTab = (location.hash || '').slice(1) || safeGetStorage('toruoka_ftab', 'jp');
+  let searchQuery = '';
+  let sortMode = 'default';
   let favorites = safeGetStorage('toruoka_favs', ['slim_sp500', 'slim_acwi']);
 
   function getManualTargetFunds() {
@@ -1316,13 +1351,30 @@ window.addEventListener('error', function(e) {
       heading = `✎ 手動入力対象（${list.length}銘柄）`;
     } else if (currentForecastTab === 'fav') {
       heading = `お気に入り（${favorites.length}）`;
-      Object.values(FUNDS_DATA).flat().forEach(f => {
-        if (favorites.includes(f.id)) list.push(f);
-      });
+      const all = Object.values(FUNDS_DATA).flat();
+      favorites.forEach(id => { const f = all.find(x => x.id === id); if (f && !list.includes(f)) list.push(f); });
     } else {
       const idx = INDICES.find(i => i.id === currentForecastTab);
+      if (!idx) { currentForecastTab = 'jp'; return renderForecastCards(); }
       heading = `${idx.name} 基準価額予報`;
       list = FUNDS_DATA[currentForecastTab] || [];
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const seenIds = new Set();
+      list = Object.values(FUNDS_DATA).flat().filter(f => !seenIds.has(f.id) && seenIds.add(f.id) && f.name.toLowerCase().includes(q));
+      heading = `検索結果「${searchQuery.trim()}」（${list.length}件）`;
+    }
+    if (sortMode !== 'default') {
+      const feeNum = f => parseFloat(String(f.fee).replace(/[^0-9.]/g, '')) || 99;
+      const cmp = {
+        chgDesc: (a, b) => calcFundForecast(b).chg - calcFundForecast(a).chg,
+        chgAsc: (a, b) => calcFundForecast(a).chg - calcFundForecast(b).chg,
+        fee: (a, b) => feeNum(a) - feeNum(b),
+        name: (a, b) => a.name.localeCompare(b.name, 'ja')
+      }[sortMode];
+      list = [...list].sort(cmp);
     }
 
     document.getElementById('forecastHeading').textContent = heading;
@@ -1361,7 +1413,7 @@ window.addEventListener('error', function(e) {
         <div class="fund-card">
           <div class="fund-head">
             <div class="fund-name">${f.name}${badgeHtml}</div>
-            <button type="button" class="fav-btn ${isFav ? 'active' : ''}" data-fav="${f.id}" title="お気に入り切替">${isFav ? '★' : '☆'}</button>
+            <span style="display:inline-flex;align-items:center;gap:4px;">${currentForecastTab === 'fav' && !q && sortMode === 'default' ? `<span class="move-btns"><button type="button" class="move-btn" data-move="-1" data-id="${f.id}" title="上へ">▲</button><button type="button" class="move-btn" data-move="1" data-id="${f.id}" title="下へ">▼</button></span>` : ''}<button type="button" class="fav-btn ${isFav ? 'active' : ''}" data-fav="${f.id}" title="お気に入り切替">${isFav ? '★' : '☆'}</button></span>
           </div>
           <div class="price-row">
             <span class="price-main">${forecastNav.toLocaleString()}円</span>
@@ -1382,7 +1434,7 @@ window.addEventListener('error', function(e) {
               ${navLabelPrefix}
               <input type="number" class="${inputClass}" data-nav-id="${f.id}" value="${baseNav}" step="1" min="1" title="タップして直近確定の基準価額を手動上書き">円${navTag}
             </label>
-            <span>信託報酬: ${f.fee}</span>
+            <span>信託報酬: ${f.fee}</span>${navSource === 'default' ? '<span class="stale-note">⚠ 初期値のまま</span>' : ''}
           </div>
         </div>
       `;
@@ -1393,10 +1445,23 @@ window.addEventListener('error', function(e) {
     const btn = e.target.closest('[data-ftab]');
     if (!btn) return;
     currentForecastTab = btn.dataset.ftab;
+    searchQuery = ''; document.getElementById('fundSearch').value = '';
+    safeSetStorage('toruoka_ftab', currentForecastTab);
+    try { history.replaceState(null, '', '#' + currentForecastTab); } catch (_) {}
     renderForecastCards();
   });
 
   document.getElementById('forecastGrid').addEventListener('click', e => {
+    const mv = e.target.closest('[data-move]');
+    if (mv) {
+      const i = favorites.indexOf(mv.dataset.id), j = i + Number(mv.dataset.move);
+      if (i >= 0 && j >= 0 && j < favorites.length) {
+        [favorites[i], favorites[j]] = [favorites[j], favorites[i]];
+        safeSetStorage('toruoka_favs', favorites);
+        renderForecastCards();
+      }
+      return;
+    }
     const btn = e.target.closest('[data-fav]');
     if (!btn) return;
     const id = btn.dataset.fav;
@@ -1942,6 +2007,65 @@ window.addEventListener('error', function(e) {
     renderLeverage();
   });
   document.getElementById('levSlider').addEventListener('input', renderLeverage);
+
+  // ===== v24 追加機能 =====
+  function renderIndexStrip() {
+    const el = document.getElementById('indexStrip');
+    if (!el) return;
+    const fx = fxState.chgPct;
+    el.innerHTML = `<div class="index-pill"><span class="muted">USD/JPY</span><b class="${fx >= 0 ? 'up' : 'down'}">${fxState.rate.toFixed(2)} (${fx >= 0 ? '+' : ''}${fx.toFixed(2)}%)</b></div>` +
+      INDICES.map(i => `<div class="index-pill" data-ftab-jump="${FUNDS_DATA[i.id] && FUNDS_DATA[i.id].length ? i.id : ''}"><span class="muted">${i.name}${i.weather}</span><b class="${i.chgPct >= 0 ? 'up' : 'down'}">${i.chgPct >= 0 ? '+' : ''}${i.chgPct.toFixed(2)}%</b></div>`).join('');
+  }
+  const _origUpdateHeader = updateHeaderSummary;
+  updateHeaderSummary = function () { _origUpdateHeader(); renderIndexStrip(); };
+  document.getElementById('indexStrip').addEventListener('click', e => {
+    const p = e.target.closest('[data-ftab-jump]');
+    if (p && p.dataset.ftabJump) { currentForecastTab = p.dataset.ftabJump; searchQuery = ''; document.getElementById('fundSearch').value = ''; renderForecastCards(); }
+  });
+
+  document.getElementById('fundSearch').addEventListener('input', e => { searchQuery = e.target.value; renderForecastCards(); });
+  document.getElementById('fundSort').addEventListener('change', e => { sortMode = e.target.value; renderForecastCards(); });
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h) { currentForecastTab = h; renderForecastCards(); } });
+
+  // 自動更新（約1分ごと）
+  let autoTimer = null;
+  const autoBtn = document.getElementById('autoRefreshBtn');
+  function setAuto(on) {
+    clearInterval(autoTimer);
+    if (on) autoTimer = setInterval(() => { if (!document.hidden) runMarketUpdate(); }, 60000);
+    autoBtn.textContent = `⏱ 自動更新：${on ? 'ON(1分)' : 'OFF'}`;
+    autoBtn.classList.toggle('active', on);
+    safeSetStorage('toruoka_auto', on);
+  }
+  autoBtn.addEventListener('click', () => setAuto(!autoTimer));
+  setAuto(safeGetStorage('toruoka_auto', false));
+
+  // ダークモード
+  const themeBtn = document.getElementById('themeBtn');
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+    safeSetStorage('toruoka_theme', t);
+  }
+  setTheme(safeGetStorage('toruoka_theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  themeBtn.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+  // お気に入りのバックアップ（クラウド同期の代わり）
+  document.getElementById('favExportBtn').addEventListener('click', async () => {
+    const txt = JSON.stringify({ favs: favorites, navs: customNavs });
+    try { await navigator.clipboard.writeText(txt); alert('お気に入りと手動基準価額をコピーしました。別の端末で「貼り付け」してください。'); }
+    catch (_) { prompt('以下をコピーしてください', txt); }
+  });
+  document.getElementById('favImportBtn').addEventListener('click', () => {
+    const txt = prompt('書き出したテキストを貼り付けてください');
+    if (!txt) return;
+    try {
+      const o = JSON.parse(txt);
+      if (Array.isArray(o.favs)) { favorites = o.favs; safeSetStorage('toruoka_favs', favorites); }
+      if (o.navs && typeof o.navs === 'object') { customNavs = o.navs; safeSetStorage(NAV_STORAGE_KEY, customNavs); }
+      renderForecastCards();
+    } catch (_) { alert('読み込めませんでした。形式を確認してください。'); }
+  });
 
   recalcFxFromTtm();
   updateHeaderSummary();
