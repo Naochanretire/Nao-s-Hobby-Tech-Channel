@@ -748,16 +748,19 @@
   </section>
 
 
-  <!-- 7. 経済指標・決算（米国株 指標ウォッチャー相当） -->
+  <!-- 7. 経済指標・決算（選択式一覧） -->
   <section class="tool-section" id="sec-watch">
     <div class="toolbar">
       <button type="button" class="pill-btn active" data-wtab="eco">経済指標</button>
       <button type="button" class="pill-btn" data-wtab="earn">決算</button>
+      <select id="wRange" title="表示期間">
+        <option value="fwd">今後1か月</option>
+        <option value="both">前後1か月</option>
+        <option value="back">過去1か月</option>
+        <option value="today">今日のみ</option>
+      </select>
+      <select id="wFilter" title="絞り込み"></select>
       <span style="flex:1"></span>
-      <button type="button" class="pill-btn" id="wPrev">‹</button>
-      <input type="date" id="wDate">
-      <button type="button" class="pill-btn" id="wNext">›</button>
-      <button type="button" class="pill-btn" id="wToday">今日</button>
       <button type="button" class="refresh-btn" id="watchRefreshBtn">🔄 更新</button>
     </div>
     <div class="card">
@@ -765,14 +768,16 @@
         <h2 class="card-title" id="watchHeading">米国 経済指標</h2>
         <span class="muted" id="watchNote"></span>
       </div>
-      <div class="toolbar" id="watchForm" style="margin-bottom:6px;"></div>
       <div class="table-wrap"><table>
         <thead id="watchHead"></thead>
         <tbody id="watchBody"></tbody>
       </table></div>
-      <p class="muted" style="margin:6px 0 0;">時刻は日本時間。結果が予想を上回ると <span class="up-good">緑↑</span>、下回ると <span class="down-bad">赤↓</span>。発表後30分は点滅。予想・結果は直接入力でき、このブラウザに保存されます（GAS連携時は更新ボタンで自動取得）。</p>
+      <p class="muted" style="margin:6px 0 0;" id="watchFoot"></p>
     </div>
-    <datalist id="ecoNames"><option value="消費者物価指数(CPI)"><option value="生産者物価指数(PPI)"><option value="雇用統計 非農業部門雇用者数"><option value="失業率"><option value="FOMC 政策金利"><option value="小売売上高"><option value="ISM製造業景況指数"><option value="ISM非製造業景況指数"><option value="GDP(前期比年率)"><option value="PCEデフレーター"><option value="新規失業保険申請件数"><option value="JOLTS求人件数"><option value="ADP雇用統計"><option value="ミシガン大学消費者信頼感"></datalist>
+    <details class="card" style="padding:6px 10px;">
+      <summary><strong>＋ 指標・決算を追加（選択式）</strong></summary>
+      <div class="toolbar" id="watchForm" style="margin:6px 0 0;"></div>
+    </details>
   </section>
 
   <section class="other-tools">
@@ -854,13 +859,15 @@
         ・ご自分のGAS URLを保存しても、再読み込み後に初期値へ戻りません（v24で修正）。
       </div>
 
-      <h3>4. 経済指標・決算タブ（新機能）</h3>
+      <h3>4. 経済指標・決算タブ（選択式一覧）</h3>
       <ul>
-        <li><strong>経済指標／決算</strong>を切り替え、<strong>‹ 日付 ›</strong>と<strong>今日</strong>ボタン、日付入力で日ごとに表示します。時刻は日本時間です。</li>
-        <li><strong>予想と結果</strong>を比較し、結果が予想を<strong>上回ると緑↑、下回ると赤↓</strong>で表示（上回る＝良い、という意味ではありません。例: 失業率）。発表時刻から<strong>30分間は点滅</strong>します。</li>
-        <li><strong>追加</strong>: フォームに時刻・名称・予想・前回・結果を入れて「＋ 追加」。指標名は候補（CPI・雇用統計・FOMCなど）から選べます。決算は時間（寄付前／引け後）・銘柄・EPS／売上の予想と結果を入力します。入力内容はこのブラウザに保存され、✕で削除できます。</li>
-        <li>結果は後から入力する場合、削除して再追加してください。数値は「3.1%」「175K」「1.2B」のような表記でも比較できます。</li>
-        <li><strong>GAS連携（任意）</strong>: 更新時に <code>_calendar</code>（<code>{id,date,time,name,fc,prev,act}</code> の配列）と <code>_earnings</code>（<code>{id,date,time,name,fc,act,revFc,revAct}</code> の配列）が返ると、自動で一覧に表示されます。日付は <code>YYYY-MM-DD</code>（日本時間）。</li>
+        <li>開くと、<strong>今後1か月</strong>の米国の経済指標が<strong>日付ごとにまとまった一覧</strong>で表示されます（今日の行は水色）。「あと◯日」「◯日前」で距離がひと目で分かります。</li>
+        <li><strong>選んで切り替え</strong>: 「経済指標／決算」ボタン、<strong>表示期間</strong>（今後1か月・前後1か月・過去1か月・今日のみ）、<strong>絞り込み</strong>（指標名や銘柄を1つ選択）のプルダウンで見たい範囲を選びます。時刻はすべて日本時間です。</li>
+        <li><strong>最初から入っている予定</strong>: 米労働統計局（BLS）・FRBが公表している日程（雇用統計・CPI・PPI・JOLTS・雇用コスト指数・FOMC・FOMC議事録）を、米東部時間から日本時間（夏時間も考慮）に換算して登録済みです。</li>
+        <li><strong>予想・前回・結果は表の中に直接入力</strong>できます（ブラウザに保存）。結果が予想を<strong>上回ると緑↑、下回ると赤↓</strong>、発表から<strong>30分間は点滅</strong>します（上回る＝良い、という意味ではありません。例: 失業率）。「3.1%」「175K」「1.2B」のような表記でも比較できます。</li>
+        <li><strong>追加（選択式）</strong>: 画面下の「＋ 指標・決算を追加」を開き、リストから指標（または決算の銘柄）を選び、<strong>米国の日付</strong>を選んで「＋ 追加」。経済指標は発表時刻が自動で日本時間に換算されます。決算は「寄付前／引け後／時間未定」も選べます。追加した行は ✕ で削除できます。</li>
+        <li><strong>GAS連携（任意）</strong>: 更新時に <code>_calendar</code>（<code>{id,date,time,name,fc,prev,act}</code> の配列）と <code>_earnings</code>（<code>{id,date,time,name,fc,act,revFc,revAct}</code> の配列）が返ると、一覧に自動で加わります。日付は <code>YYYY-MM-DD</code>（日本時間）。</li>
+        <li>発表日は変更されることがあります。重要な判断の前には公式発表で再確認してください。</li>
       </ul>
 
       <h3>5. その他の分析ツール（上部タブ）</h3>
@@ -2120,35 +2127,99 @@ window.addEventListener('error', function(e) {
     const diff = getJstNow().getTime() - new Date(y, mo - 1, d, h, mi).getTime();
     return diff >= 0 && diff <= 30 * 60000;
   }
+  const ECO_CAT = [
+    ['雇用統計（非農業部門雇用者数）', '08:30'], ['消費者物価指数(CPI)', '08:30'], ['生産者物価指数(PPI)', '08:30'], ['小売売上高', '08:30'],
+    ['GDP(前期比年率)', '08:30'], ['PCEデフレーター', '08:30'], ['新規失業保険申請件数', '08:30'], ['ISM製造業景況指数', '10:00'],
+    ['ISM非製造業景況指数', '10:00'], ['JOLTS求人件数', '10:00'], ['ミシガン大学消費者信頼感', '10:00'], ['FOMC 政策金利発表', '14:00'], ['FOMC議事録', '14:00']
+  ];
+  const TICKERS = ['NVDA エヌビディア', 'AAPL アップル', 'MSFT マイクロソフト', 'GOOGL アルファベット', 'AMZN アマゾン', 'META メタ', 'TSLA テスラ', 'AVGO ブロードコム', 'JPM JPモルガン', 'NFLX ネットフリックス', 'AMD', 'MU マイクロン', 'ORCL オラクル', 'COST コストコ'];
+  function usDst(y, m, d) {
+    const nth = (mm, n) => 1 + ((7 - new Date(y, mm - 1, 1).getDay()) % 7) + (n - 1) * 7;
+    return new Date(y, m - 1, d, 12) >= new Date(y, 2, nth(3, 2), 2) && new Date(y, m - 1, d, 12) < new Date(y, 10, nth(11, 1), 2);
+  }
+  function etToJst(date, time) {
+    const [y, m, d] = date.split('-').map(Number), [h, mi] = time.split(':').map(Number);
+    const j = new Date(y, m - 1, d, h + (usDst(y, m, d) ? 13 : 14), mi);
+    return { date: ymd(j), time: `${pad2(j.getHours())}:${pad2(j.getMinutes())}` };
+  }
+  // 公式発表予定（BLS・FRB公表。米東部時間→日本時間に換算）。予想・結果は空欄で、表の中に直接入力できます。
+  const SEED_ET = [
+    ['2026-12-01', '10:00', 'JOLTS求人件数(10月)'], ['2026-12-04', '08:30', '雇用統計(11月)'], ['2026-12-09', '14:00', 'FOMC 政策金利発表'],
+    ['2026-12-10', '08:30', '消費者物価指数(CPI・11月)'], ['2026-12-15', '08:30', '生産者物価指数(PPI・11月)'], ['2026-12-30', '14:00', 'FOMC議事録(12/8-9会合)'],
+    ['2027-01-05', '10:00', 'JOLTS求人件数(11月)'], ['2027-01-08', '08:30', '雇用統計(12月)'], ['2027-01-13', '08:30', '消費者物価指数(CPI・12月)'],
+    ['2027-01-14', '08:30', '生産者物価指数(PPI・12月)'], ['2027-01-29', '08:30', '雇用コスト指数(第4四半期)']
+  ];
+  const SEED = SEED_ET.map(([d, t, n], i) => ({ id: 'seed' + i, name: n, src: 'seed', ...etToJst(d, t) }));
+  let watchRange = 'fwd', watchFilter = '';
+  let ovr = safeGetStorage('toruoka_watch_ovr', {});
+  const evKey = e => e.id || `${e.date}_${e.name}`;
+  const addDays = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+  const WD = ['日', '月', '火', '水', '木', '金', '土'];
+
+  function buildWatchForm() {
+    const eco = watchTab === 'eco';
+    const st = 'padding:5px 7px;font-size:14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);';
+    const us = ymd(getJstNow());
+    document.getElementById('watchForm').innerHTML = eco
+      ? `<select id="nSel" style="${st}">${ECO_CAT.map(c => `<option value="${c[0]}" data-t="${c[1]}">${c[0]}（米${c[1]}）</option>`).join('')}</select>
+         <input id="nDate" type="date" value="${us}" style="${st}" title="米国の発表日">
+         <input id="nName" placeholder="自由入力(任意)" style="${st}width:140px;">
+         <button type="button" class="btn btn-primary btn-sm" id="wAdd">＋ 追加</button><span class="muted">米国の発表日を選ぶと日本時間に自動換算</span>`
+      : `<select id="nSel" style="${st}">${TICKERS.map(t => `<option>${t}</option>`).join('')}</select>
+         <input id="nDate" type="date" value="${us}" style="${st}" title="米国の決算発表日">
+         <select id="nTime" style="${st}"><option>寄付前</option><option>引け後</option><option>時間未定</option></select>
+         <input id="nName" placeholder="その他の銘柄(任意)" style="${st}width:150px;">
+         <button type="button" class="btn btn-primary btn-sm" id="wAdd">＋ 追加</button>`;
+  }
+
   function renderWatch() {
     document.querySelectorAll('[data-wtab]').forEach(b => b.classList.toggle('active', b.dataset.wtab === watchTab));
-    document.getElementById('wDate').value = watchDate;
     const eco = watchTab === 'eco';
-    document.getElementById('watchHeading').textContent = eco ? '米国 経済指標' : '米国 決算';
-    const wd = ['日', '月', '火', '水', '木', '金', '土'][new Date(watchDate + 'T00:00:00').getDay()];
-    document.getElementById('watchNote').textContent = `${watchDate}（${wd}）`;
-    const inp = (id, ph, w, extra = '') => `<input id="${id}" placeholder="${ph}" ${extra} style="width:${w};padding:5px 7px;font-size:14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);">`;
-    document.getElementById('watchForm').innerHTML = eco
-      ? `${inp('nTime', '21:30', '70px')}${inp('nName', '指標名', '190px', 'list="ecoNames"')}${inp('nFc', '予想', '80px')}${inp('nPrev', '前回', '80px')}${inp('nAct', '結果', '80px')}<button type="button" class="btn btn-primary btn-sm" id="wAdd">＋ 追加</button>`
-      : `${inp('nTime', '寄付前/引け後', '110px')}${inp('nName', 'ティッカー 銘柄名', '190px')}${inp('nFc', 'EPS予想', '80px')}${inp('nAct', 'EPS結果', '80px')}${inp('nRevFc', '売上予想', '80px')}${inp('nRevAct', '売上結果', '80px')}<button type="button" class="btn btn-primary btn-sm" id="wAdd">＋ 追加</button>`;
-    document.getElementById('watchHead').innerHTML = eco
-      ? '<tr><th>時刻</th><th>指標</th><th class="num">予想</th><th class="num">前回</th><th class="num">結果</th><th></th></tr>'
-      : '<tr><th>時間</th><th>銘柄</th><th class="num">EPS予想</th><th class="num">EPS結果</th><th class="num">売上予想</th><th class="num">売上結果</th><th></th></tr>';
-    const all = eco ? [...gasCal.map(e => ({ ...e, src: 'gas' })), ...userEco.map(e => ({ ...e, src: 'user' }))]
+    document.getElementById('watchHeading').textContent = eco ? '米国 経済指標（日本時間）' : '米国 決算';
+    document.getElementById('wRange').value = watchRange;
+    const today = ymd(getJstNow());
+    const span = { fwd: [0, 31], both: [-31, 31], back: [-31, 0], today: [0, 0] }[watchRange];
+    const lo = addDays(today, span[0]), hi = addDays(today, span[1]);
+    const src = eco ? [...SEED, ...gasCal.map(e => ({ ...e, src: 'gas' })), ...userEco.map(e => ({ ...e, src: 'user' }))]
                     : [...gasEarn.map(e => ({ ...e, src: 'gas' })), ...userEarn.map(e => ({ ...e, src: 'user' }))];
-    const rows = all.filter(e => e.date === watchDate).sort((a, b) => String(a.time).localeCompare(String(b.time)));
-    const cell = (fc, act) => { const j = judge(fc, act); return `<td class="num ${j.cls}"><b>${esc(act) || '—'}${act ? ' ' + j.mark : ''}</b></td>`; };
-    const del = e => e.src === 'user' ? `<button type="button" class="move-btn" data-wdel="${e.id}" title="削除">✕</button>` : '';
-    document.getElementById('watchBody').innerHTML = rows.length ? rows.map(e => {
-      const blink = isBlink(e.date, /^\d/.test(e.time) ? e.time : '', Boolean(e.act || e.epsAct)) ? ' class="blink"' : '';
-      return eco
-        ? `<tr${blink}><td>${esc(e.time)}</td><td>${esc(e.name)}</td><td class="num">${esc(e.fc) || '—'}</td><td class="num">${esc(e.prev) || '—'}</td>${cell(e.fc, e.act)}<td>${del(e)}</td></tr>`
-        : `<tr><td>${esc(e.time)}</td><td>${esc(e.name)}</td><td class="num">${esc(e.fc) || '—'}</td>${cell(e.fc, e.act)}<td class="num">${esc(e.revFc) || '—'}</td>${cell(e.revFc, e.revAct)}<td>${del(e)}</td></tr>`;
-    }).join('') : `<tr><td colspan="7" class="muted">この日の${eco ? '指標' : '決算'}はありません。上のフォームから追加するか、🔄更新でGASから取得してください。</td></tr>`;
+    const all = src.map(e => ({ ...e, ...(ovr[evKey(e)] || {}) }));
+    const sel = document.getElementById('wFilter');
+    const names = [...new Set(all.map(e => e.name))];
+    sel.innerHTML = `<option value="">${eco ? 'すべての指標' : 'すべての銘柄'}</option>` + names.map(n => `<option>${esc(n)}</option>`).join('');
+    if (!names.includes(watchFilter)) watchFilter = '';
+    sel.value = watchFilter;
+    const rows = all.filter(e => e.date >= lo && e.date <= hi && (!watchFilter || e.name === watchFilter))
+      .sort((a, b) => (a.date + String(a.time)).localeCompare(b.date + String(b.time)));
+    document.getElementById('watchNote').textContent = `${lo.slice(5)} 〜 ${hi.slice(5)}・${rows.length}件`;
+    const ncol = eco ? 5 : 6;
+    document.getElementById('watchHead').innerHTML = eco
+      ? '<tr><th>時刻</th><th>指標</th><th class="num">予想</th><th class="num">前回</th><th class="num">結果</th></tr>'
+      : '<tr><th>時間</th><th>銘柄</th><th class="num">EPS予想</th><th class="num">EPS結果</th><th class="num">売上予想</th><th class="num">売上結果</th></tr>';
+    const inp = (e, f) => `<input class="wcell" data-wid="${esc(evKey(e))}" data-f="${f}" value="${esc(e[f])}" placeholder="—" style="width:76px;text-align:right;padding:2px 5px;font-size:15px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);">`;
+    const res = (e, fcF, actF) => { const j = judge(e[fcF], e[actF]); return `<td class="num ${j.cls}">${inp(e, actF)} ${j.mark}</td>`; };
+    let html = '', last = '';
+    rows.forEach(e => {
+      if (e.date !== last) {
+        last = e.date;
+        const diff = Math.round((new Date(e.date + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
+        const rel = diff === 0 ? '今日' : diff > 0 ? `あと${diff}日` : `${-diff}日前`;
+        const isT = diff === 0;
+        html += `<tr><td colspan="${ncol}" style="background:${isT ? 'var(--primary-soft)' : 'var(--bg)'};font-weight:700;padding:3px 7px;">${e.date.slice(5).replace('-', '/')}（${WD[new Date(e.date + 'T00:00:00').getDay()]}）　<span class="muted">${rel}</span></td></tr>`;
+      }
+      const blink = isBlink(e.date, /^\d/.test(e.time) ? e.time : '', Boolean(e.act)) ? ' class="blink"' : '';
+      const del = e.src === 'user' ? ` <button type="button" class="move-btn" data-wdel="${esc(e.id)}" title="削除">✕</button>` : '';
+      html += eco
+        ? `<tr${blink}><td>${esc(e.time)}</td><td>${esc(e.name)}${del}</td><td class="num">${inp(e, 'fc')}</td><td class="num">${inp(e, 'prev')}</td>${res(e, 'fc', 'act')}</tr>`
+        : `<tr><td>${esc(e.time)}</td><td>${esc(e.name)}${del}</td><td class="num">${inp(e, 'fc')}</td>${res(e, 'fc', 'act')}<td class="num">${inp(e, 'revFc')}</td>${res(e, 'revFc', 'revAct')}</tr>`;
+    });
+    document.getElementById('watchBody').innerHTML = html || `<tr><td colspan="${ncol}" class="muted">この期間の${eco ? '指標' : '決算'}はありません。期間や絞り込みを変えるか、下の「＋追加」から選んで登録してください。</td></tr>`;
+    document.getElementById('watchFoot').innerHTML = (eco ? '一覧の発表日は米国BLS・FRBの公表予定（米東部時間を日本時間に換算）です。' : '決算は下の「＋追加」から銘柄と日付を選んで登録します。') +
+      ' 予想・前回・結果は表の中に直接入力でき（ブラウザに保存）、結果が予想を上回ると <span class="up-good">緑↑</span>、下回ると <span class="down-bad">赤↓</span>、発表後30分は点滅します。';
   }
+
   document.getElementById('sec-watch').addEventListener('click', e => {
     const t = e.target.closest('[data-wtab]');
-    if (t) { watchTab = t.dataset.wtab; renderWatch(); return; }
+    if (t) { watchTab = t.dataset.wtab; watchFilter = ''; buildWatchForm(); renderWatch(); return; }
     const del = e.target.closest('[data-wdel]');
     if (del) {
       const id = del.dataset.wdel;
@@ -2158,19 +2229,31 @@ window.addEventListener('error', function(e) {
     }
     if (e.target.id === 'wAdd') {
       const v = id => (document.getElementById(id)?.value || '').trim();
-      if (!v('nName')) { alert('名称を入力してください'); return; }
-      const base = { id: 'u' + Date.now(), date: watchDate, time: v('nTime'), name: v('nName'), fc: v('nFc') };
-      if (watchTab === 'eco') { userEco.push({ ...base, prev: v('nPrev'), act: v('nAct') }); safeSetStorage('toruoka_user_eco', userEco); }
-      else { userEarn.push({ ...base, act: v('nAct'), revFc: v('nRevFc'), revAct: v('nRevAct') }); safeSetStorage('toruoka_user_earn', userEarn); }
+      const date = v('nDate');
+      if (!date) { alert('日付を選んでください'); return; }
+      const name = v('nName') || v('nSel');
+      if (watchTab === 'eco') {
+        const opt = document.getElementById('nSel').selectedOptions[0];
+        const j = etToJst(date, v('nName') ? '08:30' : (opt.dataset.t || '08:30'));
+        userEco.push({ id: 'u' + Date.now(), date: j.date, time: j.time, name });
+        safeSetStorage('toruoka_user_eco', userEco);
+        watchRange = 'both';
+      } else {
+        userEarn.push({ id: 'u' + Date.now(), date, time: v('nTime'), name });
+        safeSetStorage('toruoka_user_earn', userEarn);
+        watchRange = 'both';
+      }
       renderWatch();
     }
   });
-  const shiftDay = n => { const d = new Date(watchDate + 'T00:00:00'); d.setDate(d.getDate() + n); watchDate = ymd(d); renderWatch(); };
-  document.getElementById('wPrev').addEventListener('click', () => shiftDay(-1));
-  document.getElementById('wNext').addEventListener('click', () => shiftDay(1));
-  document.getElementById('wToday').addEventListener('click', () => { watchDate = ymd(getJstNow()); renderWatch(); });
-  document.getElementById('wDate').addEventListener('change', e => { if (e.target.value) { watchDate = e.target.value; renderWatch(); } });
+  document.getElementById('sec-watch').addEventListener('change', e => {
+    const c = e.target.closest('.wcell');
+    if (c) { const k = c.dataset.wid; ovr[k] = { ...(ovr[k] || {}), [c.dataset.f]: c.value.trim() }; safeSetStorage('toruoka_watch_ovr', ovr); renderWatch(); return; }
+    if (e.target.id === 'wRange') { watchRange = e.target.value; renderWatch(); }
+    if (e.target.id === 'wFilter') { watchFilter = e.target.value; renderWatch(); }
+  });
   document.getElementById('watchRefreshBtn').addEventListener('click', async () => { await runMarketUpdate(); renderWatch(); });
+  buildWatchForm();
 
   // ===== v24 追加機能 =====
   function renderIndexStrip() {
