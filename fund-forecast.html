@@ -463,6 +463,38 @@
     .flash { animation: flashbg 1.2s ease-out; }
     @keyframes flashbg { from { background:#fef08a; } to { background:var(--card); } }
     .stale-note { color:#b45309; font-size:12px; font-weight:600; }
+
+    /* ===== 余白圧縮・文字拡大 ===== */
+    body { font-size: 16px; line-height: 1.3; }
+    .header-inner { max-width: 1400px; padding: 4px 8px 0; }
+    .header-top { margin-bottom: 3px; gap: 4px; }
+    .site-title { font-size: 21px; }
+    .tool-tab { padding: 5px 10px; font-size: 16px; }
+    main { max-width: 1400px; padding: 6px 8px 12px; }
+    .chip-bar { gap: 4px; margin-bottom: 6px; }
+    .chip { padding: 4px 10px; font-size: 15px; }
+    .card { padding: 7px 10px; margin-bottom: 6px; }
+    .card-header { margin-bottom: 5px; gap: 4px; }
+    .card-title { font-size: 19px; }
+    .forecast-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 6px; }
+    .fund-card { padding: 7px 10px; gap: 2px; }
+    .fund-name { font-size: 17px; }
+    .price-main { font-size: 27px; }
+    .diff-line { font-size: 15px; }
+    .muted { font-size: 14px; }
+    .toolbar { gap: 4px; margin-bottom: 6px; }
+    .index-strip { gap: 4px; margin-bottom: 6px; }
+    .index-pill { padding: 2px 8px; font-size: 14px; }
+    .index-pill b { font-size: 15px; }
+    table { font-size: 15px; }
+    th, td { padding: 4px 7px; }
+    .other-tools { margin-top: 8px; }
+    .other-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 5px; }
+    details { margin: 4px 0; }
+    .up-good { color: #16a34a; font-weight: 700; }
+    .down-bad { color: #dc2626; font-weight: 700; }
+    tr.blink { animation: blinkrow 1s steps(2, start) infinite; }
+    @keyframes blinkrow { to { background: #fef9c3; } }
   </style>
 </head>
 <body>
@@ -483,7 +515,7 @@
           <input type="number" id="fxTodayTtmInput" class="fx-ttm-input" step="0.01" title="当日仲値(TTM)">
           <span id="headerFxChange" class="up">取得中...</span>
         </div>
-        <span class="status-badge" id="updateStatus">v23 待機中</span>
+        <span class="status-badge" id="updateStatus">v24 未更新</span>
         <button type="button" class="manual-open-btn" id="openManualBtn">📖 取説</button>
         <button type="button" class="refresh-btn" id="refreshDataBtn">🔄 データ更新</button>
       </div>
@@ -496,6 +528,7 @@
       <button type="button" class="tool-tab" data-tool="live">予想値 Liveチャート</button>
       <button type="button" class="tool-tab" data-tool="lump">年初一括 vs 分割</button>
       <button type="button" class="tool-tab" data-tool="leverage">レバレッジ検討</button>
+      <button type="button" class="tool-tab" data-tool="watch">経済指標・決算</button>
     </nav>
   </div>
 </header>
@@ -519,7 +552,6 @@
           <option value="fee">信託報酬：安い順</option>
           <option value="name">名前順</option>
         </select>
-        <button type="button" class="pill-btn" id="autoRefreshBtn" title="約1分ごとに自動更新">⏱ 自動更新：OFF</button>
         <button type="button" class="pill-btn" id="themeBtn" title="ダーク/ライト切替">🌙</button>
       </div>
       <div class="forecast-grid" id="forecastGrid"></div>
@@ -715,6 +747,34 @@
     </details>
   </section>
 
+
+  <!-- 7. 経済指標・決算（米国株 指標ウォッチャー相当） -->
+  <section class="tool-section" id="sec-watch">
+    <div class="toolbar">
+      <button type="button" class="pill-btn active" data-wtab="eco">経済指標</button>
+      <button type="button" class="pill-btn" data-wtab="earn">決算</button>
+      <span style="flex:1"></span>
+      <button type="button" class="pill-btn" id="wPrev">‹</button>
+      <input type="date" id="wDate">
+      <button type="button" class="pill-btn" id="wNext">›</button>
+      <button type="button" class="pill-btn" id="wToday">今日</button>
+      <button type="button" class="refresh-btn" id="watchRefreshBtn">🔄 更新</button>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title" id="watchHeading">米国 経済指標</h2>
+        <span class="muted" id="watchNote"></span>
+      </div>
+      <div class="toolbar" id="watchForm" style="margin-bottom:6px;"></div>
+      <div class="table-wrap"><table>
+        <thead id="watchHead"></thead>
+        <tbody id="watchBody"></tbody>
+      </table></div>
+      <p class="muted" style="margin:6px 0 0;">時刻は日本時間。結果が予想を上回ると <span class="up-good">緑↑</span>、下回ると <span class="down-bad">赤↓</span>。発表後30分は点滅。予想・結果は直接入力でき、このブラウザに保存されます（GAS連携時は更新ボタンで自動取得）。</p>
+    </div>
+    <datalist id="ecoNames"><option value="消費者物価指数(CPI)"><option value="生産者物価指数(PPI)"><option value="雇用統計 非農業部門雇用者数"><option value="失業率"><option value="FOMC 政策金利"><option value="小売売上高"><option value="ISM製造業景況指数"><option value="ISM非製造業景況指数"><option value="GDP(前期比年率)"><option value="PCEデフレーター"><option value="新規失業保険申請件数"><option value="JOLTS求人件数"><option value="ADP雇用統計"><option value="ミシガン大学消費者信頼感"></datalist>
+  </section>
+
   <section class="other-tools">
     <h2 style="font-size:16px; margin:0 0 8px;">他の分析ツール</h2>
     <div class="other-grid" id="otherToolsGrid"></div>
@@ -756,56 +816,66 @@
 <div class="modal-backdrop" id="manualModal">
   <div class="manual-modal">
     <div class="manual-modal-head">
-      <h3 class="card-title" style="margin:0;">📖 インデックス投信 分析ツール統合版（v23）取扱説明書</h3>
+      <h3 class="card-title" style="margin:0;">📖 インデックス投信 分析ツール統合版（v24）取扱説明書</h3>
       <button type="button" class="btn btn-sm" id="closeManualModalBtn">閉じる ×</button>
     </div>
     <div class="manual-modal-body">
       <h3>1. ツールの概要</h3>
-      <p style="margin:4px 0;">
-        主要な株価指数および為替レート（USD/JPY）のリアルタイム推移と、Google Apps Script（GAS）から自動取得した確定基準価額をもとに、対象30銘柄の投資信託の<strong>「次の基準価額」</strong>を予測・表示するダッシュボードです。
-      </p>
+      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン・実力比較・Liveチャート・積立比較・レバレッジ検討・<strong>米国の経済指標／決算</strong>までを1枚のHTMLで確認できるダッシュボードです（v24）。</p>
 
-      <h3>2. ヘッダーエリアの操作</h3>
+      <h3>2. データ更新（手動のみ）</h3>
       <ul>
-        <li><strong>USD/JPY・仲値（TTM）</strong>: GASから自動取得されます（手入力での調整も可能です）。
-          <ul>
-            <li>日本時間 <strong>9:55 まで</strong>: <code>リアルレート − 前日仲値</code></li>
-            <li>日本時間 <strong>9:55 以降（原則10:00頃公開）</strong>: <code>リアルレート − 当日仲値</code></li>
-          </ul>
-        </li>
-        <li><strong>🔄 データ更新</strong>: GAS Web APIへ接続し、最新の為替・指数（12項目）と自動取得済みの確定基準価額（23銘柄）を一括更新します。</li>
+        <li><strong>自動更新はありません。</strong>通信は <strong>🔄 データ更新</strong>（経済指標・決算タブでは <strong>🔄 更新</strong>）を押したときだけ行われます。</li>
+        <li>ページを開いた直後は、<strong>前回更新した値（保存値）</strong>を表示します。ヘッダーの状態表示に更新時刻が出ます。「未更新」のときは🔄を押してください。</li>
+        <li>更新ボタンは、為替・指数（12項目）、確定基準価額、（GAS対応時）経済指標・決算をまとめて取得します。</li>
+        <li><strong>USD/JPY・仲値（TTM）</strong>: 更新で自動取得され、手入力の調整もできます。日本時間9:55までは「リアル − 前日仲値」、9:55以降は「リアル − 当日仲値」で計算します。</li>
+        <li><strong>🌙/☀️</strong>: ダークモード切替（設定は保存されます）。</li>
       </ul>
 
-      <h3>3. 基準価額予報の見方と更新方法</h3>
+      <h3>3. 基準価額予報の使い方</h3>
       <ul>
-        <li><strong>カテゴリータブ</strong>: 主要指数・その他指数・高配当投信・お気に入り⭐️のほか、<strong><code>✎ 手動対象(7)</code></strong> タブから手動入力が必要な7銘柄だけを一覧表示できます。</li>
-        <li><strong>為替込み / 生値（為替抜）</strong>: 指数と為替の両方を加味した予想値と、指数の動きのみの予想値を並べて確認できます。</li>
+        <li><strong>指数ストリップ</strong>: 画面上部に為替と全指数の騰落率を表示。タップするとその指数のタブへ移動します。</li>
+        <li><strong>カテゴリータブ</strong>: 日本・主要指数・その他指数・高配当投信・手動対象・お気に入り⭐️。タブはURL（例 <code>#sp500</code>）に反映され、次回も同じタブで開きます。</li>
+        <li><strong>🔍検索</strong>: 銘柄名を入力すると全カテゴリを横断して探せます（タブを切り替えると解除）。</li>
+        <li><strong>並び替え</strong>: 標準／予想騰落率（高い・低い順）／信託報酬の安い順／名前順。</li>
+        <li><strong>お気に入り</strong>: ☆をタップで登録。お気に入りタブでは <strong>▲▼</strong>（並び替えが「標準」のとき）で順番を変えられます。</li>
+        <li><strong>為替込み / 生値（為替抜）</strong>: 指数と為替を合わせた予想と、指数のみの予想を並べて表示します。</li>
         <li><strong>直近確定（基準価額の土台）</strong>:
           <ul>
-            <li><span class="auto-tag">自動</span> <strong>自動取得銘柄（23銘柄）</strong>: 毎晩21:00〜22:00のGAS定期実行で確定基準価額が自動更新されるため、操作は不要です。</li>
-            <li><span class="manual-tag">✎ 要手動入力</span> <strong>手動入力銘柄（7銘柄）</strong>: 入力欄付近がオレンジ色の枠で表示されます。</li>
+            <li><span class="auto-tag">自動</span> GASから取得できた銘柄は、🔄更新で反映されます。</li>
+            <li><span class="manual-tag">✎ 要手動入力</span> オレンジ枠の銘柄は、証券会社等で確認した基準価額を入力するとブラウザに保存されます（<code>✎ 手動入力済</code>）。</li>
+            <li><strong>⚠ 初期値のまま</strong>: 自動値も手動値もなく、組み込みの初期値で計算している銘柄です。</li>
           </ul>
         </li>
       </ul>
-
       <div class="manual-note-box">
-        <strong>💡 手動入力銘柄（7銘柄）の運用ポイント</strong><br>
-        ・<strong>毎日入力する必要はありません</strong>：連動指数と為替はリアルタイム取得されるため、<strong>増減率（％）は入力なしでも自動で計算</strong>されます。<br>
-        ・<strong>金額を合わせたいときだけ更新</strong>：証券会社等で最新の確定基準価額を確認した際に、オレンジ枠内の数値を書き換えるとブラウザに保存され（<code>✎ 手動入力済</code>）、予想価格（円）と増減額（円）が最新基準で計算されます。
+        <strong>💡 ポイント</strong><br>
+        ・増減率（％）は基準価額を入力しなくても指数と為替から自動計算されます。円の金額を合わせたいときだけ基準価額を更新してください。<br>
+        ・ご自分のGAS URLを保存しても、再読み込み後に初期値へ戻りません（v24で修正）。
       </div>
 
-      <h3>4. その他の分析ツール（上部タブ）</h3>
+      <h3>4. 経済指標・決算タブ（新機能）</h3>
       <ul>
-        <li><strong>ドローダウン比較</strong>: 過去1年・3年・5年の最高値からの下落率（％）の推移と最大DDを比較します。</li>
-        <li><strong>投信の実力比較</strong>: 同一指数に連動するファンドA・Bを選択し、信託報酬やトラッキング差による成績差をグラフ化します。</li>
-        <li><strong>予想値 Liveチャート</strong>: 複数タブを作成し、好みの指数の値動きチャートを並べて確認できます。</li>
-        <li><strong>年初一括 vs 分割</strong>: 指定年における「年初一括」「毎月分割」「毎日分割」およびカスタム積立パターンの成績を比較します。</li>
-        <li><strong>レバレッジ検討</strong>: スライダーで0.5倍〜4.0倍の倍率を変更し、日次リバランスと金利コストを考慮した年率リターン・最大DDを確認します。</li>
+        <li><strong>経済指標／決算</strong>を切り替え、<strong>‹ 日付 ›</strong>と<strong>今日</strong>ボタン、日付入力で日ごとに表示します。時刻は日本時間です。</li>
+        <li><strong>予想と結果</strong>を比較し、結果が予想を<strong>上回ると緑↑、下回ると赤↓</strong>で表示（上回る＝良い、という意味ではありません。例: 失業率）。発表時刻から<strong>30分間は点滅</strong>します。</li>
+        <li><strong>追加</strong>: フォームに時刻・名称・予想・前回・結果を入れて「＋ 追加」。指標名は候補（CPI・雇用統計・FOMCなど）から選べます。決算は時間（寄付前／引け後）・銘柄・EPS／売上の予想と結果を入力します。入力内容はこのブラウザに保存され、✕で削除できます。</li>
+        <li>結果は後から入力する場合、削除して再追加してください。数値は「3.1%」「175K」「1.2B」のような表記でも比較できます。</li>
+        <li><strong>GAS連携（任意）</strong>: 更新時に <code>_calendar</code>（<code>{id,date,time,name,fc,prev,act}</code> の配列）と <code>_earnings</code>（<code>{id,date,time,name,fc,act,revFc,revAct}</code> の配列）が返ると、自動で一覧に表示されます。日付は <code>YYYY-MM-DD</code>（日本時間）。</li>
       </ul>
 
-      <h3>5. GAS連携設定・リセット</h3>
+      <h3>5. その他の分析ツール（上部タブ）</h3>
       <ul>
-        <li>ページ下部の「計算方法・GAS連携設定・取扱説明書」を開くと、接続先URLの変更や、手動上書きした基準価額の一括解除（初期値・自動値への復元）が行えます。</li>
+        <li><strong>ドローダウン比較</strong>: 過去1年・3年・5年の最高値からの下落率と最大DDを比較。</li>
+        <li><strong>投信の実力比較</strong>: 同一指数に連動するファンドの信託報酬・トラッキング差による成績差をグラフ化。</li>
+        <li><strong>予想値 Liveチャート</strong>: 複数タブで好みの指数チャートを並べて確認。</li>
+        <li><strong>年初一括 vs 分割</strong>: 年初一括・毎月分割・毎日分割・カスタム積立の成績を比較。</li>
+        <li><strong>レバレッジ検討</strong>: 0.5〜4.0倍で年率リターン・最大DDを確認。</li>
+      </ul>
+
+      <h3>6. 設定・バックアップ</h3>
+      <ul>
+        <li>ページ下部の「計算方法・GAS連携設定・取扱説明書」で、GAS URLの変更、手動上書きの一括解除ができます。</li>
+        <li><strong>お気に入りのバックアップ</strong>: 「コピー（書き出し）」で、お気に入りと手動入力した基準価額をテキスト化。別の端末で「貼り付け（読み込み）」すると引き継げます。</li>
       </ul>
     </div>
   </div>
@@ -1003,7 +1073,8 @@ window.addEventListener('error', function(e) {
     { id: 'funds',    title: 'インデックス投信 実力比較', short: '投信の実力を比較', desc: '同じ指数で、投信の実力を比較する' },
     { id: 'live',     title: 'インデックス投信 予想値 Liveチャート', short: '基準価額予想をチャートで見る', desc: '基準価額予想値の動きをチャートで分析する' },
     { id: 'lump',     title: '投資信託 年初一括 vs 分割 シミュレータ', short: '一括投資 vs 分割投資', desc: 'いろんな積立パターンを設定して、各指数・年での成績を調べる' },
-    { id: 'leverage', title: 'インデックス投資 レバレッジシミュレータ', short: 'レバレッジを検討', desc: 'レバ倍数によってリターン、ドローダウンなどの変化を調べる' }
+    { id: 'leverage', title: 'インデックス投資 レバレッジシミュレータ', short: 'レバレッジを検討', desc: 'レバ倍数によってリターン、ドローダウンなどの変化を調べる' },
+    { id: 'watch',    title: '米国株 経済指標・決算ウォッチャー', short: '指標と決算の速報', desc: '米国の経済指標・決算を予想と結果で確認する' }
   ];
 
   function calcFundForecast(f) {
@@ -1108,7 +1179,7 @@ window.addEventListener('error', function(e) {
   async function fetchAllViaGasApi(symbols) {
     if (!gasApiUrl || !gasApiUrl.startsWith('http')) return null;
     try {
-      const url = `${gasApiUrl}?symbols=${encodeURIComponent(symbols.join(','))}&_=${Date.now()}`;
+      const url = `${gasApiUrl}?symbols=${encodeURIComponent(symbols.join(','))}&calendar=1&_=${Date.now()}`;
       const res = await fetchWithTimeout(url, 12000);
       if (!res.ok) return null;
       return await res.json();
@@ -1140,6 +1211,7 @@ window.addEventListener('error', function(e) {
     if (activeToolId === 'live') renderLiveCharts();
     if (activeToolId === 'lump') renderLumpDca();
     if (activeToolId === 'leverage') renderLeverage();
+    if (activeToolId === 'watch') renderWatch();
   }
 
   let updateHeaderSummary = function () {
@@ -1228,12 +1300,19 @@ window.addEventListener('error', function(e) {
         }
       });
 
+      if (Array.isArray(quoteMap._calendar)) { gasCal = quoteMap._calendar; safeSetStorage('toruoka_gas_cal', gasCal); }
+      if (Array.isArray(quoteMap._earnings)) { gasEarn = quoteMap._earnings; safeSetStorage('toruoka_gas_earn', gasEarn); }
       Object.keys(seriesCache).forEach(k => delete seriesCache[k]);
       liveTickOffset++;
       refreshAllViews();
 
       const now = new Date();
       const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      if (liveCount > 0) {
+        const idxCache = {};
+        INDICES.forEach(i => { idxCache[i.id] = { chgPct: i.chgPct, latestVal: i.latestVal, asOf: i.asOf, weather: i.weather }; });
+        safeSetStorage('toruoka_quotes_v1', { fx: { rate: fxState.rate }, idx: idxCache, ts: ts });
+      }
       const navSuffix = navCount > 0 ? `+基準${navCount}` : '';
       status.textContent = liveCount > 0 ? `${sourceLabel}更新 (${liveCount}件${navSuffix} ${ts})` : `前回値 (${ts})`;
     } catch (err) {
@@ -1268,6 +1347,7 @@ window.addEventListener('error', function(e) {
     if (toolId === 'live') renderLiveCharts();
     if (toolId === 'lump') renderLumpDca();
     if (toolId === 'leverage') renderLeverage();
+    if (toolId === 'watch') renderWatch();
   }
 
   document.getElementById('toolNav').addEventListener('click', e => {
@@ -2008,6 +2088,90 @@ window.addEventListener('error', function(e) {
   });
   document.getElementById('levSlider').addEventListener('input', renderLeverage);
 
+
+  // ===== 経済指標・決算 =====
+  let gasCal = safeGetStorage('toruoka_gas_cal', []);
+  let gasEarn = safeGetStorage('toruoka_gas_earn', []);
+  let userEco = safeGetStorage('toruoka_user_eco', []);
+  let userEarn = safeGetStorage('toruoka_user_earn', []);
+  let watchTab = 'eco';
+  const pad2 = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  let watchDate = ymd(getJstNow());
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function toNum(v) {
+    if (v === null || v === undefined || v === '') return NaN;
+    const m = String(v).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+    if (!m) return NaN;
+    let n = parseFloat(m[0]); const u = String(v).toUpperCase();
+    if (/K/.test(u)) n *= 1e3; else if (/M/.test(u)) n *= 1e6; else if (/B/.test(u)) n *= 1e9;
+    return n;
+  }
+  function judge(fc, act) {
+    const f = toNum(fc), a = toNum(act);
+    if (isNaN(f) || isNaN(a)) return { cls: '', mark: '' };
+    if (a > f) return { cls: 'up-good', mark: '↑' };
+    if (a < f) return { cls: 'down-bad', mark: '↓' };
+    return { cls: '', mark: '＝' };
+  }
+  function isBlink(date, time, hasAct) {
+    if (!hasAct || !time || !/^\d{1,2}:\d{2}$/.test(time)) return false;
+    const [y, mo, d] = date.split('-').map(Number), [h, mi] = time.split(':').map(Number);
+    const diff = getJstNow().getTime() - new Date(y, mo - 1, d, h, mi).getTime();
+    return diff >= 0 && diff <= 30 * 60000;
+  }
+  function renderWatch() {
+    document.querySelectorAll('[data-wtab]').forEach(b => b.classList.toggle('active', b.dataset.wtab === watchTab));
+    document.getElementById('wDate').value = watchDate;
+    const eco = watchTab === 'eco';
+    document.getElementById('watchHeading').textContent = eco ? '米国 経済指標' : '米国 決算';
+    const wd = ['日', '月', '火', '水', '木', '金', '土'][new Date(watchDate + 'T00:00:00').getDay()];
+    document.getElementById('watchNote').textContent = `${watchDate}（${wd}）`;
+    const inp = (id, ph, w, extra = '') => `<input id="${id}" placeholder="${ph}" ${extra} style="width:${w};padding:5px 7px;font-size:14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);">`;
+    document.getElementById('watchForm').innerHTML = eco
+      ? `${inp('nTime', '21:30', '70px')}${inp('nName', '指標名', '190px', 'list="ecoNames"')}${inp('nFc', '予想', '80px')}${inp('nPrev', '前回', '80px')}${inp('nAct', '結果', '80px')}<button type="button" class="btn btn-primary btn-sm" id="wAdd">＋ 追加</button>`
+      : `${inp('nTime', '寄付前/引け後', '110px')}${inp('nName', 'ティッカー 銘柄名', '190px')}${inp('nFc', 'EPS予想', '80px')}${inp('nAct', 'EPS結果', '80px')}${inp('nRevFc', '売上予想', '80px')}${inp('nRevAct', '売上結果', '80px')}<button type="button" class="btn btn-primary btn-sm" id="wAdd">＋ 追加</button>`;
+    document.getElementById('watchHead').innerHTML = eco
+      ? '<tr><th>時刻</th><th>指標</th><th class="num">予想</th><th class="num">前回</th><th class="num">結果</th><th></th></tr>'
+      : '<tr><th>時間</th><th>銘柄</th><th class="num">EPS予想</th><th class="num">EPS結果</th><th class="num">売上予想</th><th class="num">売上結果</th><th></th></tr>';
+    const all = eco ? [...gasCal.map(e => ({ ...e, src: 'gas' })), ...userEco.map(e => ({ ...e, src: 'user' }))]
+                    : [...gasEarn.map(e => ({ ...e, src: 'gas' })), ...userEarn.map(e => ({ ...e, src: 'user' }))];
+    const rows = all.filter(e => e.date === watchDate).sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    const cell = (fc, act) => { const j = judge(fc, act); return `<td class="num ${j.cls}"><b>${esc(act) || '—'}${act ? ' ' + j.mark : ''}</b></td>`; };
+    const del = e => e.src === 'user' ? `<button type="button" class="move-btn" data-wdel="${e.id}" title="削除">✕</button>` : '';
+    document.getElementById('watchBody').innerHTML = rows.length ? rows.map(e => {
+      const blink = isBlink(e.date, /^\d/.test(e.time) ? e.time : '', Boolean(e.act || e.epsAct)) ? ' class="blink"' : '';
+      return eco
+        ? `<tr${blink}><td>${esc(e.time)}</td><td>${esc(e.name)}</td><td class="num">${esc(e.fc) || '—'}</td><td class="num">${esc(e.prev) || '—'}</td>${cell(e.fc, e.act)}<td>${del(e)}</td></tr>`
+        : `<tr><td>${esc(e.time)}</td><td>${esc(e.name)}</td><td class="num">${esc(e.fc) || '—'}</td>${cell(e.fc, e.act)}<td class="num">${esc(e.revFc) || '—'}</td>${cell(e.revFc, e.revAct)}<td>${del(e)}</td></tr>`;
+    }).join('') : `<tr><td colspan="7" class="muted">この日の${eco ? '指標' : '決算'}はありません。上のフォームから追加するか、🔄更新でGASから取得してください。</td></tr>`;
+  }
+  document.getElementById('sec-watch').addEventListener('click', e => {
+    const t = e.target.closest('[data-wtab]');
+    if (t) { watchTab = t.dataset.wtab; renderWatch(); return; }
+    const del = e.target.closest('[data-wdel]');
+    if (del) {
+      const id = del.dataset.wdel;
+      if (watchTab === 'eco') { userEco = userEco.filter(x => x.id !== id); safeSetStorage('toruoka_user_eco', userEco); }
+      else { userEarn = userEarn.filter(x => x.id !== id); safeSetStorage('toruoka_user_earn', userEarn); }
+      renderWatch(); return;
+    }
+    if (e.target.id === 'wAdd') {
+      const v = id => (document.getElementById(id)?.value || '').trim();
+      if (!v('nName')) { alert('名称を入力してください'); return; }
+      const base = { id: 'u' + Date.now(), date: watchDate, time: v('nTime'), name: v('nName'), fc: v('nFc') };
+      if (watchTab === 'eco') { userEco.push({ ...base, prev: v('nPrev'), act: v('nAct') }); safeSetStorage('toruoka_user_eco', userEco); }
+      else { userEarn.push({ ...base, act: v('nAct'), revFc: v('nRevFc'), revAct: v('nRevAct') }); safeSetStorage('toruoka_user_earn', userEarn); }
+      renderWatch();
+    }
+  });
+  const shiftDay = n => { const d = new Date(watchDate + 'T00:00:00'); d.setDate(d.getDate() + n); watchDate = ymd(d); renderWatch(); };
+  document.getElementById('wPrev').addEventListener('click', () => shiftDay(-1));
+  document.getElementById('wNext').addEventListener('click', () => shiftDay(1));
+  document.getElementById('wToday').addEventListener('click', () => { watchDate = ymd(getJstNow()); renderWatch(); });
+  document.getElementById('wDate').addEventListener('change', e => { if (e.target.value) { watchDate = e.target.value; renderWatch(); } });
+  document.getElementById('watchRefreshBtn').addEventListener('click', async () => { await runMarketUpdate(); renderWatch(); });
+
   // ===== v24 追加機能 =====
   function renderIndexStrip() {
     const el = document.getElementById('indexStrip');
@@ -2026,19 +2190,6 @@ window.addEventListener('error', function(e) {
   document.getElementById('fundSearch').addEventListener('input', e => { searchQuery = e.target.value; renderForecastCards(); });
   document.getElementById('fundSort').addEventListener('change', e => { sortMode = e.target.value; renderForecastCards(); });
   window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h) { currentForecastTab = h; renderForecastCards(); } });
-
-  // 自動更新（約1分ごと）
-  let autoTimer = null;
-  const autoBtn = document.getElementById('autoRefreshBtn');
-  function setAuto(on) {
-    clearInterval(autoTimer);
-    if (on) autoTimer = setInterval(() => { if (!document.hidden) runMarketUpdate(); }, 60000);
-    autoBtn.textContent = `⏱ 自動更新：${on ? 'ON(1分)' : 'OFF'}`;
-    autoBtn.classList.toggle('active', on);
-    safeSetStorage('toruoka_auto', on);
-  }
-  autoBtn.addEventListener('click', () => setAuto(!autoTimer));
-  setAuto(safeGetStorage('toruoka_auto', false));
 
   // ダークモード
   const themeBtn = document.getElementById('themeBtn');
@@ -2070,7 +2221,16 @@ window.addEventListener('error', function(e) {
   recalcFxFromTtm();
   updateHeaderSummary();
   renderForecastCards();
-  setTimeout(runMarketUpdate, 100);
+  // 起動時は通信せず、前回更新した値を復元（更新は🔄ボタンのみ）
+  (function restoreQuotes() {
+    const c = safeGetStorage('toruoka_quotes_v1', null);
+    const st = document.getElementById('updateStatus');
+    if (!c) { st.textContent = '未更新（🔄で取得）'; return; }
+    if (c.fx) { fxState.rate = c.fx.rate; recalcFxFromTtm(); }
+    INDICES.forEach(i => { const q = c.idx && c.idx[i.id]; if (q) Object.assign(i, q); });
+    st.textContent = `保存値 (${c.ts})`;
+    refreshAllViews();
+  })();
 })();
 </script>
 </body>
