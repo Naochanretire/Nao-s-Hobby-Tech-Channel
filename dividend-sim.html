@@ -1,0 +1,3002 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高配当 投資信託(ETF) かんたん比較シミュレーター</title>
+<style>
+  :root {
+    --primary: #1F4E78;
+    --primary-dark: #153552;
+    --accent: #2A9D8F;
+    --bg: #F3F6FA;
+    --card: #FFFFFF;
+    --text: #1E293B;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --top-bg: #DCFCE7;
+    --top-fg: #166534;
+    --good-bg: #ECFDF5;
+    --good-fg: #047857;
+    --bad-bg: #FEE2E2;
+    --bad-fg: #B91C1C;
+    --monthly-bg: #DBEAFE;
+    --monthly-fg: #1E40AF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Meiryo UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), #2C6BA0);
+    color: #fff;
+    padding: 18px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: 0.02em;
+  }
+  header p {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    opacity: 0.9;
+  }
+  .container {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(15,23,42,0.05);
+  }
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* 条件入力グリッド */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .ctrl-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  input[type="number"], input[type="text"], select {
+    padding: 7px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  input[type="number"]:focus, input[type="text"]:focus, select:focus {
+    outline: 2px solid #93C5FD;
+    border-color: var(--primary);
+  }
+  .quick-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .btn-chip {
+    padding: 3px 8px;
+    font-size: 0.76rem;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    background: #F8FAFC;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-chip:hover {
+    background: #E2E8F0;
+  }
+  .btn-chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  /* プリセットボタン */
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn {
+    padding: 7px 13px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.15s, transform 0.05s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-outline {
+    background: #fff;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  .btn-ghost {
+    background: #F1F5F9;
+    color: var(--text);
+    border: 1px solid #CBD5E1;
+  }
+  .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+  /* ファンド選択エリア */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .fund-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+    gap: 6px;
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 8px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .fund-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .fund-item:hover { border-color: #94A3B8; }
+  .fund-item.checked {
+    border-color: var(--primary);
+    background: #EFF6FF;
+  }
+  .fund-item input { margin: 0; cursor: pointer; flex-shrink: 0; }
+  .fund-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .fund-name {
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fund-sub {
+    font-size: 0.73rem;
+    color: var(--muted);
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tag-monthly {
+    background: var(--monthly-bg);
+    color: var(--monthly-fg);
+    padding: 0 5px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .edit-btn {
+    background: none;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    padding: 2px 5px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .edit-btn:hover { background: #E2E8F0; color: var(--text); }
+
+  /* サマリーKPIカード */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  .kpi-card.accent { border-left-color: var(--accent); }
+  .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+  .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--primary); margin: 2px 0; }
+  .kpi-card.accent .kpi-val { color: var(--accent); }
+  .kpi-sub { font-size: 0.75rem; color: var(--muted); }
+
+  /* ダッシュボードテーブル */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+    white-space: nowrap;
+  }
+  thead th {
+    background: var(--primary);
+    color: #fff;
+    padding: 9px 10px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+  }
+  thead th:hover { background: var(--primary-dark); }
+  thead th .sort-icon { font-size: 0.72rem; opacity: 0.8; margin-left: 3px; }
+  tbody td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:nth-child(even) { background: #F8FAFC; }
+  tbody tr.lvl-2 { background: var(--top-bg); }
+  tbody tr.lvl-1 { background: var(--good-bg); }
+  tbody tr.lvl--1 { background: var(--bad-bg); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.center { text-align: center; }
+  td.bold { font-weight: 700; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .badge-monthly { background: var(--monthly-bg); color: var(--monthly-fg); }
+  .badge-top { color: var(--top-fg); font-weight: 700; }
+  .badge-good { color: var(--good-fg); font-weight: 700; }
+  .badge-bad { color: var(--bad-fg); font-weight: 700; }
+  .badge-neu { color: var(--muted); }
+
+  /* グラフエリア */
+  .chart-box {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .chart-svg {
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    display: block;
+  }
+  .legend-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #F8FAFC;
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  #tooltip {
+    position: fixed;
+    display: none;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.94);
+    color: #fff;
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    z-index: 9999;
+    max-width: 300px;
+  }
+
+  /* モーダル（ファンド編集・追加） */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .modal h3 { margin: 0 0 12px; color: var(--primary); }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .form-grid .full { grid-column: 1 / -1; }
+  .form-grid label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .form-grid input, .form-grid select { width: 100%; }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .note-box {
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: #F8FAFC;
+    border-left: 3px solid #94A3B8;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 8px;
+  }
+  
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .date-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.45);
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+  }
+  .update-bar {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    color: #1E3A8A;
+  }
+  .update-bar.show { display: block; }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #DBEAFE;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.2s;
+  }
+  .btn-update {
+    background: #0284C7;
+    color: #fff;
+  }
+  .btn-save-html {
+    background: #0F766E;
+    color: #fff;
+  }
+  .btn-danger {
+    background: #DC2626;
+    color: #fff;
+  }
+  .update-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 640px) {
+    header h1 { font-size: 1.1rem; }
+    .container { padding: 10px; }
+    .kpi-val { font-size: 1.2rem; }
+  }
+
+  /* ===== 取扱説明書モーダル ===== */
+  .btn-manual {
+    background: #fff; color: var(--primary); border: 2px solid #fff;
+    padding: 8px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 800;
+    cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    transition: transform 0.05s, opacity 0.15s;
+  }
+  .btn-manual:hover { opacity: 0.92; }
+  .btn-manual:active { transform: scale(0.97); }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mn-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    z-index: 2000; align-items: center; justify-content: center; padding: 14px;
+  }
+  .mn-backdrop.open { display: flex; }
+  .mn-box {
+    background: #fff; border-radius: 12px; width: 100%; max-width: 1080px;
+    height: 92vh; display: flex; flex-direction: column;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.3); overflow: hidden;
+  }
+  .mn-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 20px; color: #fff;
+    background: linear-gradient(135deg, var(--primary), #2C6BA0);
+  }
+  .mn-head h2 { margin: 0; font-size: 1.25rem; }
+  .mn-close {
+    background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.6);
+    border-radius: 6px; padding: 6px 14px; font-size: 0.95rem; font-weight: 700;
+    cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .mn-close:hover { background: rgba(255,255,255,0.32); }
+  .mn-body { display: flex; flex: 1; min-height: 0; }
+  .mn-toc {
+    width: 220px; flex-shrink: 0; background: #F8FAFC; border-right: 1px solid var(--border);
+    padding: 12px 10px; overflow-y: auto;
+  }
+  .mn-toc button {
+    display: block; width: 100%; text-align: left; background: none; border: none;
+    padding: 9px 10px; margin-bottom: 2px; border-radius: 6px; font-size: 0.92rem;
+    color: var(--text); cursor: pointer; font-family: inherit; line-height: 1.35;
+  }
+  .mn-toc button:hover { background: #E2E8F0; }
+  .mn-toc button.active { background: var(--primary); color: #fff; font-weight: 700; }
+  .mn-content {
+    flex: 1; overflow-y: auto; padding: 18px 26px 40px; font-size: 1rem; line-height: 1.75;
+    position: relative; scroll-behavior: smooth;
+  }
+  .mn-content section { margin-bottom: 34px; scroll-margin-top: 6px; }
+  .mn-content h3 {
+    font-size: 1.28rem; color: var(--primary); margin: 0 0 12px; padding: 6px 0 6px 12px;
+    border-left: 6px solid var(--accent); background: #F1F5F9; border-radius: 0 6px 6px 0;
+  }
+  .mn-content h4 { font-size: 1.05rem; margin: 18px 0 6px; color: var(--primary-dark); }
+  .mn-content p { margin: 6px 0 10px; }
+  .mn-content ul, .mn-content ol { margin: 6px 0 12px; padding-left: 1.4em; }
+  .mn-content li { margin-bottom: 4px; }
+  .mn-content table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.93rem; }
+  .mn-content th, .mn-content td { border: 1px solid #CBD5E1; padding: 7px 10px; text-align: left; vertical-align: top; }
+  .mn-content th { background: #E8EEF6; color: var(--primary-dark); white-space: nowrap; }
+  .mn-wrap { overflow-x: auto; }
+  .mn-note {
+    background: #FFF7ED; border-left: 5px solid #F59E0B; padding: 9px 14px;
+    border-radius: 4px; margin: 10px 0 14px; font-size: 0.95rem;
+  }
+  .mn-tip {
+    background: #ECFDF5; border-left: 5px solid #10B981; padding: 9px 14px;
+    border-radius: 4px; margin: 10px 0 14px; font-size: 0.95rem;
+  }
+  .mn-formula {
+    background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px 14px;
+    margin: 8px 0 12px; font-family: "Consolas","Meiryo UI",monospace; font-size: 0.95rem; line-height: 1.8;
+  }
+  .mn-key { background: #E2E8F0; border: 1px solid #CBD5E1; border-radius: 4px; padding: 0 6px; font-weight: 700; white-space: nowrap; }
+  .mn-flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 10px 0 16px; }
+  .mn-step {
+    flex: 1 1 200px; background: #fff; border: 2px solid var(--primary); border-radius: 10px;
+    padding: 12px 14px; position: relative;
+  }
+  .mn-step .no {
+    display: inline-block; background: var(--primary); color: #fff; border-radius: 999px;
+    padding: 1px 12px; font-weight: 800; font-size: 0.9rem; margin-bottom: 4px;
+  }
+  .mn-step b { display: block; font-size: 1.05rem; color: var(--primary); margin-bottom: 4px; }
+  .mn-step span.s { font-size: 0.92rem; color: var(--text); }
+  .mn-arrow { align-self: center; font-size: 1.6rem; color: var(--accent); font-weight: 800; }
+  .mn-map { border: 2px solid #94A3B8; border-radius: 10px; padding: 10px; background: #F8FAFC; margin: 10px 0 16px; }
+  .mn-map .blk {
+    border-radius: 6px; padding: 8px 12px; margin-bottom: 7px; font-size: 0.95rem;
+    border: 1px solid #CBD5E1; background: #fff;
+  }
+  .mn-map .blk b { color: var(--primary); }
+  .mn-map .blk.hd { background: linear-gradient(135deg, var(--primary), #2C6BA0); color: #fff; }
+  .mn-map .blk.hd b { color: #fff; }
+  .mn-map .blk.k { background: #DBEAFE; }
+  .mn-map .blk.g { background: #DCFCE7; }
+  .mn-map .blk.y { background: #FEF9C3; }
+  .mn-map .blk:last-child { margin-bottom: 0; }
+  .mn-badge { display: inline-block; padding: 1px 9px; border-radius: 4px; font-weight: 700; font-size: 0.88rem; }
+  .mn-b2 { background: var(--top-bg); color: var(--top-fg); }
+  .mn-b1 { background: var(--good-bg); color: var(--good-fg); }
+  .mn-b0 { background: #F1F5F9; color: var(--muted); }
+  .mn-bm { background: var(--bad-bg); color: var(--bad-fg); }
+  @media (max-width: 760px) {
+    .mn-box { height: 96vh; }
+    .mn-head h2 { font-size: 1rem; }
+    .mn-close { white-space: nowrap; }
+    .mn-body { flex-direction: column; }
+    .mn-toc { width: 100%; border-right: none; border-bottom: 1px solid var(--border); display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 8px; }
+    .mn-toc button { width: auto; white-space: nowrap; margin: 0; font-size: 0.85rem; }
+    .mn-content { padding: 14px 14px 40px; }
+    .mn-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div>
+      <h1>高配当 投資信託(ETF) かんたん比較シミュレーター</h1>
+      <p>Python・bat不要・個別株なし ／ 全40ファンド内蔵・このHTML単体で最新取得＆最新版HTML保存まで完結</p>
+    </div>
+    <div class="header-right">
+      <button type="button" class="btn-manual" onclick="openManual()" title="使い方・各項目の意味・計算のしくみを表示します">📖 取扱説明書</button>
+      <div class="date-badge" id="asOfBadge">データ基準日：2026年11月20日時点</div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ① シミュレーション条件 -->
+  <section class="card">
+    <div class="card-title">
+      <span>① シミュレーション条件（変更すると即座に再計算されます）</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="openManual()">📖 取扱説明書</button>
+        <button class="btn btn-update btn-sm" id="btnFetchAll" onclick="fetchLatestOnline('all')">🔄 全40本を最新取得</button>
+        <button class="btn btn-outline btn-sm" id="btnFetchSel" onclick="fetchLatestOnline('selected')">選択中のみ更新</button>
+        <button class="btn btn-save-html btn-sm" onclick="exportUpdatedHTML()" title="最新データ内蔵のHTMLファイル本体を保存（配布・上書き用）">💾 最新版HTMLを保存</button>
+        <button class="btn btn-accent btn-sm" onclick="exportXLSX()">Excel(.xlsx)を保存</button>
+        <button class="btn btn-outline btn-sm" onclick="openModal(null)">＋ 投信を手動追加</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportDataJSON()" title="最新データをJSONファイルとして保存">JSON書出</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('jsonFileInput').click()" title="JSONファイルから最新データを読込">JSON読込</button>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" onchange="importDataJSON(event)">
+        <button class="btn btn-ghost btn-sm" onclick="resetDefaults()">初期値に戻す</button>
+      </div>
+    </div>
+    <div class="controls-grid">
+      <div class="ctrl-group">
+        <label for="investMan">投資額（1ファンドあたりの比較基準）</label>
+        <div class="input-row">
+          <input type="number" id="investMan" value="100" min="1" max="100000" step="10" style="width:110px;">
+          <span>万円</span>
+        </div>
+        <div class="quick-btns" id="investChips">
+          <button class="btn-chip" onclick="setInvest(50)">50万</button>
+          <button class="btn-chip active" onclick="setInvest(100)">100万</button>
+          <button class="btn-chip" onclick="setInvest(300)">300万</button>
+          <button class="btn-chip" onclick="setInvest(500)">500万</button>
+          <button class="btn-chip" onclick="setInvest(1000)">1,000万</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="yearsRange">シミュレーション期間：<strong id="yearsLabel">10</strong> 年間</label>
+        <input type="range" id="yearsRange" min="3" max="20" value="10" style="width:100%;">
+        <div class="quick-btns">
+          <button class="btn-chip" onclick="setYears(5)">5年</button>
+          <button class="btn-chip" onclick="setYears(10)">10年</button>
+          <button class="btn-chip" onclick="setYears(15)">15年</button>
+          <button class="btn-chip" onclick="setYears(20)">20年</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="taxMode">課税区分（手取り計算）</label>
+        <select id="taxMode" style="width:100%;">
+          <option value="gross">税引前（額面ベース）</option>
+          <option value="nisa" selected>新NISA（国内非課税・米国ETFは米国10%課税）</option>
+          <option value="tokutei">特定口座（国内20.315%・米国ETFは約28.3%課税）</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="dripMode">分配金の扱い（複利シミュレーション）</label>
+        <select id="dripMode" style="width:100%;">
+          <option value="off" selected>毎年受け取る（再投資なし・増配率のみで成長）</option>
+          <option value="on">分配金を再投資する（口数増加＋増配の複利効果）</option>
+        </select>
+      </div>
+    </div>
+    <div class="update-bar" id="updateBar">
+      <div class="update-top">
+        <div id="updateMsg">最新データを取得中...</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-danger btn-sm" id="btnCancelFetch" style="display:none;" onclick="cancelFetchOnline()">中止</button>
+          <button class="btn btn-outline btn-sm" id="btnRetryFailed" style="display:none;" onclick="fetchLatestOnline('failed')">未取得のみ再試行</button>
+          <button class="btn btn-save-html btn-sm" id="btnQuickSaveHtml" style="display:none;" onclick="exportUpdatedHTML()">💾 この最新データ入りのHTMLを保存</button>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="updateFill"></div></div>
+    </div>
+  </section>
+
+  <!-- ② プリセット & ③ ファンド選択 -->
+  <section class="card">
+    <div class="card-title">
+      <span>② かんたんセット選択 ＆ ③ 比較ファンド選択（<span id="selectedCount">0</span>本 選択中）</span>
+    </div>
+    <div class="preset-bar" style="margin-bottom:12px;">
+      <button class="btn btn-primary btn-sm" onclick="applyPreset('royal')">王道・人気高配当</button>
+      <button class="btn btn-primary btn-sm" onclick="applyPreset('monthly')">毎月配当インカム重視</button>
+      <button class="btn btn-primary btn-sm" onclick="applyPreset('jp')">円で買える東証ETF</button>
+      <button class="btn btn-primary btn-sm" onclick="applyPreset('growth')">連続増配・成長重視</button>
+      <button class="btn btn-primary btn-sm" onclick="applyPreset('defensive')">債券・REIT守り重視</button>
+      <button class="btn btn-ghost btn-sm" onclick="selectAll(true)">全ファンド選択</button>
+      <button class="btn btn-ghost btn-sm" onclick="selectAll(false)">すべて解除</button>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" id="searchBox" placeholder="ファンド名・ティッカーで検索 (例: SCHD, 1489, 毎月)" style="flex:1; min-width:200px;">
+      <select id="catFilter">
+        <option value="ALL">すべてのカテゴリ</option>
+      </select>
+      <label style="font-size:0.82rem; display:flex; align-items:center; gap:4px; cursor:pointer;">
+        <input type="checkbox" id="onlyMonthly"> 毎月分配のみ表示
+      </label>
+    </div>
+
+    <div class="fund-grid" id="fundGrid"></div>
+    <div class="note-box">
+      ※現在の基準データ：<strong id="asOfNote">2026年11月20日時点</strong>（個別株は除外し分散型ETFのみ収録）。右上の「🔄 全40本を最新取得」で最新利回り・増配率へ更新し、「💾 最新版HTMLを保存」で更新済みの単一HTMLファイルとしてそのまま保存・配布できます。
+    </div>
+  </section>
+
+  <!-- サマリーKPI（均等分散ポートフォリオ目安） -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- ④ ダッシュボード一覧表 -->
+  <section class="card">
+    <div class="card-title">
+      <span>④ 比較ダッシュボード（列タイトルをクリックで並び替え可能）</span>
+      <span style="font-size:0.78rem; color:var(--muted); font-weight:400;">★高利回り＆高増配 / ★超高利回り / ◎高速増配 / ○安定インカム / ▲減配注意</span>
+    </div>
+    <div class="table-wrap">
+      <table id="resultTable">
+        <thead>
+          <tr>
+            <th data-key="name">ファンド名（ETF）<span class="sort-icon"></span></th>
+            <th data-key="cat">種類<span class="sort-icon"></span></th>
+            <th data-key="freq">配当頻度<span class="sort-icon"></span></th>
+            <th data-key="expense">経費率<span class="sort-icon"></span></th>
+            <th data-key="yieldNet">現在利回り<span class="sort-icon"></span></th>
+            <th data-key="cagrPct">年平均増配率<span class="sort-icon"></span></th>
+            <th data-key="endYoc" id="thEndYoc">10年後YOC<span class="sort-icon"></span></th>
+            <th data-key="firstInc">初年度受取額<span class="sort-icon"></span></th>
+            <th data-key="endInc" id="thEndInc">10年後年間受取<span class="sort-icon"></span></th>
+            <th data-key="endMonthly" id="thEndMonthly">10年後月平均<span class="sort-icon"></span></th>
+            <th data-key="cumInc" id="thCumInc">期間累計受取<span class="sort-icon"></span></th>
+            <th data-key="level">総合評価<span class="sort-icon"></span></th>
+          </tr>
+        </thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ⑤ グラフ1：年間受取分配金推移 -->
+  <section class="card">
+    <div class="card-title">
+      <span id="chart1Title">⑤ 年間受取分配金の推移（万円）</span>
+      <span style="font-size:0.78rem; color:var(--muted); font-weight:400;">グラフ上の点にマウスを合わせると詳細を表示</span>
+    </div>
+    <div class="chart-box" id="chart1"></div>
+    <div class="legend-wrap" id="legend1"></div>
+  </section>
+
+  <!-- ⑥ グラフ2：実質利回り YOC 推移 -->
+  <section class="card">
+    <div class="card-title">
+      <span id="chart2Title">⑥ 取得単価に対する実質利回り YOC（%）の推移</span>
+    </div>
+    <div class="chart-box" id="chart2"></div>
+    <div class="legend-wrap" id="legend2"></div>
+  </section>
+
+  <!-- ⑦ グラフ3：現在利回り vs 年平均増配率 棒グラフ -->
+  <section class="card">
+    <div class="card-title">
+      <span>⑦ ファンド別比較：現在利回り（%） vs 年平均増配率（%）</span>
+    </div>
+    <div class="chart-box" id="chart3"></div>
+    <div class="legend-wrap">
+      <div class="legend-item"><span class="legend-swatch" style="background:#1F4E78;"></span>現在利回り（課税区分反映後 %）</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#2A9D8F;"></span>年平均増配率（プラス %）</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#E63946;"></span>年平均増配率（マイナス・減配傾向 %）</div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ツールチップ -->
+<div id="tooltip"></div>
+
+<!-- ファンド編集・追加モーダル -->
+<div class="modal-backdrop" id="fundModal">
+  <div class="modal">
+    <h3 id="modalTitle">ファンドの編集</h3>
+    <div class="form-grid">
+      <div class="full">
+        <label>ファンド名（投資信託・ETF名）</label>
+        <input type="text" id="mName" placeholder="例: 楽天・高配当株式・米国ファンド">
+      </div>
+      <div>
+        <label>ティッカー / コード（任意）</label>
+        <input type="text" id="mTicker" placeholder="例: SCHD / 投資信託">
+      </div>
+      <div>
+        <label>種類・カテゴリ</label>
+        <input type="text" id="mCat" placeholder="例: 日本高配当投信">
+      </div>
+      <div>
+        <label>通貨（税区分判定に使用）</label>
+        <select id="mCcy">
+          <option value="JPY">JPY（日本籍投信・東証ETF）</option>
+          <option value="USD">USD（米国籍ETF）</option>
+        </select>
+      </div>
+      <div>
+        <label>配当頻度</label>
+        <select id="mFreq">
+          <option value="年4回">年4回</option>
+          <option value="毎月(年12回)">毎月(年12回)</option>
+          <option value="年2回">年2回</option>
+          <option value="年1回">年1回</option>
+        </select>
+      </div>
+      <div>
+        <label>現在利回り（税引前 %）</label>
+        <input type="number" id="mYield" step="0.01" value="3.50">
+      </div>
+      <div>
+        <label>年平均増配率（%）</label>
+        <input type="number" id="mCagr" step="0.1" value="5.0">
+      </div>
+      <div>
+        <label>信託報酬・経費率（%）</label>
+        <input type="number" id="mExpense" step="0.01" value="0.15">
+      </div>
+      <div>
+        <label>基準価額（参考値）</label>
+        <input type="number" id="mPrice" step="1" value="10000">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveModal()">保存して反映</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== 取扱説明書 ===== -->
+<div class="mn-backdrop" id="manualModal" role="dialog" aria-modal="true" aria-labelledby="mnTitle">
+  <div class="mn-box">
+    <div class="mn-head">
+      <h2 id="mnTitle">📖 取扱説明書｜高配当 投資信託(ETF) かんたん比較シミュレーター</h2>
+      <button type="button" class="mn-close" onclick="closeManual()">✕ 閉じる</button>
+    </div>
+    <div class="mn-body">
+      <nav class="mn-toc" id="mnToc">
+        <button type="button" data-t="mn1" onclick="mnGo('mn1')">1. このツールについて</button>
+        <button type="button" data-t="mn2" onclick="mnGo('mn2')">2. 3ステップで使う</button>
+        <button type="button" data-t="mn3" onclick="mnGo('mn3')">3. 画面の構成</button>
+        <button type="button" data-t="mn4" onclick="mnGo('mn4')">4. 条件の設定（①）</button>
+        <button type="button" data-t="mn5" onclick="mnGo('mn5')">5. ファンドの選び方（②③）</button>
+        <button type="button" data-t="mn6" onclick="mnGo('mn6')">6. 結果の見方（④〜⑦）</button>
+        <button type="button" data-t="mn7" onclick="mnGo('mn7')">7. 最新取得・保存・出力</button>
+        <button type="button" data-t="mn8" onclick="mnGo('mn8')">8. 計算のしくみ</button>
+        <button type="button" data-t="mn9" onclick="mnGo('mn9')">9. 困ったときは</button>
+      </nav>
+      <div class="mn-content" id="mnContent">
+
+        <section id="mn1">
+          <h3>1. このツールについて</h3>
+          <p>日本と米国の高配当ETF・投資信託 <b>全40本</b>（個別株は含みません）を、同じ条件で並べて比べるシミュレーターです。「100万円を入れたら、毎年いくら分配金がもらえるか」を、<b>年ごとの推移・実質利回り（YOC）・累計額</b>で確認できます。</p>
+          <ul>
+            <li>設定を変えると<b>その場で自動再計算</b>されます（計算ボタンはありません）。</li>
+            <li>このHTMLファイル単体で動きます。インターネットが必要なのは「最新データ取得」を使うときだけです。</li>
+            <li>結果は<b>Excel(.xlsx)</b>に保存できます。</li>
+          </ul>
+          <div class="mn-note"><b>ご注意：</b>本ツールは分配金だけを試算するものです。基準価額（値段）の上下、為替の変動は計算に含まれません。将来の分配金や増配を保証するものではなく、投資助言でもありません。最終的な判断はご自身でお願いします。</div>
+        </section>
+
+        <section id="mn2">
+          <h3>2. 3ステップで使う</h3>
+          <div class="mn-flow">
+            <div class="mn-step"><span class="no">STEP 1</span><b>条件を決める（①）</b><span class="s">投資額・期間・課税区分・分配金の扱いを選びます。</span></div>
+            <div class="mn-arrow">▶</div>
+            <div class="mn-step"><span class="no">STEP 2</span><b>ファンドを選ぶ（②③）</b><span class="s">「かんたんセット」ボタンか、チェックボックスで比べたいファンドを選びます。</span></div>
+            <div class="mn-arrow">▶</div>
+            <div class="mn-step"><span class="no">STEP 3</span><b>結果を見る（④〜⑦）</b><span class="s">要約カード・比較表・3つのグラフで確認します。</span></div>
+          </div>
+          <div class="mn-tip"><b>まず試すなら：</b>何も変えずに表（④）を見るだけでOKです。初期状態は「100万円・10年・新NISA・再投資なし・王道セット」で表示されます。</div>
+        </section>
+
+        <section id="mn3">
+          <h3>3. 画面の構成</h3>
+          <p>画面は上から下へ、次の順に並んでいます。</p>
+          <div class="mn-map">
+            <div class="blk hd"><b>ヘッダー</b>　右上に <b>📖 取扱説明書</b> ボタンと <b>データ基準日</b></div>
+            <div class="blk k"><b>① シミュレーション条件</b>　投資額／期間／課税区分／分配金の扱い　＋　最新取得・保存などのボタン</div>
+            <div class="blk k"><b>② かんたんセット選択 ＆ ③ 比較ファンド選択</b>　セットボタン／検索／チェック一覧（40本）</div>
+            <div class="blk y"><b>要約カード（4枚）</b>　選択中ファンドの平均値の目安</div>
+            <div class="blk g"><b>④ 比較ダッシュボード（表）</b>　列名クリックで並び替え</div>
+            <div class="blk g"><b>⑤ 年間受取分配金の推移</b>（折れ線）／ <b>⑥ YOCの推移</b>（折れ線）／ <b>⑦ 利回り vs 増配率</b>（棒）</div>
+          </div>
+        </section>
+
+        <section id="mn4">
+          <h3>4. 条件の設定（①）</h3>
+          <h4>■ 投資額（1ファンドあたり）</h4>
+          <p>数字を直接入力するか、<span class="mn-key">50万</span> <span class="mn-key">100万</span> <span class="mn-key">300万</span> <span class="mn-key">500万</span> <span class="mn-key">1,000万</span> のボタンで選びます（入力範囲：1〜100,000万円）。<b>選んだ各ファンドに、それぞれこの金額を投資した場合</b>の結果が表示されます。</p>
+          <h4>■ シミュレーション期間</h4>
+          <p>スライダーで <b>3〜20年</b> から選びます。<span class="mn-key">5年</span> <span class="mn-key">10年</span> <span class="mn-key">15年</span> <span class="mn-key">20年</span> のボタンも使えます。表の見出し（「10年後YOC」など）は選んだ年数に自動で変わります。</p>
+          <h4>■ 課税区分（手取り計算）</h4>
+          <p>分配金に税金をかけた後の<b>手取り額</b>で計算します。ファンドの「通貨」（円建て／米ドル建て）で、かかる税金が変わります。</p>
+          <div class="mn-wrap"><table>
+            <tr><th>選択肢</th><th>円建て（東証ETF・国内投信）</th><th>米ドル建て（米国ETFなど）</th></tr>
+            <tr><td>税引前（額面ベース）</td><td>手取り 100%</td><td>手取り 100%</td></tr>
+            <tr><td>新NISA（初期設定）</td><td>非課税：手取り 100%</td><td>米国で10%課税：手取り 90%</td></tr>
+            <tr><td>特定口座</td><td>20.315%課税：手取り 約79.7%</td><td>米国10%課税後に日本20.315%課税：手取り 約71.7%</td></tr>
+          </table></div>
+          <p style="font-size:0.9rem;color:#64748B;">※特定口座の米ドル建ては、外国税額控除を考慮しない目安です。</p>
+          <h4>■ 分配金の扱い（複利シミュレーション）</h4>
+          <ul>
+            <li><b>毎年受け取る（初期設定）</b>：分配金は使う前提で、口数は増えません。受取額は<b>増配率</b>だけで増えていきます。</li>
+            <li><b>分配金を再投資する</b>：受け取った（税引後の）分配金で毎年ファンドを買い増します。<b>口数の増加＋増配</b>の相乗効果で、受取額が大きく伸びます。</li>
+          </ul>
+        </section>
+
+        <section id="mn5">
+          <h3>5. ファンドの選び方（②③）</h3>
+          <h4>■ かんたんセット（ワンクリックで選択）</h4>
+          <div class="mn-wrap"><table>
+            <tr><th>ボタン</th><th>内容</th><th>本数</th></tr>
+            <tr><td>王道・人気高配当</td><td>SCHD・VYM・HDVなどの米国高配当ETFに、日本高配当ETF・東証REIT・JEPIなどを加えた定番の組み合わせ（初期選択）</td><td>10本</td></tr>
+            <tr><td>毎月配当インカム重視</td><td>毎月分配のETFを集めたセット</td><td>11本</td></tr>
+            <tr><td>円で買える東証ETF</td><td>東証上場で円建てのETF</td><td>12本</td></tr>
+            <tr><td>連続増配・成長重視</td><td>増配率の高いETF中心</td><td>10本</td></tr>
+            <tr><td>債券・REIT守り重視</td><td>債券・REIT系で安定感を重視</td><td>8本</td></tr>
+          </table></div>
+          <p>そのほか <span class="mn-key">全ファンド選択</span>（40本すべて）と <span class="mn-key">すべて解除</span> があります。</p>
+          <h4>■ 一覧から選ぶ・絞り込む</h4>
+          <ul>
+            <li>各ファンド左のチェックボックスでオン／オフします。「◯本 選択中」で現在の本数を確認できます。</li>
+            <li><b>検索ボックス</b>：ファンド名・ティッカー・カテゴリで検索（例：SCHD、1489、毎月）。</li>
+            <li><b>カテゴリ</b>のプルダウン、<b>毎月分配のみ表示</b>のチェックでも絞り込めます。</li>
+            <li>絞り込みは「一覧の表示」だけを変えます。<b>選択済みのファンドが外れることはありません。</b></li>
+          </ul>
+          <h4>■ ファンドの編集・追加</h4>
+          <ul>
+            <li>一覧の <span class="mn-key">編集</span> ボタン、または <span class="mn-key">＋ 投信を手動追加</span> で、名称・ティッカー・カテゴリ・通貨・配当頻度・現在利回り・年平均増配率・経費率・基準価額を入力できます。</li>
+            <li>保存すると即座に反映され、データ基準日が「今日」に更新されます。</li>
+            <li><b>通貨</b>は課税区分の計算に使われます（円建て／米ドル建て）。</li>
+          </ul>
+        </section>
+
+        <section id="mn6">
+          <h3>6. 結果の見方（④〜⑦）</h3>
+          <h4>■ 要約カード（4枚）</h4>
+          <p>選んだファンドの<b>平均値</b>です（各ファンドに投資額を入れた場合の平均）。</p>
+          <ul>
+            <li>初年度の受取額（月平均・平均利回り付き）</li>
+            <li>◯年後の年間受取額（初年度の何倍か付き）</li>
+            <li>◯年後の実質利回り（平均YOC）</li>
+            <li>◯年間の累計受取分配金（元本回収率付き）</li>
+          </ul>
+          <h4>■ ④ 比較ダッシュボード（表）の列</h4>
+          <div class="mn-wrap"><table>
+            <tr><th>列名</th><th>意味</th></tr>
+            <tr><td>経費率</td><td>ファンドの年間コスト（表示のみ。受取額の計算には使っていません）</td></tr>
+            <tr><td>現在利回り</td><td><b>課税区分を反映した後</b>の分配金利回り（手取りベース）</td></tr>
+            <tr><td>年平均増配率</td><td>分配金が1年あたり何％増えてきたか。6%以上は緑の太字、マイナスは赤の太字</td></tr>
+            <tr><td>◯年後YOC</td><td>Yield on Cost。<b>最初に払った金額</b>に対する、◯年目の年間受取額の割合</td></tr>
+            <tr><td>初年度受取額</td><td>1年目にもらえる分配金（手取り）</td></tr>
+            <tr><td>◯年後年間受取／月平均</td><td>最終年の年間受取額と、それを12で割った月あたりの額</td></tr>
+            <tr><td>期間累計受取</td><td>期間中にもらった分配金の合計</td></tr>
+            <tr><td>総合評価</td><td>利回りと増配率から自動判定したマーク（下表）</td></tr>
+          </table></div>
+          <p><b>並び替え：</b>列名をクリックすると、その列で並び替わります（▼降順／▲昇順）。もう一度クリックで切り替わります。初期設定は「◯年後YOC」の高い順です。金額は「万円」単位です。</p>
+          <h4>■ 総合評価の判定ルール（上から順に判定）</h4>
+          <div class="mn-wrap"><table>
+            <tr><th>表示</th><th>条件</th></tr>
+            <tr><td><span class="mn-badge mn-b2">★高利回り＆高増配</span></td><td>利回り 3.0%以上 かつ 増配率 6.0%以上</td></tr>
+            <tr><td><span class="mn-badge mn-b2">★超高利回り</span>（毎月型は「★超高利回り・毎月型」）</td><td>利回り 7.0%以上 かつ 増配率 −1.0%以上</td></tr>
+            <tr><td><span class="mn-badge mn-b1">◎高速増配・成長型</span></td><td>増配率 7.0%以上</td></tr>
+            <tr><td><span class="mn-badge mn-b1">○高配当・安定インカム</span></td><td>利回り 4.0%以上 かつ 増配率 0%以上</td></tr>
+            <tr><td><span class="mn-badge mn-bm">▲減配傾向・タコ足注意</span></td><td>増配率 −1.5%未満</td></tr>
+            <tr><td><span class="mn-badge mn-b0">― 安定・標準</span></td><td>上のどれにも当てはまらない場合</td></tr>
+          </table></div>
+          <p style="font-size:0.9rem;color:#64748B;">※評価は<b>税引前</b>の利回り・増配率で判定するため、課税区分を変えても評価は変わりません。行の背景色は ★＝緑、◎○＝淡い緑、▲＝赤です。</p>
+          <div class="mn-note"><b>「▲タコ足」とは：</b>運用で得た利益以上に分配金を出している状態のことです。分配金が高くても、元本を削っている可能性があります。</div>
+          <h4>■ グラフ</h4>
+          <ul>
+            <li><b>⑤ 年間受取分配金の推移</b>：年ごとの受取額（万円）の折れ線。</li>
+            <li><b>⑥ YOCの推移</b>：取得単価に対する実質利回り（％）の折れ線。</li>
+            <li><b>⑦ 現在利回り vs 年平均増配率</b>：棒グラフ。青＝現在利回り（課税後）、緑＝増配率プラス、赤＝増配率マイナス。</li>
+            <li>点や棒にマウスを合わせると詳細が表示されます。</li>
+            <li>見やすさのため、<b>⑤⑥は表の並び順で上位15本、⑦は上位18本</b>まで描画します。表の並び替えでグラフに出るファンドも変わります。</li>
+          </ul>
+        </section>
+
+        <section id="mn7">
+          <h3>7. 最新取得・保存・出力</h3>
+          <h4>■ 最新データの取得（要インターネット）</h4>
+          <ul>
+            <li><span class="mn-key">🔄 全40本を最新取得</span>：全ファンドを更新。<span class="mn-key">選択中のみ更新</span>：チェック済みだけ更新。</li>
+            <li>Yahoo! Finance から取得し、<b>基準価額・現在利回り（直近約12か月の分配金÷現在価格）・年平均増配率・配当頻度</b>を更新します。経費率は更新されません。</li>
+            <li>進行状況バーが表示されます。途中で <span class="mn-key">中止</span> も可能です。</li>
+            <li>取得できなかったファンドは<b>元の値のまま</b>です。失敗があれば <span class="mn-key">未取得のみ再試行</span> が出ます。</li>
+            <li>ティッカー未入力（CUSTOM）の手動追加ファンドは更新対象外です。</li>
+            <li>1本でも更新できると、データ基準日が今日に変わります。</li>
+          </ul>
+          <h4>■ 保存・出力・復元</h4>
+          <div class="mn-wrap"><table>
+            <tr><th>ボタン</th><th>できること</th></tr>
+            <tr><td>💾 最新版HTMLを保存</td><td>今の最新データを内蔵したHTML本体をダウンロード（<b>high_dividend_etf_simulator_日付.html</b>）。次回からそのファイルを開けば最新データで始まります。この取扱説明書もそのまま含まれます。</td></tr>
+            <tr><td>Excel(.xlsx)を保存</td><td>3シート（Dashboard_配当比較／Annual_Income_ManYen／YOC_History_Pct）で結果を保存。ファンドを1本以上選んでください。</td></tr>
+            <tr><td>JSON書出／JSON読込</td><td>ファンドデータを <b>etf_data_日付.json</b> で保存／読込。別のPCへの引き継ぎや共有に使えます。</td></tr>
+            <tr><td>初期値に戻す</td><td>編集・追加した内容と選択状態をすべて元に戻します（確認メッセージが出ます）。</td></tr>
+          </table></div>
+          <h4>■ 自動保存について</h4>
+          <p>条件・選択・編集内容は<b>このブラウザに自動保存</b>され、次に開いたとき復元されます。ただし<b>別のブラウザや別のPCには引き継がれません</b>。持ち出したいときは「最新版HTMLを保存」か「JSON書出」を使ってください。</p>
+        </section>
+
+        <section id="mn8">
+          <h3>8. 計算のしくみ</h3>
+          <div class="mn-formula">
+            実効利回り ＝ 現在利回り（税引前） × 手取り係数<br>
+            y年目の受取額 ＝ 投資額 × 実効利回り × (1＋増配率)<sup>(y−1)</sup> × 口数倍率<br>
+            YOC ＝ y年目の受取額 ÷ 投資額 × 100<br>
+            累計 ＝ 各年の受取額の合計
+          </div>
+          <ul>
+            <li><b>口数倍率</b>：「毎年受け取る」では常に1倍。「再投資する」では毎年 ×(1＋実効利回り) で増えます（現在の利回り水準で買い増す、控えめな想定）。</li>
+            <li><b>元本回収率</b> ＝ 累計受取額 ÷ 投資額。</li>
+          </ul>
+          <h4>■ 計算例</h4>
+          <p>米国ETF（米ドル建て）、利回り3.04%・増配率9.67%と仮定。100万円・10年・新NISA・再投資なしの場合：</p>
+          <ol>
+            <li>実効利回り ＝ 3.04% × 0.90 ＝ <b>2.736%</b></li>
+            <li>初年度の受取額 ＝ 100万円 × 2.736% ＝ <b>約2.74万円</b></li>
+            <li>10年目の受取額 ＝ 2.736 × 1.0967<sup>9</sup> ＝ <b>約6.28万円</b>（月平均 約0.52万円、YOC 約6.28%）</li>
+            <li>10年間の累計 ＝ <b>約42.9万円</b>（元本回収率 約42.9%）</li>
+          </ol>
+          <h4>■ 前提と限界</h4>
+          <ul>
+            <li>基準価額（値段）の変動、為替の変動は<b>計算に含みません</b>。投資額は一定で、分配金だけを試算します。</li>
+            <li>増配率は<b>過去の実績</b>から出した平均で、将来も続くとは限りません。減配・無配になる可能性もあります。</li>
+            <li>最新取得時の増配率は −30%〜＋30% の範囲に収めています。</li>
+            <li>税金は目安です（特定口座の外国税額控除、住民税・社会保険料への影響などは考慮していません）。</li>
+          </ul>
+        </section>
+
+        <section id="mn9">
+          <h3>9. 困ったときは</h3>
+          <div class="mn-wrap"><table>
+            <tr><th>症状</th><th>対処</th></tr>
+            <tr><td>「オンライン取得に失敗しました」と出る</td><td>ネット接続の切れ、または取得経路の一時的な制限が原因です。少し時間をおいて再試行するか、<b>未取得のみ再試行</b>を使います。それでも難しい場合は「編集」で手入力、または「JSON読込」を使ってください。</td></tr>
+            <tr><td>表やグラフが空っぽ</td><td>ファンドが1本も選ばれていません。セットボタンかチェックで選んでください。</td></tr>
+            <tr><td>選んだファンドがグラフに出てこない</td><td>グラフは上位15本（⑦は18本）までです。表の並び替えや選択数の調整をしてください。</td></tr>
+            <tr><td>数値が実際と違う</td><td>データ基準日（右上）時点の値です。「最新取得」で更新するか、「編集」で直接修正できます。</td></tr>
+            <tr><td>編集内容がおかしくなった</td><td>「初期値に戻す」で元の状態に戻せます（編集内容は消えます）。</td></tr>
+            <tr><td>評価マークが課税区分で変わらない</td><td>仕様です。評価は税引前の利回り・増配率で判定します。</td></tr>
+          </table></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// 取扱説明書の開閉・目次ジャンプ
+function openManual() {
+  var m = document.getElementById('manualModal');
+  if (!m) return;
+  m.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  var c = document.getElementById('mnContent');
+  if (c) c.scrollTop = 0;
+  mnSpy();
+}
+function closeManual() {
+  var m = document.getElementById('manualModal');
+  if (!m) return;
+  m.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function mnGo(id) {
+  var c = document.getElementById('mnContent');
+  var el = document.getElementById(id);
+  if (c && el) c.scrollTo({ top: el.offsetTop - 6, behavior: 'smooth' });
+}
+function mnSpy() {
+  var c = document.getElementById('mnContent');
+  if (!c) return;
+  var cur = 'mn1';
+  c.querySelectorAll('section').forEach(function (sec) {
+    if (sec.offsetTop - 40 <= c.scrollTop) cur = sec.id;
+  });
+  document.querySelectorAll('#mnToc button').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-t') === cur);
+  });
+}
+(function () {
+  var c = document.getElementById('mnContent');
+  if (c) c.addEventListener('scroll', mnSpy);
+  var m = document.getElementById('manualModal');
+  if (m) m.addEventListener('click', function (e) { if (e.target === m) closeManual(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeManual();
+  });
+})();
+</script>
+
+<script>
+// 画面描画前のクリーンなHTMLソースを退避（最新版HTMLの自己書き出しに使用）
+const INITIAL_DOC_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+// ==========================================
+// 初期データ・定数定義
+// ==========================================
+// Python一括更新スクリプトが自動置換するデータ領域
+const DEFAULT_AS_OF = /*__AS_OF_START__*/'2026-11-20'/*__AS_OF_END__*/;
+const DEFAULT_FUNDS = /*__FUNDS_START__*/[
+  {
+    "id": 1,
+    "ticker": "SCHD",
+    "name": "米国高配当100 (SCHD / 楽天・SBI連動元)",
+    "cat": "米国高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 34.7,
+    "yieldPct": 3.04,
+    "cagrPct": 9.67,
+    "expense": 0.06,
+    "incRatio": "10/10回"
+  },
+  {
+    "id": 2,
+    "ticker": "VYM",
+    "name": "米国高配当株式 (VYM / SBI・V連動元)",
+    "cat": "米国高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 159.79,
+    "yieldPct": 2.3,
+    "cagrPct": 5.24,
+    "expense": 0.04,
+    "incRatio": "10/10回"
+  },
+  {
+    "id": 3,
+    "ticker": "HDV",
+    "name": "米国高配当コア (HDV)",
+    "cat": "米国高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 30.15,
+    "yieldPct": 3.39,
+    "cagrPct": 6.6,
+    "expense": 0.08,
+    "incRatio": "8/10回"
+  },
+  {
+    "id": 4,
+    "ticker": "SPYD",
+    "name": "S&P500高配当 (SPYD)",
+    "cat": "米国高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 48.88,
+    "yieldPct": 4.21,
+    "cagrPct": 3.13,
+    "expense": 0.07,
+    "incRatio": "6/10回"
+  },
+  {
+    "id": 5,
+    "ticker": "VIG",
+    "name": "米国連続増配 (VIG / SBI・V連動元)",
+    "cat": "米国連続増配ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 244.37,
+    "yieldPct": 1.49,
+    "cagrPct": 7.16,
+    "expense": 0.04,
+    "incRatio": "10/10回"
+  },
+  {
+    "id": 6,
+    "ticker": "DGRO",
+    "name": "米国増配成長 (DGRO)",
+    "cat": "米国連続増配ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 79.58,
+    "yieldPct": 1.88,
+    "cagrPct": 11.61,
+    "expense": 0.08,
+    "incRatio": "10/10回"
+  },
+  {
+    "id": 7,
+    "ticker": "DVY",
+    "name": "米国好配当セレクト (DVY)",
+    "cat": "米国高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 159.33,
+    "yieldPct": 3.45,
+    "cagrPct": 6.4,
+    "expense": 0.38,
+    "incRatio": "9/10回"
+  },
+  {
+    "id": 8,
+    "ticker": "SDY",
+    "name": "S&P高配当貴族 (SDY)",
+    "cat": "米国連続増配ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 161.11,
+    "yieldPct": 2.55,
+    "cagrPct": 5.8,
+    "expense": 0.35,
+    "incRatio": "9/10回"
+  },
+  {
+    "id": 9,
+    "ticker": "NOBL",
+    "name": "S&P500配当貴族 (NOBL)",
+    "cat": "米国連続増配ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 59.9,
+    "yieldPct": 2.15,
+    "cagrPct": 7.4,
+    "expense": 0.35,
+    "incRatio": "10/10回"
+  },
+  {
+    "id": 10,
+    "ticker": "VYMI",
+    "name": "米国除く全世界高配当 (VYMI)",
+    "cat": "世界高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 98.53,
+    "yieldPct": 4.1,
+    "cagrPct": 5.1,
+    "expense": 0.07,
+    "incRatio": "7/10回"
+  },
+  {
+    "id": 11,
+    "ticker": "DES",
+    "name": "米国中小型高配当 (DES)",
+    "cat": "毎月・米国株式ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 38.43,
+    "yieldPct": 2.35,
+    "cagrPct": 1.96,
+    "expense": 0.38,
+    "incRatio": "6/10回"
+  },
+  {
+    "id": 12,
+    "ticker": "DHS",
+    "name": "米国大型高配当 (DHS)",
+    "cat": "毎月・米国株式ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 116.54,
+    "yieldPct": 3.26,
+    "cagrPct": 5.67,
+    "expense": 0.38,
+    "incRatio": "7/10回"
+  },
+  {
+    "id": 13,
+    "ticker": "JEPI",
+    "name": "米国株カバードコール (JEPI)",
+    "cat": "毎月・カバードコール",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 56.58,
+    "yieldPct": 8.07,
+    "cagrPct": 2.5,
+    "expense": 0.35,
+    "incRatio": "3/6回"
+  },
+  {
+    "id": 14,
+    "ticker": "JEPQ",
+    "name": "米国テック高配当 (JEPQ)",
+    "cat": "毎月・カバードコール",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 54.68,
+    "yieldPct": 11.5,
+    "cagrPct": 6.5,
+    "expense": 0.35,
+    "incRatio": "4/4回"
+  },
+  {
+    "id": 15,
+    "ticker": "QYLD",
+    "name": "Nasdaq100カバコ (QYLD)",
+    "cat": "毎月・カバードコール",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 17.2,
+    "yieldPct": 12.1,
+    "cagrPct": 0.5,
+    "expense": 0.6,
+    "incRatio": "6/10回"
+  },
+  {
+    "id": 16,
+    "ticker": "XYLD",
+    "name": "S&P500カバコ (XYLD)",
+    "cat": "毎月・カバードコール",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 39.93,
+    "yieldPct": 10.62,
+    "cagrPct": 2.1,
+    "expense": 0.6,
+    "incRatio": "7/10回"
+  },
+  {
+    "id": 17,
+    "ticker": "RYLD",
+    "name": "Russell2000カバコ (RYLD)",
+    "cat": "毎月・カバードコール",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 15.8,
+    "yieldPct": 11.8,
+    "cagrPct": -1.8,
+    "expense": 0.6,
+    "incRatio": "4/7回"
+  },
+  {
+    "id": 18,
+    "ticker": "DIV",
+    "name": "米国超配当50 (DIV)",
+    "cat": "毎月・超配当ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 18.68,
+    "yieldPct": 6.77,
+    "cagrPct": -0.87,
+    "expense": 0.45,
+    "incRatio": "5/10回"
+  },
+  {
+    "id": 19,
+    "ticker": "SDIV",
+    "name": "世界高配当100 (SDIV)",
+    "cat": "毎月・超配当ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 20.92,
+    "yieldPct": 10.66,
+    "cagrPct": -6.48,
+    "expense": 0.58,
+    "incRatio": "4/10回"
+  },
+  {
+    "id": 20,
+    "ticker": "VNQ",
+    "name": "米国REIT分散 (VNQ)",
+    "cat": "米国REIT ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 91.5,
+    "yieldPct": 3.85,
+    "cagrPct": 2.4,
+    "expense": 0.13,
+    "incRatio": "7/10回"
+  },
+  {
+    "id": 21,
+    "ticker": "SRET",
+    "name": "世界高配当REIT (SRET)",
+    "cat": "毎月・REIT ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 22.1,
+    "yieldPct": 7.8,
+    "cagrPct": -2.5,
+    "expense": 0.59,
+    "incRatio": "4/10回"
+  },
+  {
+    "id": 22,
+    "ticker": "BIZD",
+    "name": "米国BDC分散 (BIZD)",
+    "cat": "米国BDC ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "USD",
+    "price": 16.4,
+    "yieldPct": 10.2,
+    "cagrPct": 3.2,
+    "expense": 0.4,
+    "incRatio": "7/10回"
+  },
+  {
+    "id": 23,
+    "ticker": "PFF",
+    "name": "米国優先株式 (PFF)",
+    "cat": "毎月・優先株ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 27.44,
+    "yieldPct": 5.96,
+    "cagrPct": -2.82,
+    "expense": 0.46,
+    "incRatio": "3/10回"
+  },
+  {
+    "id": 24,
+    "ticker": "HYG",
+    "name": "米国ハイイールド社債 (HYG)",
+    "cat": "毎月・債券ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 76.65,
+    "yieldPct": 6.12,
+    "cagrPct": 0.28,
+    "expense": 0.49,
+    "incRatio": "5/10回"
+  },
+  {
+    "id": 25,
+    "ticker": "AGG",
+    "name": "米国総合債券 (AGG)",
+    "cat": "毎月・債券ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 95.53,
+    "yieldPct": 4.17,
+    "cagrPct": 3.1,
+    "expense": 0.03,
+    "incRatio": "6/10回"
+  },
+  {
+    "id": 26,
+    "ticker": "BND",
+    "name": "米国トータル債券 (BND)",
+    "cat": "毎月・債券ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 72.4,
+    "yieldPct": 4.12,
+    "cagrPct": 3.0,
+    "expense": 0.03,
+    "incRatio": "6/10回"
+  },
+  {
+    "id": 27,
+    "ticker": "TLT",
+    "name": "米国超長期国債 (TLT)",
+    "cat": "毎月・債券ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 80.22,
+    "yieldPct": 4.87,
+    "cagrPct": 2.34,
+    "expense": 0.15,
+    "incRatio": "7/10回"
+  },
+  {
+    "id": 28,
+    "ticker": "EMB",
+    "name": "新興国米ドル建て債券 (EMB)",
+    "cat": "毎月・債券ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "USD",
+    "price": 90.2,
+    "yieldPct": 5.35,
+    "cagrPct": 1.2,
+    "expense": 0.39,
+    "incRatio": "6/10回"
+  },
+  {
+    "id": 29,
+    "ticker": "2865.T",
+    "name": "GX Nasdaq100カバコ (2865)",
+    "cat": "毎月・東証ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "JPY",
+    "price": 1204,
+    "yieldPct": 10.96,
+    "cagrPct": 1.8,
+    "expense": 0.63,
+    "incRatio": "4/4回"
+  },
+  {
+    "id": 30,
+    "ticker": "2868.T",
+    "name": "GX S&P500カバコ (2868)",
+    "cat": "毎月・東証ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "JPY",
+    "price": 1140,
+    "yieldPct": 9.8,
+    "cagrPct": 1.5,
+    "expense": 0.63,
+    "incRatio": "4/4回"
+  },
+  {
+    "id": 31,
+    "ticker": "2866.T",
+    "name": "GX 米国優先証券 (2866)",
+    "cat": "毎月・東証ETF",
+    "freq": "毎月(年12回)",
+    "isMonthly": true,
+    "ccy": "JPY",
+    "price": 882,
+    "yieldPct": 6.46,
+    "cagrPct": 0.5,
+    "expense": 0.54,
+    "incRatio": "3/4回"
+  },
+  {
+    "id": 32,
+    "ticker": "1489.T",
+    "name": "NF日経高配当50 (1489)",
+    "cat": "日本高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 3499,
+    "yieldPct": 3.15,
+    "cagrPct": 11.5,
+    "expense": 0.31,
+    "incRatio": "7/9回"
+  },
+  {
+    "id": 33,
+    "ticker": "1577.T",
+    "name": "NF日本株高配当70 (1577)",
+    "cat": "日本高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 58140,
+    "yieldPct": 2.81,
+    "cagrPct": 11.92,
+    "expense": 0.35,
+    "incRatio": "8/10回"
+  },
+  {
+    "id": 34,
+    "ticker": "2564.T",
+    "name": "GX スーパーディビデンド日本 (2564)",
+    "cat": "日本高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 3508,
+    "yieldPct": 4.59,
+    "cagrPct": 12.2,
+    "expense": 0.43,
+    "incRatio": "6/6回"
+  },
+  {
+    "id": 35,
+    "ticker": "2529.T",
+    "name": "NF株主還元70 (2529)",
+    "cat": "日本高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 2318,
+    "yieldPct": 2.46,
+    "cagrPct": 13.8,
+    "expense": 0.31,
+    "incRatio": "6/7回"
+  },
+  {
+    "id": 36,
+    "ticker": "1698.T",
+    "name": "上場日本高配当 (1698)",
+    "cat": "日本高配当ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 4341,
+    "yieldPct": 3.13,
+    "cagrPct": 13.1,
+    "expense": 0.31,
+    "incRatio": "8/10回"
+  },
+  {
+    "id": 37,
+    "ticker": "1494.T",
+    "name": "One ETF 高配当日本株 (1494)",
+    "cat": "日本高配当ETF",
+    "freq": "年2回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 41710,
+    "yieldPct": 3.25,
+    "cagrPct": 10.4,
+    "expense": 0.31,
+    "incRatio": "7/9回"
+  },
+  {
+    "id": 38,
+    "ticker": "1343.T",
+    "name": "NF東証REIT指数 (1343)",
+    "cat": "東証REIT ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 1799,
+    "yieldPct": 5.18,
+    "cagrPct": 5.49,
+    "expense": 0.17,
+    "incRatio": "9/10回"
+  },
+  {
+    "id": 39,
+    "ticker": "1488.T",
+    "name": "iFreeETF 東証REIT (1488)",
+    "cat": "東証REIT ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 1734,
+    "yieldPct": 5.1,
+    "cagrPct": 5.2,
+    "expense": 0.17,
+    "incRatio": "8/10回"
+  },
+  {
+    "id": 40,
+    "ticker": "2556.T",
+    "name": "One ETF 東証REIT (2556)",
+    "cat": "東証REIT ETF",
+    "freq": "年4回",
+    "isMonthly": false,
+    "ccy": "JPY",
+    "price": 1765,
+    "yieldPct": 5.05,
+    "cagrPct": 4.9,
+    "expense": 0.17,
+    "incRatio": "6/7回"
+  }
+]/*__FUNDS_END__*/;
+
+const PRESETS = {
+  royal:     [1, 2, 3, 4, 5, 13, 14, 32, 33, 38],
+  monthly:   [11, 12, 13, 14, 15, 16, 21, 23, 29, 30, 31],
+  jp:        [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40],
+  growth:    [1, 2, 5, 6, 8, 9, 10, 32, 35, 36],
+  defensive: [20, 24, 25, 26, 27, 28, 38, 39]
+};
+
+const PALETTE = [
+  '#002060', '#E63946', '#2A9D8F', '#F77F00', '#7209B7',
+  '#00B4D8', '#6A040F', '#70AD47', '#3A86FF', '#C67D0A',
+  '#1B4332', '#F72585', '#008A00', '#800080', '#E60012',
+  '#0066FF', '#E6A100', '#333333', '#FF6F61', '#4A4E69'
+];
+
+const STORAGE_KEY = 'high_div_etf_sim_v2';
+
+// アプリ状態
+let dataAsOf = DEFAULT_AS_OF;
+let funds = [];
+let selectedIds = new Set(PRESETS.royal);
+let sortKey = 'endYoc';
+let sortDesc = true;
+let editingId = null;
+let latestResults = [];
+
+// 日付整形（YYYY-MM-DD -> YYYY年MM月DD日時点）
+function formatJaDate(isoStr) {
+  const m = String(isoStr || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return isoStr || '';
+  return `${m[1]}年${Number(m[2])}月${Number(m[3])}日時点`;
+}
+
+function getTodayIso() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function renderAsOfDate() {
+  const label = formatJaDate(dataAsOf);
+  document.getElementById('asOfBadge').textContent = `データ基準日：${label}`;
+  const noteEl = document.getElementById('asOfNote');
+  if (noteEl) noteEl.textContent = label;
+}
+
+// ==========================================
+// 状態の保存・復元 (localStorage)
+// ==========================================
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      // HTMLファイル側が新しく更新されていた場合はHTML内蔵データを優先
+      const htmlNewer = s.baseAsOf && s.baseAsOf < DEFAULT_AS_OF;
+      if (!htmlNewer && Array.isArray(s.funds) && s.funds.length) {
+        funds = s.funds;
+        dataAsOf = s.dataAsOf || DEFAULT_AS_OF;
+      } else {
+        funds = JSON.parse(JSON.stringify(DEFAULT_FUNDS));
+        dataAsOf = DEFAULT_AS_OF;
+      }
+      selectedIds = new Set(Array.isArray(s.selectedIds) ? s.selectedIds : PRESETS.royal);
+      if (s.investMan) document.getElementById('investMan').value = s.investMan;
+      if (s.years) {
+        document.getElementById('yearsRange').value = s.years;
+        document.getElementById('yearsLabel').textContent = s.years;
+      }
+      if (s.taxMode) document.getElementById('taxMode').value = s.taxMode;
+      if (s.dripMode) document.getElementById('dripMode').value = s.dripMode;
+      renderAsOfDate();
+      return;
+    }
+  } catch (e) {}
+  funds = JSON.parse(JSON.stringify(DEFAULT_FUNDS));
+  dataAsOf = DEFAULT_AS_OF;
+  selectedIds = new Set(PRESETS.royal);
+  renderAsOfDate();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      baseAsOf: DEFAULT_AS_OF,
+      dataAsOf,
+      funds,
+      selectedIds: Array.from(selectedIds),
+      investMan: Number(document.getElementById('investMan').value) || 100,
+      years: Number(document.getElementById('yearsRange').value) || 10,
+      taxMode: document.getElementById('taxMode').value,
+      dripMode: document.getElementById('dripMode').value
+    }));
+  } catch (e) {}
+}
+
+function resetDefaults() {
+  if (!confirm('編集・追加した内容や選択状態をすべて初期値に戻しますか？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  funds = JSON.parse(JSON.stringify(DEFAULT_FUNDS));
+  dataAsOf = DEFAULT_AS_OF;
+  selectedIds = new Set(PRESETS.royal);
+  document.getElementById('investMan').value = 100;
+  document.getElementById('yearsRange').value = 10;
+  document.getElementById('yearsLabel').textContent = '10';
+  document.getElementById('taxMode').value = 'nisa';
+  document.getElementById('dripMode').value = 'off';
+  renderAsOfDate();
+  populateCategories();
+  renderFundGrid();
+  recalcAndRender();
+}
+
+// ==========================================
+// 課税率計算（手取り係数）
+// ==========================================
+function getTaxMultiplier(ccy, taxMode) {
+  if (taxMode === 'gross') return 1.0;
+  if (taxMode === 'nisa') {
+    // 新NISA: 日本籍投信・東証ETFは国内非課税、米国籍ETFは米国源泉10%課税
+    return ccy === 'USD' ? 0.90 : 1.0;
+  }
+  // 特定口座: 日本20.315%課税、米国ETFは10%課税後に日本20.315%課税（外国税額控除前目安）
+  return ccy === 'USD' ? (0.90 * (1 - 0.20315)) : (1 - 0.20315);
+}
+
+// 総合インカム評価（元のPythonロジックを踏襲）
+function evaluateSignal(yieldPct, cagrPct, isMonthly) {
+  if (yieldPct >= 3.0 && cagrPct >= 6.0) return { text: '★高利回り＆高増配', level: 2 };
+  if (yieldPct >= 7.0 && cagrPct >= -1.0) return { text: isMonthly ? '★超高利回り・毎月型' : '★超高利回りインカム', level: 2 };
+  if (cagrPct >= 7.0) return { text: '◎高速増配・成長型', level: 1 };
+  if (yieldPct >= 4.0 && cagrPct >= 0.0) return { text: '○高配当・安定インカム', level: 1 };
+  if (cagrPct < -1.5) return { text: '▲減配傾向・タコ足注意', level: -1 };
+  return { text: '― 安定・標準', level: 0 };
+}
+
+// ==========================================
+// 計算エンジン（毎年推移・YOC・累計）
+// ==========================================
+function computeSimulations() {
+  const investMan = Math.max(1, Number(document.getElementById('investMan').value) || 100);
+  const years = Math.max(3, Math.min(20, Number(document.getElementById('yearsRange').value) || 10));
+  const taxMode = document.getElementById('taxMode').value;
+  const drip = document.getElementById('dripMode').value === 'on';
+
+  const activeFunds = funds.filter(f => selectedIds.has(f.id));
+  return activeFunds.map(f => {
+    const taxMul = getTaxMultiplier(f.ccy, taxMode);
+    const yieldNet = f.yieldPct * taxMul; // 実効初年度利回り(%)
+    const g = f.cagrPct / 100.0;          // 増配率
+    // 再投資ON時は配当を再投資して口数が毎年 (1 + 実効利回り) 倍になる複利モデル
+    const yearlyIncome = [];
+    const yearlyYoc = [];
+    let sharesMul = 1.0;
+    let cumInc = 0.0;
+
+    for (let y = 1; y <= years; y++) {
+      // y年目の1口あたり分配金成長倍率（初年度=1.0、以降毎年増配率で複利成長）
+      const dpsMul = Math.max(0.1, Math.pow(1 + g, y - 1));
+      const inc = investMan * (yieldNet / 100.0) * dpsMul * sharesMul;
+      const yoc = (inc / investMan) * 100.0;
+      yearlyIncome.push(Number(inc.toFixed(2)));
+      yearlyYoc.push(Number(yoc.toFixed(2)));
+      cumInc += inc;
+
+      if (drip) {
+        // 受け取った税引後分配金を翌年の口数に再投資（現在利回り水準で再投資する保守的モデル）
+        sharesMul *= (1 + (yieldNet / 100.0));
+      }
+    }
+
+    const sig = evaluateSignal(f.yieldPct, f.cagrPct, f.isMonthly);
+    const firstInc = yearlyIncome[0];
+    const endInc = yearlyIncome[yearlyIncome.length - 1];
+    const endYoc = yearlyYoc[yearlyYoc.length - 1];
+
+    return {
+      ...f,
+      yieldNet: Number(yieldNet.toFixed(2)),
+      firstInc,
+      endInc,
+      endMonthly: Number((endInc / 12).toFixed(2)),
+      endYoc,
+      cumInc: Number(cumInc.toFixed(2)),
+      yearlyIncome,
+      yearlyYoc,
+      signal: sig.text,
+      level: sig.level
+    };
+  });
+}
+
+// ==========================================
+// UI描画：カテゴリ・ファンド選択リスト
+// ==========================================
+function populateCategories() {
+  const sel = document.getElementById('catFilter');
+  const prev = sel.value;
+  const cats = Array.from(new Set(funds.map(f => f.cat)));
+  sel.innerHTML = '<option value="ALL">すべてのカテゴリ (' + funds.length + '本)</option>';
+  cats.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c;
+    opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  if (cats.includes(prev)) sel.value = prev;
+}
+
+function renderFundGrid() {
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  const cat = document.getElementById('catFilter').value;
+  const onlyMonthly = document.getElementById('onlyMonthly').checked;
+  const grid = document.getElementById('fundGrid');
+  grid.innerHTML = '';
+
+  const filtered = funds.filter(f => {
+    if (cat !== 'ALL' && f.cat !== cat) return false;
+    if (onlyMonthly && !f.isMonthly) return false;
+    if (q && !(f.name.toLowerCase().includes(q) || f.ticker.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q))) {
+      return false;
+    }
+    return true;
+  });
+
+  filtered.forEach(f => {
+    const checked = selectedIds.has(f.id);
+    const div = document.createElement('label');
+    div.className = 'fund-item' + (checked ? ' checked' : '');
+    div.innerHTML = `
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleFund(${f.id}, this.checked)">
+      <div class="fund-meta">
+        <div class="fund-name" title="${escapeHtml(f.name)}">[${String(f.id).padStart(2,'0')}] ${escapeHtml(f.name)}</div>
+        <div class="fund-sub">
+          ${f.isMonthly ? '<span class="tag-monthly">毎月</span>' : '<span>' + escapeHtml(f.freq) + '</span>'}
+          <span>利回り ${f.yieldPct.toFixed(2)}%</span>
+          <span>増配 ${f.cagrPct >= 0 ? '+' : ''}${f.cagrPct.toFixed(1)}%</span>
+        </div>
+      </div>
+      <button type="button" class="edit-btn" onclick="event.preventDefault(); openModal(${f.id})">編集</button>
+    `;
+    grid.appendChild(div);
+  });
+
+  document.getElementById('selectedCount').textContent = selectedIds.size;
+}
+
+function toggleFund(id, isChecked) {
+  if (isChecked) selectedIds.add(id);
+  else selectedIds.delete(id);
+  renderFundGrid();
+  recalcAndRender();
+}
+
+function applyPreset(key) {
+  selectedIds = new Set(PRESETS[key] || []);
+  renderFundGrid();
+  recalcAndRender();
+}
+
+function selectAll(flag) {
+  selectedIds = flag ? new Set(funds.map(f => f.id)) : new Set();
+  renderFundGrid();
+  recalcAndRender();
+}
+
+function setInvest(val) {
+  document.getElementById('investMan').value = val;
+  document.querySelectorAll('#investChips .btn-chip').forEach(b => {
+    b.classList.toggle('active', b.textContent.replace(/[,万]/g, '') === String(val));
+  });
+  recalcAndRender();
+}
+
+function setYears(val) {
+  document.getElementById('yearsRange').value = val;
+  document.getElementById('yearsLabel').textContent = val;
+  recalcAndRender();
+}
+
+// ==========================================
+// KPI・一覧表・3種グラフの一括更新
+// ==========================================
+function recalcAndRender() {
+  saveState();
+  const investMan = Math.max(1, Number(document.getElementById('investMan').value) || 100);
+  const years = Math.max(3, Math.min(20, Number(document.getElementById('yearsRange').value) || 10));
+
+  document.getElementById('thEndYoc').firstChild.textContent = `${years}年後YOC`;
+  document.getElementById('thEndInc').firstChild.textContent = `${years}年後年間受取`;
+  document.getElementById('thEndMonthly').firstChild.textContent = `${years}年後月平均`;
+  document.getElementById('thCumInc').firstChild.textContent = `${years}年間累計`;
+  document.getElementById('chart1Title').textContent = `⑤ ${investMan.toLocaleString()}万円投資時の 年間受取分配金 推移（万円）`;
+  document.getElementById('chart2Title').textContent = `⑥ 取得単価に対する実質利回り YOC（%）の推移`;
+
+  latestResults = computeSimulations();
+  sortResults();
+  renderKPIs(latestResults, investMan, years);
+  renderTable(latestResults);
+  renderLineChart('chart1', 'legend1', latestResults, 'yearlyIncome', '万円', years);
+  renderLineChart('chart2', 'legend2', latestResults, 'yearlyYoc', '%', years);
+  renderBarChart('chart3', latestResults);
+}
+
+function sortResults() {
+  latestResults.sort((a, b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (typeof va === 'string') return sortDesc ? vb.localeCompare(va, 'ja') : va.localeCompare(vb, 'ja');
+    return sortDesc ? (vb - va) : (va - vb);
+  });
+  document.querySelectorAll('#resultTable thead th').forEach(th => {
+    const icon = th.querySelector('.sort-icon');
+    if (th.dataset.key === sortKey) icon.textContent = sortDesc ? '▼' : '▲';
+    else icon.textContent = '';
+  });
+}
+
+function renderKPIs(rows, investMan, years) {
+  const box = document.getElementById('kpiGrid');
+  if (!rows.length) {
+    box.innerHTML = '<div class="kpi-card"><div class="kpi-label">ファンド未選択</div><div class="kpi-val">0 本</div><div class="kpi-sub">上から1本以上チェックしてください</div></div>';
+    return;
+  }
+  const avgFirst = rows.reduce((s, r) => s + r.firstInc, 0) / rows.length;
+  const avgEnd = rows.reduce((s, r) => s + r.endInc, 0) / rows.length;
+  const avgYield = rows.reduce((s, r) => s + r.yieldNet, 0) / rows.length;
+  const avgYoc = rows.reduce((s, r) => s + r.endYoc, 0) / rows.length;
+  const avgCum = rows.reduce((s, r) => s + r.cumInc, 0) / rows.length;
+
+  box.innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">均等分散時の初年度受取額（${investMan.toLocaleString()}万円投資）</div>
+      <div class="kpi-val">${avgFirst.toFixed(2)} 万円/年</div>
+      <div class="kpi-sub">月平均 約 ${(avgFirst / 12).toFixed(2)} 万円 ／ 平均利回り ${avgYield.toFixed(2)}%</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">${years}年後の年間受取額（均等分散平均）</div>
+      <div class="kpi-val">${avgEnd.toFixed(2)} 万円/年</div>
+      <div class="kpi-sub">月平均 約 ${(avgEnd / 12).toFixed(2)} 万円（初年度比 ${(avgEnd / Math.max(0.01, avgFirst)).toFixed(2)}倍）</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">${years}年後の実質利回り（平均YOC）</div>
+      <div class="kpi-val">${avgYoc.toFixed(2)} %</div>
+      <div class="kpi-sub">選択中 ${rows.length} ファンドの平均値</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">${years}年間の累計受取分配金（平均）</div>
+      <div class="kpi-val">${avgCum.toFixed(1)} 万円</div>
+      <div class="kpi-sub">元本回収率 約 ${(avgCum / investMan * 100).toFixed(1)}%</div>
+    </div>
+  `;
+}
+
+function renderTable(rows) {
+  const tbody = document.getElementById('resultBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="12" class="center" style="padding:20px; color:#64748B;">ファンドを選択するとここに比較表が表示されます</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const lvlClass = r.level === 2 ? 'lvl-2' : r.level === 1 ? 'lvl-1' : r.level === -1 ? 'lvl--1' : '';
+    const sigClass = r.level === 2 ? 'badge-top' : r.level === 1 ? 'badge-good' : r.level === -1 ? 'badge-bad' : 'badge-neu';
+    const cagrColor = r.cagrPct >= 6 ? 'color:#166534;font-weight:700;' : r.cagrPct < 0 ? 'color:#B91C1C;font-weight:700;' : '';
+    return `
+      <tr class="${lvlClass}">
+        <td class="bold">${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.cat)}</td>
+        <td class="center">${r.isMonthly ? '<span class="badge badge-monthly">' + escapeHtml(r.freq) + '</span>' : escapeHtml(r.freq)}</td>
+        <td class="num">${r.expense.toFixed(2)}%</td>
+        <td class="num">${r.yieldNet.toFixed(2)}%</td>
+        <td class="num" style="${cagrColor}">${r.cagrPct >= 0 ? '+' : ''}${r.cagrPct.toFixed(2)}%</td>
+        <td class="num bold">${r.endYoc.toFixed(2)}%</td>
+        <td class="num">${r.firstInc.toFixed(2)}万円</td>
+        <td class="num bold">${r.endInc.toFixed(2)}万円</td>
+        <td class="num bold" style="color:#1F4E78;">${r.endMonthly.toFixed(2)}万円/月</td>
+        <td class="num">${r.cumInc.toFixed(1)}万円</td>
+        <td class="center"><span class="${sigClass}">${escapeHtml(r.signal)}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// ==========================================
+// 自前SVG折れ線グラフ（完全オフライン動作・ツールチップ付）
+// ==========================================
+function renderLineChart(containerId, legendId, rows, seriesKey, unit, years) {
+  const box = document.getElementById(containerId);
+  const leg = document.getElementById(legendId);
+  if (!rows.length) {
+    box.innerHTML = '<div style="padding:24px; text-align:center; color:#64748B;">表示するデータがありません</div>';
+    leg.innerHTML = '';
+    return;
+  }
+
+  // 視認性のため最大15本までをグラフ描画（上位ソート順）
+  const plotRows = rows.slice(0, 15);
+  const W = 960, H = 340;
+  const pad = { top: 20, right: 24, bottom: 42, left: 64 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+
+  let maxVal = 0;
+  plotRows.forEach(r => r[seriesKey].forEach(v => { if (v > maxVal) maxVal = v; }));
+  maxVal = Math.max(1, niceMax(maxVal));
+
+  const xPos = idx => pad.left + (years === 1 ? cw / 2 : (idx / (years - 1)) * cw);
+  const yPos = val => pad.top + ch - (val / maxVal) * ch;
+
+  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+  // 水平グリッド＆Y軸目盛
+  const ticks = 5;
+  for (let i = 0; i <= ticks; i++) {
+    const val = (maxVal / ticks) * i;
+    const y = yPos(val);
+    svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+    svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748B">${val.toFixed(val >= 10 ? 0 : 1)}${unit}</text>`;
+  }
+
+  // X軸ラベル
+  for (let i = 0; i < years; i++) {
+    const x = xPos(i);
+    svg += `<text x="${x}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#475569">${i + 1}年目</text>`;
+  }
+
+  // 折れ線＋データポイント
+  plotRows.forEach((r, idx) => {
+    const color = PALETTE[idx % PALETTE.length];
+    const pts = r[seriesKey].map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.4" points="${pts}" opacity="0.92"/>`;
+    r[seriesKey].forEach((v, i) => {
+      const tip = `${r.name} | ${i + 1}年目: ${v.toFixed(2)}${unit}`;
+      svg += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="4" fill="${color}" stroke="#fff" stroke-width="1.2"
+        onmousemove="showTip(event, '${escapeAttr(tip)}')" onmouseleave="hideTip()" style="cursor:pointer;"/>`;
+    });
+  });
+
+  svg += '</svg>';
+  box.innerHTML = svg;
+
+  leg.innerHTML = plotRows.map((r, idx) =>
+    `<div class="legend-item"><span class="legend-swatch" style="background:${PALETTE[idx % PALETTE.length]};"></span>${escapeHtml(r.name)}</div>`
+  ).join('') + (rows.length > 15 ? `<div class="legend-item" style="color:#64748B;">※グラフは並び順上位15本を表示中（全${rows.length}本は表で確認できます）</div>` : '');
+}
+
+// ==========================================
+// 自前SVG比較棒グラフ（現在利回り vs 年平均増配率）
+// ==========================================
+function renderBarChart(containerId, rows) {
+  const box = document.getElementById(containerId);
+  if (!rows.length) {
+    box.innerHTML = '<div style="padding:24px; text-align:center; color:#64748B;">表示するデータがありません</div>';
+    return;
+  }
+
+  const plotRows = rows.slice(0, 18);
+  const W = Math.max(880, plotRows.length * 64 + 100);
+  const H = 360;
+  const pad = { top: 20, right: 20, bottom: 105, left: 58 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+
+  let maxV = 5, minV = 0;
+  plotRows.forEach(r => {
+    if (r.yieldNet > maxV) maxV = r.yieldNet;
+    if (r.cagrPct > maxV) maxV = r.cagrPct;
+    if (r.cagrPct < minV) minV = r.cagrPct;
+  });
+  maxV = niceMax(maxV);
+  minV = minV < 0 ? -niceMax(Math.abs(minV)) : 0;
+  const range = maxV - minV;
+  const yPos = v => pad.top + ((maxV - v) / range) * ch;
+  const zeroY = yPos(0);
+
+  let svg = `<svg class="chart-svg" style="min-width:${W}px;" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+  // 目盛線
+  const steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const val = minV + (range / steps) * i;
+    const y = yPos(val);
+    svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+    svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748B">${val.toFixed(1)}%</text>`;
+  }
+  // ゼロ基準線
+  svg += `<line x1="${pad.left}" y1="${zeroY}" x2="${W - pad.right}" y2="${zeroY}" stroke="#64748B" stroke-width="1.3"/>`;
+
+  const groupW = cw / plotRows.length;
+  const barW = Math.min(20, groupW * 0.34);
+
+  plotRows.forEach((r, i) => {
+    const cx = pad.left + groupW * i + groupW / 2;
+
+    // 左バー：現在利回り
+    const y1 = yPos(r.yieldNet);
+    const h1 = Math.max(1, zeroY - y1);
+    const tip1 = `${r.name} | 現在利回り: ${r.yieldNet.toFixed(2)}%`;
+    svg += `<rect x="${(cx - barW - 1.5).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#1F4E78" rx="2"
+      onmousemove="showTip(event, '${escapeAttr(tip1)}')" onmouseleave="hideTip()" style="cursor:pointer;"/>`;
+
+    // 右バー：年平均増配率（マイナスは赤で下向き）
+    const isNeg = r.cagrPct < 0;
+    const y2 = isNeg ? zeroY : yPos(r.cagrPct);
+    const h2 = Math.max(1, Math.abs(yPos(r.cagrPct) - zeroY));
+    const fill2 = isNeg ? '#E63946' : '#2A9D8F';
+    const tip2 = `${r.name} | 年平均増配率: ${r.cagrPct >= 0 ? '+' : ''}${r.cagrPct.toFixed(2)}%`;
+    svg += `<rect x="${(cx + 1.5).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="${fill2}" rx="2"
+      onmousemove="showTip(event, '${escapeAttr(tip2)}')" onmouseleave="hideTip()" style="cursor:pointer;"/>`;
+
+    // ラベル（斜め配置）
+    const shortName = r.name.length > 14 ? r.name.slice(0, 14) + '…' : r.name;
+    svg += `<text x="${cx.toFixed(1)}" y="${(H - pad.bottom + 14).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#334155" transform="rotate(-35 ${cx.toFixed(1)} ${(H - pad.bottom + 14).toFixed(1)})">${escapeHtml(shortName)}</text>`;
+  });
+
+  svg += '</svg>';
+  box.innerHTML = svg;
+}
+
+function niceMax(v) {
+  if (v <= 5) return Math.ceil(v);
+  if (v <= 20) return Math.ceil(v / 2) * 2;
+  if (v <= 50) return Math.ceil(v / 5) * 5;
+  return Math.ceil(v / 10) * 10;
+}
+
+// ツールチップ制御
+const tipEl = document.getElementById('tooltip');
+function showTip(e, text) {
+  tipEl.textContent = text;
+  tipEl.style.display = 'block';
+  const left = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const top = Math.max(10, e.clientY - 34);
+  tipEl.style.left = left + 'px';
+  tipEl.style.top = top + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+// ==========================================
+// ファンド編集・手動追加モーダル
+// ==========================================
+function openModal(id) {
+  editingId = id;
+  const modal = document.getElementById('fundModal');
+  if (id === null) {
+    document.getElementById('modalTitle').textContent = '新しい投資信託 / ETF を追加';
+    document.getElementById('mName').value = '';
+    document.getElementById('mTicker').value = '';
+    document.getElementById('mCat').value = '日本高配当投信';
+    document.getElementById('mCcy').value = 'JPY';
+    document.getElementById('mFreq').value = '年4回';
+    document.getElementById('mYield').value = '3.50';
+    document.getElementById('mCagr').value = '6.0';
+    document.getElementById('mExpense').value = '0.15';
+    document.getElementById('mPrice').value = '10000';
+  } else {
+    const f = funds.find(x => x.id === id);
+    if (!f) return;
+    document.getElementById('modalTitle').textContent = `ファンド設定を編集: ${f.ticker}`;
+    document.getElementById('mName').value = f.name;
+    document.getElementById('mTicker').value = f.ticker;
+    document.getElementById('mCat').value = f.cat;
+    document.getElementById('mCcy').value = f.ccy;
+    document.getElementById('mFreq').value = f.freq;
+    document.getElementById('mYield').value = f.yieldPct;
+    document.getElementById('mCagr').value = f.cagrPct;
+    document.getElementById('mExpense').value = f.expense;
+    document.getElementById('mPrice').value = f.price;
+  }
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('fundModal').classList.remove('open');
+}
+
+function saveModal() {
+  const name = document.getElementById('mName').value.trim();
+  if (!name) { alert('ファンド名を入力してください。'); return; }
+  const freq = document.getElementById('mFreq').value;
+  const obj = {
+    name,
+    ticker: document.getElementById('mTicker').value.trim() || 'CUSTOM',
+    cat: document.getElementById('mCat').value.trim() || 'カスタム投信',
+    ccy: document.getElementById('mCcy').value,
+    freq,
+    isMonthly: freq.includes('毎月'),
+    yieldPct: Number(document.getElementById('mYield').value) || 0,
+    cagrPct: Number(document.getElementById('mCagr').value) || 0,
+    expense: Number(document.getElementById('mExpense').value) || 0,
+    price: Number(document.getElementById('mPrice').value) || 0,
+    incRatio: '-'
+  };
+
+  if (editingId === null) {
+    const nextId = funds.reduce((m, f) => Math.max(m, f.id), 0) + 1;
+    funds.push({ id: nextId, ...obj });
+    selectedIds.add(nextId);
+  } else {
+    const idx = funds.findIndex(f => f.id === editingId);
+    if (idx >= 0) funds[idx] = { ...funds[idx], ...obj };
+  }
+  dataAsOf = getTodayIso();
+  renderAsOfDate();
+  closeModal();
+  populateCategories();
+  renderFundGrid();
+  recalcAndRender();
+}
+
+// ==========================================
+// Excel(.xlsx) 直接ダウンロード（外部ライブラリ不要・3シート＆書式付き）
+// ==========================================
+function xmlEsc(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+// 列番号(1始まり) -> Excel列名 (1->A, 27->AA)
+function colToLetter(col) {
+  let s = '';
+  while (col > 0) {
+    const m = (col - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    col = Math.floor((col - 1) / 26);
+  }
+  return s;
+}
+
+// CRC32テーブル生成（ZIPアーカイブ構築用）
+const CRC32_TABLE = (() => {
+  const tbl = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    tbl[i] = c >>> 0;
+  }
+  return tbl;
+})();
+
+function calcCrc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  }
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// 非圧縮ZIP(Store方式)ビルダー（OOXML .xlsxコンテナ生成）
+function buildZip(fileMap) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  const now = new Date();
+  const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+  const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+  for (const [name, content] of Object.entries(fileMap)) {
+    const nameBytes = enc.encode(name);
+    const dataBytes = (content instanceof Uint8Array) ? content : enc.encode(content);
+    const crc = calcCrc32(dataBytes);
+    const size = dataBytes.length;
+
+    // Local File Header (30 bytes)
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034B50, true);
+    lv.setUint16(4, 20, true);          // version needed
+    lv.setUint16(6, 0x0800, true);      // UTF-8 flag
+    lv.setUint16(8, 0, true);           // method: store
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+
+    localParts.push(lh, dataBytes);
+
+    // Central Directory Header (46 bytes)
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014B50, true);
+    cv.setUint16(4, 20, true);          // version made by
+    cv.setUint16(6, 20, true);          // version needed
+    cv.setUint16(8, 0x0800, true);      // UTF-8 flag
+    cv.setUint16(10, 0, true);          // method: store
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centralParts.push(ch);
+
+    offset += lh.length + dataBytes.length;
+  }
+
+  const centralOffset = offset;
+  let centralSize = 0;
+  for (const part of centralParts) centralSize += part.length;
+
+  // End of Central Directory (22 bytes)
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  const count = Object.keys(fileMap).length;
+  ev.setUint32(0, 0x06054B50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, count, true);
+  ev.setUint16(10, count, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, centralOffset, true);
+  ev.setUint16(20, 0, true);
+
+  const totalLen = centralOffset + centralSize + eocd.length;
+  const out = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const p of localParts) { out.set(p, pos); pos += p.length; }
+  for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+  out.set(eocd, pos);
+  return out;
+}
+
+// セルXML生成ヘルパー
+function makeCellXml(colIdx, rowIdx, val, styleId, isNum = false) {
+  const ref = `${colToLetter(colIdx)}${rowIdx}`;
+  if (isNum && typeof val === 'number' && Number.isFinite(val)) {
+    return `<c r="${ref}" s="${styleId}"><v>${val}</v></c>`;
+  }
+  return `<c r="${ref}" s="${styleId}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+}
+
+// styles.xml 定義（色分け・数値書式・枠線）
+function buildStylesXml() {
+  // スタイルID設計:
+  // 0: デフォルト
+  // 1: タイトル(青太字13pt)
+  // 2: サブタイトル(灰9pt)
+  // 3: ヘッダー(紺塗・白太字・中央)
+  // 4..9:   通常行(白)   [左, 左太字, 中央, 右%, 右増配%, 右万円, 右月万円, 右累計万円] -> 行背景別ベースを作成
+  // 行背景タイプ: 0=白(fill0), 1=縞(fill7), 2=Top緑(fill3), 3=Good薄緑(fill4), 4=Bad薄赤(fill5)
+  // 各背景ごとに 9種(左, 左太字, 中央, 右%, 右%太字, 右増配%, 右万円, 右万円太字, 右月万円) = 45種
+  // + 追加特殊: 49=毎月バッジ(青塗・青太字・中央), 50=Top評価文字, 51=Good評価文字, 52=Bad評価文字, 53=増配高(緑太字), 54=増配負(赤太字)
+  const fillsByBg = [0, 7, 3, 4, 5];
+  const xfs = [
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+    '<xf numFmtId="0" fontId="8" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+    '<xf numFmtId="0" fontId="2" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+  ];
+
+  // インデックス 4 〜 48 (bgIdx * 9 + subIdx + 4)
+  for (const fillId of fillsByBg) {
+    const fAttr = fillId ? `fillId="${fillId}" applyFill="1"` : 'fillId="0"';
+    xfs.push(`<xf numFmtId="0" fontId="0" ${fAttr} borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="0" fontId="3" ${fAttr} borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="0" fontId="0" ${fAttr} borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="164" fontId="0" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="164" fontId="3" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="165" fontId="0" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="166" fontId="0" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="166" fontId="3" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+    xfs.push(`<xf numFmtId="167" fontId="7" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+  }
+
+  // 49: 毎月配当セル（薄青背景・青太字・中央）
+  xfs.push('<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
+  // 50: Top評価文字（緑背景・深緑太字・中央）
+  xfs.push('<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
+  // 51: Good評価文字（薄緑背景・緑太字・中央）
+  xfs.push('<xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
+  // 52: Bad評価文字（薄赤背景・赤太字・中央）
+  xfs.push('<xf numFmtId="0" fontId="6" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
+  // 53..57: 増配高(>=6%) 緑太字（各背景ごと）
+  for (const fillId of fillsByBg) {
+    const fAttr = fillId ? `fillId="${fillId}" applyFill="1"` : 'fillId="0"';
+    xfs.push(`<xf numFmtId="165" fontId="4" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+  }
+  // 58..62: 増配負(<0%) 赤太字（各背景ごと）
+  for (const fillId of fillsByBg) {
+    const fAttr = fillId ? `fillId="${fillId}" applyFill="1"` : 'fillId="0"';
+    xfs.push(`<xf numFmtId="165" fontId="6" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="4">
+    <numFmt numFmtId="164" formatCode="0.00&quot;%&quot;"/>
+    <numFmt numFmtId="165" formatCode="+0.00&quot;%&quot;;-0.00&quot;%&quot;;0.00&quot;%&quot;"/>
+    <numFmt numFmtId="166" formatCode="#,##0.00&quot;万円&quot;"/>
+    <numFmt numFmtId="167" formatCode="#,##0.00&quot;万円/月&quot;"/>
+  </numFmts>
+  <fonts count="9">
+    <font><sz val="10"/><color rgb="FF111111"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="13"/><color rgb="FF1F4E78"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF111111"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF166534"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF047857"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Meiryo UI"/></font>
+    <font><b/><sz val="10"/><color rgb="FF1E40AF"/><name val="Meiryo UI"/></font>
+    <font><sz val="9"/><color rgb="FF555555"/><name val="Meiryo UI"/></font>
+  </fonts>
+  <fills count="8">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFECFDF5"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
+  </fills>
+  <borders count="3">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD9D9D9"/></left>
+      <right style="thin"><color rgb="FFD9D9D9"/></right>
+      <top style="thin"><color rgb="FFD9D9D9"/></top>
+      <bottom style="thin"><color rgb="FFD9D9D9"/></bottom>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFD9D9D9"/></left>
+      <right style="thin"><color rgb="FFD9D9D9"/></right>
+      <top style="thin"><color rgb="FFD9D9D9"/></top>
+      <bottom style="medium"><color rgb="FF1F4E78"/></bottom>
+    </border>
+  </borders>
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="${xfs.length}">
+    ${xfs.join('\n    ')}
+  </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
+</styleSheet>`;
+}
+
+// シート1: 比較ダッシュボード XML
+function buildDashboardSheetXml(rows, investMan, years, taxLabel, dripLabel) {
+  const widths = [38, 20, 14, 10, 12, 14, 14, 15, 16, 16, 16, 22];
+  const colsXml = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+
+  const headers = [
+    'ファンド名（ETF）', '種類・タイプ', '配当頻度', '経費率',
+    '現在利回り', '年平均増配率', `${years}年後YOC`,
+    '初年度受取額', `${years}年後年間受取`, `${years}年後月平均`,
+    `${years}年間累計`, '総合インカム評価'
+  ];
+
+  const sheetRows = [];
+  sheetRows.push(`<row r="1" ht="24" customHeight="1">${makeCellXml(1, 1, '【高配当・投資信託(ETF) 比較ダッシュボード】', 1)}</row>`);
+  sheetRows.push(`<row r="2" ht="18" customHeight="1">${makeCellXml(1, 2, `データ基準日: ${formatJaDate(dataAsOf)} / 条件: 投資額 ${investMan.toLocaleString()}万円 / 期間 ${years}年間 / 課税: ${taxLabel} / 再投資: ${dripLabel}`, 2)}</row>`);
+  sheetRows.push(`<row r="4" ht="25" customHeight="1">${headers.map((h, i) => makeCellXml(i + 1, 4, h, 3)).join('')}</row>`);
+
+  rows.forEach((r, idx) => {
+    const rowIdx = 5 + idx;
+    const bgIdx = r.level === 2 ? 2 : r.level === 1 ? 3 : r.level === -1 ? 4 : (idx % 2 === 1 ? 1 : 0);
+    const base = 4 + bgIdx * 9;
+
+    const cagrStyle = r.cagrPct >= 6 ? (53 + bgIdx) : r.cagrPct < 0 ? (58 + bgIdx) : (base + 5);
+    const freqStyle = r.isMonthly ? 49 : (base + 2);
+    const sigStyle = r.level === 2 ? 50 : r.level === 1 ? 51 : r.level === -1 ? 52 : (base + 2);
+
+    const cells = [
+      makeCellXml(1, rowIdx, r.name, r.level !== 0 ? (base + 1) : base),
+      makeCellXml(2, rowIdx, r.cat, base),
+      makeCellXml(3, rowIdx, r.freq, freqStyle),
+      makeCellXml(4, rowIdx, r.expense, base + 3, true),
+      makeCellXml(5, rowIdx, r.yieldNet, base + 3, true),
+      makeCellXml(6, rowIdx, r.cagrPct, cagrStyle, true),
+      makeCellXml(7, rowIdx, r.endYoc, base + 4, true),
+      makeCellXml(8, rowIdx, r.firstInc, base + 6, true),
+      makeCellXml(9, rowIdx, r.endInc, base + 7, true),
+      makeCellXml(10, rowIdx, r.endMonthly, base + 8, true),
+      makeCellXml(11, rowIdx, r.cumInc, base + 6, true),
+      makeCellXml(12, rowIdx, r.signal, sigStyle)
+    ].join('');
+    sheetRows.push(`<row r="${rowIdx}" ht="21" customHeight="1">${cells}</row>`);
+  });
+
+  const lastRow = 4 + rows.length;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0">
+      <pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="20"/>
+  <cols>${colsXml}</cols>
+  <sheetData>
+    ${sheetRows.join('\n    ')}
+  </sheetData>
+  <autoFilter ref="A4:L${lastRow}"/>
+</worksheet>`;
+}
+
+// シート2・3: 年次推移シート XML（年間受取額 / YOC）
+function buildHistorySheetXml(rows, seriesKey, years, isPct) {
+  const colsXml = `<col min="1" max="1" width="38" customWidth="1"/>` +
+    Array.from({ length: years }, (_, i) => `<col min="${i + 2}" max="${i + 2}" width="13" customWidth="1"/>`).join('');
+
+  const hdrCells = [makeCellXml(1, 1, 'ファンド名（ETF）', 3)]
+    .concat(Array.from({ length: years }, (_, i) => makeCellXml(i + 2, 1, `${i + 1}年目`, 3)))
+    .join('');
+
+  const sheetRows = [`<row r="1" ht="24" customHeight="1">${hdrCells}</row>`];
+  rows.forEach((r, idx) => {
+    const rowIdx = 2 + idx;
+    const bgIdx = idx % 2 === 1 ? 1 : 0;
+    const base = 4 + bgIdx * 9;
+    const valStyle = isPct ? (base + 3) : (base + 6);
+    const cells = [makeCellXml(1, rowIdx, r.name, base)]
+      .concat(r[seriesKey].map((v, i) => makeCellXml(i + 2, rowIdx, v, valStyle, true)))
+      .join('');
+    sheetRows.push(`<row r="${rowIdx}" ht="20" customHeight="1">${cells}</row>`);
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews>
+    <sheetView workbookViewId="0">
+      <pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="20"/>
+  <cols>${colsXml}</cols>
+  <sheetData>
+    ${sheetRows.join('\n    ')}
+  </sheetData>
+</worksheet>`;
+}
+
+function exportXLSX() {
+  if (!latestResults.length) {
+    alert('出力するファンドを1本以上選択してください。');
+    return;
+  }
+  const investMan = Math.max(1, Number(document.getElementById('investMan').value) || 100);
+  const years = Math.max(3, Math.min(20, Number(document.getElementById('yearsRange').value) || 10));
+  const taxSel = document.getElementById('taxMode');
+  const dripSel = document.getElementById('dripMode');
+  const taxLabel = taxSel.options[taxSel.selectedIndex].text;
+  const dripLabel = dripSel.options[dripSel.selectedIndex].text;
+
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>`;
+
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Dashboard_配当比較" sheetId="1" r:id="rId1"/>
+    <sheet name="Annual_Income_ManYen" sheetId="2" r:id="rId2"/>
+    <sheet name="YOC_History_Pct" sheetId="3" r:id="rId3"/>
+  </sheets>
+</workbook>`;
+
+  const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>
+  <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const zipBytes = buildZip({
+    '[Content_Types].xml': contentTypes,
+    '_rels/.rels': rootRels,
+    'xl/workbook.xml': workbookXml,
+    'xl/_rels/workbook.xml.rels': workbookRels,
+    'xl/styles.xml': buildStylesXml(),
+    'xl/worksheets/sheet1.xml': buildDashboardSheetXml(latestResults, investMan, years, taxLabel, dripLabel),
+    'xl/worksheets/sheet2.xml': buildHistorySheetXml(latestResults, 'yearlyIncome', years, false),
+    'xl/worksheets/sheet3.xml': buildHistorySheetXml(latestResults, 'yearlyYoc', years, true)
+  });
+
+  const blob = new Blob([zipBytes], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'high_dividend_etf_comparison.xlsx';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+// ==========================================
+// オンライン最新データ取得（update_html_data.py の処理をHTML内へ完全統合）
+// ==========================================
+let fetchAbortFlag = false;
+let preferredProxyIdx = 0;
+let lastFailedIds = [];
+
+function cancelFetchOnline() {
+  fetchAbortFlag = true;
+  document.getElementById('updateMsg').textContent = '中止を要求しました... 現在の処理が完了次第停止します';
+}
+
+async function fetchYahooChart(ticker) {
+  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=11y&interval=1mo&events=div`;
+  // 公開CORSプロキシ3系統を自動フォールバック（成功した経路を優先記憶）
+  const builders = [
+    u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+  ];
+
+  for (let offset = 0; offset < builders.length; offset++) {
+    if (fetchAbortFlag) return null;
+    const idx = (preferredProxyIdx + offset) % builders.length;
+    const url = builders[idx](target);
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const json = await res.json();
+      const result = json && json.chart && json.chart.result && json.chart.result[0];
+      if (result && result.meta && result.meta.regularMarketPrice) {
+        preferredProxyIdx = idx;
+        return result;
+      }
+    } catch (e) {
+      // 次のプロキシを試行
+    }
+  }
+  return null;
+}
+
+// Yahoo Finance応答から現在株価・直近12ヶ月利回り・年平均増配率・配当頻度を算出
+function parseYahooMetrics(result) {
+  const currPrice = Number(result.meta.regularMarketPrice);
+  if (!currPrice || currPrice <= 0) return null;
+
+  const divObj = result.events && result.events.dividends ? result.events.dividends : {};
+  const divList = Object.values(divObj)
+    .map(d => ({ ts: Number(d.date) * 1000, amt: Number(d.amount) }))
+    .filter(d => d.amt > 0)
+    .sort((a, b) => a.ts - b.ts);
+
+  const nowMs = Date.now();
+  const cutoffTtm = nowMs - 366 * 86400 * 1000;
+  const ttmDivs = divList.filter(d => d.ts >= cutoffTtm);
+  const ttmDps = ttmDivs.reduce((s, d) => s + d.amt, 0);
+  const ttmCount = ttmDivs.length;
+  const yieldPct = Number(((ttmDps / currPrice) * 100).toFixed(2));
+
+  // 進行中の今年を除外した完了年の年間分配金合計からCAGR算出
+  const currYear = new Date().getFullYear();
+  const yearly = {};
+  divList.forEach(d => {
+    const y = new Date(d.ts).getFullYear();
+    if (y < currYear) yearly[y] = (yearly[y] || 0) + d.amt;
+  });
+  const yrs = Object.keys(yearly).map(Number).sort((a, b) => a - b);
+  let cagrPct = null;
+  if (yrs.length >= 2) {
+    // 設立初年度（年途中上場で極端に少ない年）による歪みを抑制
+    const startIdx = (yrs.length >= 4 && yearly[yrs[0]] < yearly[yrs[1]] * 0.5) ? 1 : 0;
+    const firstY = yrs[startIdx];
+    const firstD = yearly[firstY];
+    const endD = ttmDps > 0 ? ttmDps : yearly[yrs[yrs.length - 1]];
+    const span = Math.max(1, currYear - firstY);
+    if (firstD > 0 && endD > 0) {
+      cagrPct = Number(((Math.pow(endD / firstD, 1 / span) - 1) * 100).toFixed(2));
+      cagrPct = Math.max(-30, Math.min(30, cagrPct));
+    }
+  }
+
+  let freq = null;
+  let isMonthly = null;
+  if (ttmCount >= 10) { freq = `毎月(年${ttmCount}回)`; isMonthly = true; }
+  else if (ttmCount >= 1) { freq = `年${ttmCount}回`; isMonthly = false; }
+
+  return { price: Number(currPrice.toFixed(2)), yieldPct, cagrPct, freq, isMonthly };
+}
+
+async function fetchLatestOnline(mode = 'all') {
+  const failedSet = new Set(lastFailedIds);
+  const targets = funds.filter(f => {
+    if (!f.ticker || f.ticker === 'CUSTOM') return false;
+    if (mode === 'failed') return failedSet.has(f.id);
+    return mode === 'all' || selectedIds.has(f.id);
+  });
+  if (!targets.length) {
+    alert('更新対象のファンドがありません。');
+    return;
+  }
+
+  const btnAll = document.getElementById('btnFetchAll');
+  const btnSel = document.getElementById('btnFetchSel');
+  const btnCancel = document.getElementById('btnCancelFetch');
+  const btnRetry = document.getElementById('btnRetryFailed');
+  const btnQuickSave = document.getElementById('btnQuickSaveHtml');
+  const bar = document.getElementById('updateBar');
+  const msg = document.getElementById('updateMsg');
+  const fill = document.getElementById('updateFill');
+
+  fetchAbortFlag = false;
+  btnAll.disabled = true;
+  btnSel.disabled = true;
+  btnCancel.style.display = 'inline-block';
+  btnRetry.style.display = 'none';
+  btnQuickSave.style.display = 'none';
+  bar.classList.add('show');
+  fill.style.width = '0%';
+
+  let doneCount = 0;
+  let okCount = 0;
+  const failedNames = [];
+  const newFailedIds = [];
+  const CONCURRENCY = 3; // 3本同時取得で高速化しつつアクセス過多を防止
+
+  let cursor = 0;
+  async function worker() {
+    while (cursor < targets.length && !fetchAbortFlag) {
+      const f = targets[cursor++];
+      msg.textContent = `最新データを取得中 (${doneCount + 1}/${targets.length}): ${f.ticker} ...`;
+      const res = await fetchYahooChart(f.ticker);
+      if (res) {
+        const m = parseYahooMetrics(res);
+        if (m) {
+          f.price = m.price;
+          if (m.yieldPct > 0) f.yieldPct = m.yieldPct;
+          if (m.cagrPct !== null) f.cagrPct = m.cagrPct;
+          if (m.freq) { f.freq = m.freq; f.isMonthly = m.isMonthly; }
+          okCount++;
+        } else {
+          failedNames.push(f.ticker);
+          newFailedIds.push(f.id);
+        }
+      } else if (!fetchAbortFlag) {
+        failedNames.push(f.ticker);
+        newFailedIds.push(f.id);
+      }
+      doneCount++;
+      fill.style.width = `${Math.round((doneCount / targets.length) * 100)}%`;
+      // 連続アクセス制限を避けるため小休止
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, () => worker()));
+
+  btnAll.disabled = false;
+  btnSel.disabled = false;
+  btnCancel.style.display = 'none';
+  lastFailedIds = newFailedIds;
+  btnRetry.style.display = lastFailedIds.length > 0 ? 'inline-block' : 'none';
+
+  if (okCount > 0) {
+    dataAsOf = getTodayIso();
+    renderAsOfDate();
+    renderFundGrid();
+    recalcAndRender();
+    btnQuickSave.style.display = 'inline-block';
+    const failNote = failedNames.length
+      ? ` ※未取得(${failedNames.length}本: ${failedNames.slice(0, 6).join(', ')}${failedNames.length > 6 ? '…' : ''})は既存値を維持`
+      : '';
+    msg.textContent = `${fetchAbortFlag ? '途中停止' : '更新完了'}：${okCount}/${targets.length}本を最新化（基準日：${formatJaDate(dataAsOf)}）${failNote}`;
+  } else {
+    msg.textContent = fetchAbortFlag
+      ? '最新データの取得を中止しました。'
+      : 'オンライン取得に失敗しました（公開プロキシの一時制限またはオフライン）。時間をおいて「未取得のみ再試行」を押すか、「編集」「JSON読込」をご利用ください。';
+  }
+}
+
+// ==========================================
+// 最新データを埋め込んだ「単一HTMLファイル本体」の自己書き出し保存
+// ==========================================
+function exportUpdatedHTML() {
+  try {
+    // 初期テンプレートHTML内の基準日とファンド配列を現在の最新データへ置換
+    const safeFundsJson = JSON.stringify(funds, null, 2).replace(/<\/script/gi, '<\\/script');
+    const jaDate = formatJaDate(dataAsOf);
+
+    let outHtml = INITIAL_DOC_HTML;
+    // 念のため初期スナップショットにマーカーが無い場合は現在のDOMから取得
+    if (!outHtml.includes('/*__FUNDS_START__*/')) {
+      outHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+    outHtml = outHtml.replace(
+      /\/\*__AS_OF_START__\*\/.*?\/\*__AS_OF_END__\*\//,
+      () => `/*__AS_OF_START__*/'${dataAsOf}'/*__AS_OF_END__*/`
+    );
+    outHtml = outHtml.replace(
+      /\/\*__FUNDS_START__\*\/[\s\S]*?\/\*__FUNDS_END__\*\//,
+      () => `/*__FUNDS_START__*/${safeFundsJson}/*__FUNDS_END__*/`
+    );
+    // 初期表示テキスト（JS実行前）の日付も最新化
+    outHtml = outHtml.replace(
+      /(id="asOfBadge">)[^<]*(<\/div>)/,
+      `$1データ基準日：${jaDate}$2`
+    );
+    outHtml = outHtml.replace(
+      /(id="asOfNote">)[^<]*(<\/strong>)/,
+      `$1${jaDate}$2`
+    );
+
+    const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `high_dividend_etf_simulator_${dataAsOf}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    alert('最新版HTMLの生成に失敗しました: ' + e.message);
+  }
+}
+
+// ==========================================
+// 最新データのJSON書き出し・読み込み（チーム共有・Python連携用）
+// ==========================================
+function exportDataJSON() {
+  const payload = { asOf: dataAsOf, funds };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `etf_data_${dataAsOf}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importDataJSON(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.funds;
+      if (!Array.isArray(list) || !list.length) throw new Error('形式不正');
+      funds = list;
+      dataAsOf = parsed.asOf || getTodayIso();
+      renderAsOfDate();
+      populateCategories();
+      renderFundGrid();
+      recalcAndRender();
+      alert(`${funds.length}本のデータを読み込みました（基準日：${formatJaDate(dataAsOf)}）。`);
+    } catch (e) {
+      alert('JSONファイルの形式が正しくありません。');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+function escapeAttr(s) {
+  return escapeHtml(s).replace(/'/g, "\\'");
+}
+
+// ==========================================
+// イベントリスナー初期化
+// ==========================================
+document.getElementById('investMan').addEventListener('input', recalcAndRender);
+document.getElementById('yearsRange').addEventListener('input', e => {
+  document.getElementById('yearsLabel').textContent = e.target.value;
+  recalcAndRender();
+});
+document.getElementById('taxMode').addEventListener('change', recalcAndRender);
+document.getElementById('dripMode').addEventListener('change', recalcAndRender);
+document.getElementById('searchBox').addEventListener('input', renderFundGrid);
+document.getElementById('catFilter').addEventListener('change', renderFundGrid);
+document.getElementById('onlyMonthly').addEventListener('change', renderFundGrid);
+
+document.querySelectorAll('#resultTable thead th').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    if (sortKey === key) sortDesc = !sortDesc;
+    else { sortKey = key; sortDesc = (key !== 'name' && key !== 'cat' && key !== 'expense'); }
+    recalcAndRender();
+  });
+});
+
+// 起動処理
+loadState();
+populateCategories();
+renderFundGrid();
+recalcAndRender();
+</script>
+</body>
+</html>

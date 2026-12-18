@@ -1,0 +1,3602 @@
+<!DOCTYPE html>
+<html lang="ja" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>総合リアルタイム情報ダッシュボード</title>
+
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind CSS カスタム設定（クラスベースのダークモード・フォント・影）
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            bento: '0 8px 30px -12px rgba(15, 23, 42, 0.10)',
+            'bento-dark': '0 10px 32px -12px rgba(2, 6, 23, 0.65)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN（天気2軸グラフ・株式推移チャート用） -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SortableJS CDN（PC・スマホ・iframeで確実に動作するドラッグ＆ドロップ並べ替え） -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+
+  <!-- SortableJS 視覚フィードバックおよび取扱説明書検索ハイライト用スタイル -->
+  <style>
+    .sortable-ghost {
+      opacity: 0.35 !important;
+      outline: 3px dashed #38bdf8 !important;
+      outline-offset: -3px;
+      background-color: rgba(56, 189, 248, 0.12) !important;
+    }
+    .sortable-chosen {
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.75) !important;
+    }
+    .sortable-drag {
+      opacity: 0.94 !important;
+      transform: scale(1.01);
+      box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.45) !important;
+      z-index: 60 !important;
+    }
+    /* 取扱説明書モーダル内の検索一致ハイライト */
+    mark.manual-hit {
+      background-color: #fde047;
+      color: #0f172a;
+      border-radius: 0.25rem;
+      padding: 0 0.125rem;
+    }
+    .dark mark.manual-hit {
+      background-color: #ca8a04;
+      color: #ffffff;
+    }
+    mark.manual-hit-active {
+      background-color: #f97316 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.45);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-300 overflow-x-hidden min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       トップヘッダー＆固定モジュール切替タブバー
+  ===================================================================== -->
+  <div class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+    <!-- ヘッダー上段 -->
+    <header class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- ブランド＆リアルタイム時計 -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-sky-500 to-emerald-500 text-white flex items-center justify-center shadow-md shrink-0">
+            <i data-lucide="layout-dashboard" class="w-5 h-5 pointer-events-none"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">総合リアルタイム情報ダッシュボード</h1>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="live-clock" class="font-mono font-semibold text-indigo-600 dark:text-sky-400">読込中...</span>
+              <span class="hidden sm:inline">•</span>
+              <span id="last-updated-label" class="hidden sm:inline">未更新</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 都市切替＆検索＆アクションボタン群 -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 justify-end">
+          <!-- 都市選択プルダウン -->
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 py-1">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-500 shrink-0 pointer-events-none"></i>
+            <select id="city-select" aria-label="都市選択"
+              class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer pr-1 text-slate-800 dark:text-slate-100">
+              <option value="35.0028,137.0497,愛知県知立市">愛知県知立市</option>
+              <option value="35.1815,136.9066,名古屋市">名古屋市</option>
+              <option value="35.6762,139.6503,東京都">東京都</option>
+              <option value="34.6937,135.5023,大阪市">大阪市</option>
+              <option value="43.0618,141.3545,札幌市">札幌市</option>
+              <option value="33.5902,130.4017,福岡市">福岡市</option>
+              <option value="26.2124,127.6809,那覇市">那覇市</option>
+            </select>
+          </div>
+
+          <!-- 任意都市検索フォーム -->
+          <form id="city-search-form" class="hidden md:flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2 py-1 focus-within:ring-2 focus-within:ring-sky-500/40">
+            <input id="city-search-input" type="text" placeholder="任意都市検索..."
+              class="w-28 lg:w-36 bg-transparent text-xs focus:outline-none placeholder:text-slate-400" />
+            <button type="submit" title="都市を検索" aria-label="都市を検索"
+              class="p-1 rounded-lg text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 transition cursor-pointer">
+              <i data-lucide="search" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+          </form>
+
+          <!-- アクションボタン群 -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-refresh-all" type="button" title="全モジュールを一括更新"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 active:scale-95 transition cursor-pointer shadow-sm">
+              <i id="refresh-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5 pointer-events-none"></i>
+              <span class="hidden sm:inline">一括更新</span>
+            </button>
+
+            <button id="btn-open-layout" type="button" title="モジュールの並べ替え・幅・表示ON/OFFを設定"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-sm transition cursor-pointer">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+              <span>並べ替え・表示設定</span>
+            </button>
+
+            <!-- 取扱説明書モーダルを開くボタン -->
+            <button id="btn-open-manual" type="button" title="総合リアルタイム情報ダッシュボード 取扱説明書を表示"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 active:scale-95 text-white shadow-sm transition cursor-pointer">
+              <i data-lucide="book-open" class="w-3.5 h-3.5 pointer-events-none"></i>
+              <span>取扱説明書</span>
+            </button>
+
+            <button id="btn-open-settings" type="button" title="APIキー・自動更新設定" aria-label="API設定"
+              class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+              <i data-lucide="settings" class="w-4 h-4 pointer-events-none"></i>
+            </button>
+
+            <button id="btn-theme-toggle" type="button" title="ダーク/ライトモード切替" aria-label="ダーク/ライトモード切替"
+              class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-amber-500 transition cursor-pointer">
+              <i id="theme-icon" data-lucide="moon" class="w-4 h-4 pointer-events-none"></i>
+            </button>
+
+            <button id="btn-download-html" type="button" title="このHTMLファイルを保存"
+              class="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5 pointer-events-none"></i>
+              <span class="hidden xl:inline">保存</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 固定モジュール切替タブバー（数字キー 0〜5 対応） -->
+    <nav aria-label="モジュール表示切替" class="border-t border-slate-200/70 dark:border-slate-800/70 bg-slate-50/75 dark:bg-slate-900/75">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:h-1 flex-1">
+          <!-- すべて表示タブ -->
+          <button type="button" data-view-tab="all" role="tab" aria-selected="true"
+            title="ショートカットキー: 0（全モジュール一覧表示）"
+            class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <span>すべて表示</span>
+            <span id="tab-badge-all" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-black/15 dark:bg-white/15">5</span>
+            <kbd class="hidden xl:inline text-[9px] opacity-65 font-mono">0</kbd>
+          </button>
+
+          <!-- 各モジュールタブ（applyLayout により moduleOrder 順へ自動連動） -->
+          <div id="module-tabs-ordered" class="flex items-center gap-1.5">
+            <button type="button" data-view-tab="weather" data-tab-module="weather" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="cloud-sun" class="w-3.5 h-3.5 text-sky-500 pointer-events-none"></i>
+              <span>天気予報</span>
+              <span id="tab-badge-weather" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300">--°C</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">1</kbd>
+            </button>
+
+            <button type="button" data-view-tab="market" data-tab-module="market" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-500 pointer-events-none"></i>
+              <span>株式・マーケット</span>
+              <span id="tab-badge-market" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">日経</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">2</kbd>
+            </button>
+
+            <button type="button" data-view-tab="news" data-tab-module="news" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="newspaper" class="w-3.5 h-3.5 text-indigo-500 pointer-events-none"></i>
+              <span>ニュース</span>
+              <span id="tab-badge-news" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">0</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">3</kbd>
+            </button>
+
+            <button type="button" data-view-tab="xtrend" data-tab-module="xtrend" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="hash" class="w-3.5 h-3.5 text-slate-700 dark:text-slate-200 pointer-events-none"></i>
+              <span>X トレンド</span>
+              <span id="tab-badge-xtrend" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-500/15 text-slate-600 dark:text-slate-300">10</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">4</kbd>
+            </button>
+
+            <button type="button" data-view-tab="youtube" data-tab-module="youtube" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="youtube" class="w-3.5 h-3.5 text-rose-500 pointer-events-none"></i>
+              <span>YouTube 急上昇</span>
+              <span id="tab-badge-youtube" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300">10</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">5</kbd>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側ステータスヒント -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
+          <span id="auto-refresh-indicator" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+            <i data-lucide="zap" class="w-3 h-3 text-amber-500 pointer-events-none"></i>手動
+          </span>
+          <span class="hidden 2xl:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/90">
+            <i data-lucide="grip-vertical" class="w-3 h-3 text-indigo-500 pointer-events-none"></i>⋮⋮ドラッグまたは↑↓ボタンで即並べ替え
+          </span>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
+       メインコンテンツ領域
+  ===================================================================== -->
+  <main class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-5 flex-1 space-y-4">
+
+    <!-- フォーカスモード案内バー -->
+    <div id="focus-mode-banner" class="hidden flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 text-indigo-700 dark:text-indigo-300">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+        <i data-lucide="maximize-2" class="w-4 h-4 pointer-events-none"></i>
+        <span>フォーカス表示中：</span>
+        <span id="focus-mode-label" class="underline decoration-indigo-400/60">天気予報</span>
+      </div>
+      <button id="btn-exit-focus" type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5 pointer-events-none"></i>
+        <span>すべて表示に戻る (0)</span>
+      </button>
+    </div>
+
+    <!-- 全モジュール非表示時のエンプティステート -->
+    <div id="empty-layout-state" class="hidden rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-3">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+        <i data-lucide="eye-off" class="w-6 h-6 pointer-events-none"></i>
+      </div>
+      <h2 class="text-base font-bold">表示中のモジュールがありません</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">「並べ替え・表示設定」から表示をONにするか、初期状態にリセットしてください。</p>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <button type="button" id="btn-empty-open-layout" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer">並べ替え・表示設定を開く</button>
+        <button type="button" id="btn-empty-reset-layout" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer">初期状態に戻す</button>
+      </div>
+    </div>
+
+    <!-- 5大モジュール格納12カラムグリッド（SortableJS＋applyLayoutで実DOM並び替え） -->
+    <div id="dashboard-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 grid-flow-dense items-stretch">
+
+      <!-- ===============================================================
+           モジュール 1：天気予報（data-module-id="weather"）
+      =============================================================== -->
+      <section data-module-id="weather"
+        class="module-card lg:col-span-8 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+
+        <!-- モジュールヘッダー -->
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="天気予報をドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <i data-lucide="cloud-sun" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight flex items-center gap-2 flex-wrap">
+                <span>天気予報</span>
+                <span id="weather-city-name" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">愛知県知立市</span>
+              </h2>
+              <p id="weather-coords-label" class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">緯度 35.0028 / 経度 137.0497</p>
+            </div>
+          </div>
+
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" aria-label="天気予報を前へ移動"
+                class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="move-down" title="次へ移動" aria-label="天気予報を次へ移動"
+                class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="cycle-span" title="幅を切替（広 8列 ⇔ 標準 4列）"
+                class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                <span class="span-label">広</span>
+              </button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示"
+              class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 transition cursor-pointer">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+            <span id="badge-weather" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>読込中
+            </span>
+          </div>
+        </div>
+
+        <!-- 現在の天気サマリーカード -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
+          <div class="md:col-span-5 rounded-2xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 text-white p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p id="weather-current-desc" class="text-xs font-semibold text-sky-100">データ取得中...</p>
+              <div class="flex items-baseline gap-1 mt-1">
+                <span id="weather-current-temp" class="text-4xl sm:text-5xl font-extrabold tracking-tight">--</span>
+                <span class="text-lg font-bold text-sky-100">°C</span>
+              </div>
+              <p id="weather-current-minmax" class="text-[11px] text-sky-100/90 mt-1">最高 --° / 最低 --° ・ 体感 --°C</p>
+            </div>
+            <div id="weather-current-icon" class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
+              <i data-lucide="cloud-sun" class="w-9 h-9 text-white"></i>
+            </div>
+          </div>
+
+          <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50 p-2.5">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <i data-lucide="droplets" class="w-3.5 h-3.5 text-sky-500"></i>湿度
+              </div>
+              <div id="weather-humidity" class="text-base sm:text-lg font-extrabold mt-0.5">--%</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50 p-2.5">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <i data-lucide="cloud-rain" class="w-3.5 h-3.5 text-blue-500"></i>降水確率
+              </div>
+              <div id="weather-precip" class="text-base sm:text-lg font-extrabold mt-0.5">--%</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50 p-2.5">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <i data-lucide="wind" class="w-3.5 h-3.5 text-teal-500"></i>風速・風向
+              </div>
+              <div id="weather-wind" class="text-sm sm:text-base font-extrabold mt-0.5 truncate">-- m/s</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50 p-2.5">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <i data-lucide="thermometer" class="w-3.5 h-3.5 text-orange-500"></i>体感温度
+              </div>
+              <div id="weather-apparent" class="text-base sm:text-lg font-extrabold mt-0.5">--°C</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50 p-2.5">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <i data-lucide="gauge" class="w-3.5 h-3.5 text-indigo-500"></i>気圧
+              </div>
+              <div id="weather-pressure" class="text-base sm:text-lg font-extrabold mt-0.5">-- hPa</div>
+            </div>
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50 p-2.5">
+              <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>UV指数
+              </div>
+              <div id="weather-uv" class="text-base sm:text-lg font-extrabold mt-0.5">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 天気内部タブ（時間毎 / 今日・明日 / 週間） -->
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-3">
+          <button type="button" data-weather-tab="hourly" class="weather-tab-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">時間毎 (24時間)</button>
+          <button type="button" data-weather-tab="daily-detail" class="weather-tab-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">今日・明日 (詳細)</button>
+          <button type="button" data-weather-tab="weekly" class="weather-tab-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">週間 (7日間)</button>
+        </div>
+
+        <!-- タブ 1：時間毎 (24時間) -->
+        <div id="weather-panel-hourly" class="space-y-3">
+          <div class="relative h-52 sm:h-56 w-full rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 p-2.5">
+            <canvas id="weather-hourly-chart"></canvas>
+          </div>
+          <div id="weather-hourly-cards" class="flex gap-2 overflow-x-auto pb-2 [&::-webkit-scrollbar]:h-1.5"></div>
+        </div>
+
+        <!-- タブ 2：今日・明日 (詳細) -->
+        <div id="weather-panel-daily-detail" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <!-- タブ 3：週間 (7日間) -->
+        <div id="weather-panel-weekly" class="hidden space-y-2"></div>
+      </section>
+
+      <!-- ===============================================================
+           モジュール 2：株式・マーケット動向（data-module-id="market"）
+      =============================================================== -->
+      <section data-module-id="market"
+        class="module-card lg:col-span-4 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+
+        <!-- モジュールヘッダー -->
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="株式・マーケットをドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <i data-lucide="trending-up" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight truncate">株式・マーケット動向</h2>
+              <p id="market-source-meta" class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                2026年11月27日 15:30 時点の基準値 ・ 読込中
+              </p>
+            </div>
+          </div>
+
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" aria-label="株式を前へ移動"
+                class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="move-down" title="次へ移動" aria-label="株式を次へ移動"
+                class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="cycle-span" title="幅を切替（広 8列 ⇔ 標準 4列）"
+                class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                <span class="span-label">標準</span>
+              </button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示"
+              class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+            <span id="badge-market" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>読込中
+            </span>
+          </div>
+        </div>
+
+        <!-- マーケット内部タブ -->
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-3 overflow-x-auto [&::-webkit-scrollbar]:h-1">
+          <button type="button" data-market-tab="all" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">すべて</button>
+          <button type="button" data-market-tab="indices" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">主要指数</button>
+          <button type="button" data-market-tab="fx" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">為替・暗号資産</button>
+          <button type="button" data-market-tab="stocks" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">個別銘柄</button>
+        </div>
+
+        <!-- 主要指数セクション -->
+        <div id="market-sec-indices" class="space-y-3 mb-4">
+          <div id="market-indices-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- 為替・暗号資産セクション -->
+        <div id="market-sec-fx" class="mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-500"></i>為替・暗号資産
+            </h3>
+            <span id="fx-crypto-status" class="text-[10px] text-slate-400">確認中</span>
+          </div>
+          <div id="market-fx-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 注目個別銘柄セクション -->
+        <div id="market-sec-stocks">
+          <h3 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mb-2">
+            <i data-lucide="building-2" class="w-3.5 h-3.5 text-indigo-500"></i>注目個別銘柄（クリックで詳細）
+          </h3>
+          <div id="market-stocks-list" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           モジュール 3：マルチソースニュース（data-module-id="news"）
+      =============================================================== -->
+      <section data-module-id="news"
+        class="module-card lg:col-span-4 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+
+        <!-- モジュールヘッダー -->
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="ニュースをドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <i data-lucide="newspaper" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight truncate">マルチソースニュース</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">複数ON/OFF・単一切替・キーワード絞り込み</p>
+            </div>
+          </div>
+
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" aria-label="ニュースを前へ移動"
+                class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="move-down" title="次へ移動" aria-label="ニュースを次へ移動"
+                class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="cycle-span" title="幅を切替（広 8列 ⇔ 標準 4列）"
+                class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                <span class="span-label">標準</span>
+              </button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示"
+              class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+            <span id="badge-news" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>読込中
+            </span>
+          </div>
+        </div>
+
+        <!-- ニュースソース切替（複数ON/OFF ＋ 単一選択） -->
+        <div class="space-y-2 mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div id="news-source-toggles" class="flex flex-wrap items-center gap-1"></div>
+            <button id="btn-news-select-all" type="button"
+              class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-600 dark:hover:text-indigo-300 transition cursor-pointer">
+              すべて選択
+            </button>
+          </div>
+
+          <!-- 鮮度フィルター＆キーワード検索 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl px-2 py-1.5 flex-1 min-w-[140px]">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+              <input id="news-search-input" type="text" placeholder="見出し・要約で絞り込み..."
+                class="w-full bg-transparent text-xs focus:outline-none placeholder:text-slate-400" />
+            </div>
+            <select id="news-freshness-select" aria-label="鮮度フィルター"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-bold focus:outline-none cursor-pointer">
+              <option value="1">24時間以内</option>
+              <option value="3">3日以内</option>
+              <option value="7" selected>7日以内</option>
+              <option value="30">30日以内</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 px-0.5">
+            <span id="news-count-label">表示件数: 0件</span>
+          </div>
+        </div>
+
+        <!-- ニュース記事一覧 -->
+        <div id="news-list" class="space-y-3 overflow-y-auto max-h-[720px] pr-1 flex-1"></div>
+      </section>
+
+      <!-- ===============================================================
+           モジュール 4：X（旧Twitter）トレンドトップ10（data-module-id="xtrend"）
+      =============================================================== -->
+      <section data-module-id="xtrend"
+        class="module-card lg:col-span-4 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+
+        <!-- モジュールヘッダー -->
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="Xトレンドをドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center shrink-0">
+              <i data-lucide="hash" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight truncate">X トレンドトップ10</h2>
+              <p id="x-period-label" class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">週間トレンド ・ クリックでX検索画面を新規タブ表示</p>
+            </div>
+          </div>
+
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" aria-label="Xトレンドを前へ移動"
+                class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="move-down" title="次へ移動" aria-label="Xトレンドを次へ移動"
+                class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="cycle-span" title="幅を切替（広 8列 ⇔ 標準 4列）"
+                class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                <span class="span-label">標準</span>
+              </button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示"
+              class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+            <span id="badge-xtrend" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>読込中
+            </span>
+          </div>
+        </div>
+
+        <!-- X キーワード検索フォーム -->
+        <form id="x-search-form" class="flex items-center gap-1.5 mb-2.5">
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl px-2.5 py-1.5 flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0 pointer-events-none"></i>
+            <input id="x-search-input" type="text" placeholder="Xで検索するワードを入力..."
+              class="w-full bg-transparent text-xs focus:outline-none placeholder:text-slate-400" />
+          </div>
+          <button type="submit"
+            class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer shrink-0">
+            X検索
+          </button>
+        </form>
+
+        <!-- Xカテゴリ切替タブ -->
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-3">
+          <button type="button" data-x-cat="all" class="x-cat-btn flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">総合</button>
+          <button type="button" data-x-cat="news" class="x-cat-btn flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">ニュース</button>
+          <button type="button" data-x-cat="tech" class="x-cat-btn flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">テック</button>
+          <button type="button" data-x-cat="ent" class="x-cat-btn flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">エンタメ</button>
+        </div>
+
+        <!-- Xトレンドリスト -->
+        <div id="xtrend-list" class="space-y-2 overflow-y-auto max-h-[540px] pr-1 flex-1"></div>
+      </section>
+
+      <!-- ===============================================================
+           モジュール 5：YouTube 急上昇・人気トップ10（data-module-id="youtube"）
+      =============================================================== -->
+      <section data-module-id="youtube"
+        class="module-card lg:col-span-4 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+
+        <!-- モジュールヘッダー -->
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="YouTubeをドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <i data-lucide="youtube" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight truncate">YouTube 急上昇・人気トップ10</h2>
+              <p id="yt-period-label" class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">週間トレンド ・ 直接リンク＆画面内モーダル再生対応</p>
+            </div>
+          </div>
+
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" aria-label="YouTubeを前へ移動"
+                class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="move-down" title="次へ移動" aria-label="YouTubeを次へ移動"
+                class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+              </button>
+              <button type="button" data-action="cycle-span" title="幅を切替（広 8列 ⇔ 標準 4列）"
+                class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer">
+                <i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                <span class="span-label">標準</span>
+              </button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示"
+              class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+            <span id="badge-youtube" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>読込中
+            </span>
+          </div>
+        </div>
+
+        <!-- YouTube キーワード検索フォーム -->
+        <form id="yt-search-form" class="flex items-center gap-1.5 mb-2.5">
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-xl px-2.5 py-1.5 flex-1">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0 pointer-events-none"></i>
+            <input id="yt-search-input" type="text" placeholder="YouTubeで検索するワードを入力..."
+              class="w-full bg-transparent text-xs focus:outline-none placeholder:text-slate-400" />
+          </div>
+          <button type="submit"
+            class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer shrink-0">
+            YT検索
+          </button>
+        </form>
+
+        <!-- YouTubeカテゴリ切替タブ -->
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-3 overflow-x-auto [&::-webkit-scrollbar]:h-1">
+          <button type="button" data-yt-cat="all" class="yt-cat-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">すべて</button>
+          <button type="button" data-yt-cat="music" class="yt-cat-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">音楽</button>
+          <button type="button" data-yt-cat="news" class="yt-cat-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">ニュース・経済</button>
+          <button type="button" data-yt-cat="tech" class="yt-cat-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">テック・AI</button>
+          <button type="button" data-yt-cat="gaming" class="yt-cat-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">ゲーム</button>
+        </div>
+
+        <!-- YouTube動画リスト -->
+        <div id="youtube-list" class="space-y-2.5 overflow-y-auto max-h-[540px] pr-1 flex-1"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 text-center text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-200/70 dark:border-slate-800/70">
+    総合リアルタイム情報ダッシュボード • 天気: Open-Meteo / 為替: ExchangeRate-API / 暗号資産: CoinGecko / ニュース: 公開RSS / 動画: YouTube
+  </footer>
+
+  <!-- =====================================================================
+       モーダル 1：並べ替え・幅・表示ON/OFF設定モーダル
+  ===================================================================== -->
+  <div id="layout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+            <i data-lucide="arrow-up-down" class="w-4 h-4 pointer-events-none"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">モジュールの並べ替え・表示設定</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">ドラッグまたは↑↓ボタンで即座に反映され、自動保存されます</p>
+          </div>
+        </div>
+        <button id="btn-close-layout" type="button" aria-label="閉じる"
+          class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-3 max-h-[70vh] overflow-y-auto">
+        <div id="modal-focus-notice" class="hidden p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-700 dark:text-amber-300 flex items-center justify-between gap-2">
+          <span>現在は個別フォーカス表示中です。並べ替え結果は「すべて表示」および上部タブ順に反映されます。</span>
+          <button id="btn-modal-switch-all" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500 text-white font-bold text-[11px] cursor-pointer">一覧へ戻す</button>
+        </div>
+        <div id="layout-modal-list" class="space-y-2.5"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800">
+        <button id="btn-reset-layout" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 pointer-events-none"></i>
+          <span>初期状態にリセット</span>
+        </button>
+        <button id="btn-done-layout" type="button"
+          class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shadow-sm">
+          完了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       モーダル 2：APIキー＆自動更新設定モーダル
+  ===================================================================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-4 h-4 pointer-events-none"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">API設定・自動更新</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">設定はこのブラウザの localStorage のみに保存されます</p>
+          </div>
+        </div>
+        <button id="btn-close-settings" type="button" aria-label="閉じる"
+          class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
+        </button>
+      </div>
+
+      <form id="settings-form" class="p-6 space-y-4">
+        <div>
+          <label for="input-yt-api-key" class="block text-xs font-bold mb-1">YouTube Data API v3 キー（任意）</label>
+          <input id="input-yt-api-key" type="password" autocomplete="off" placeholder="AIzaSy..."
+            class="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[10px] text-slate-400 mt-1">設定すると日本の最新急上昇トップ10をリアルタイム取得します。</p>
+        </div>
+
+        <div>
+          <label for="input-finnhub-key" class="block text-xs font-bold mb-1">Finnhub API キー（任意・米国株リアルタイム強化）</label>
+          <input id="input-finnhub-key" type="password" autocomplete="off" placeholder="Finnhub API token..."
+            class="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="input-x-endpoint" class="block text-xs font-bold mb-1">Xトレンド カスタムJSONエンドポイントURL（任意）</label>
+          <input id="input-x-endpoint" type="url" placeholder="https://example.com/x-trends.json"
+            class="w-full px-3.5 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="select-refresh-interval" class="block text-xs font-bold mb-1">自動更新間隔</label>
+          <select id="select-refresh-interval"
+            class="w-full px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="0">手動更新のみ</option>
+            <option value="5">5分ごとに自動更新</option>
+            <option value="15">15分ごとに自動更新</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-settings" type="button"
+            class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer">
+            キャンセル
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shadow-sm">
+            保存して適用
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       モーダル 3：YouTube 画面内再生プレイヤーモーダル
+  ===================================================================== -->
+  <div id="yt-player-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden text-white">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="youtube" class="w-5 h-5 text-rose-500 shrink-0"></i>
+          <h3 id="yt-player-title" class="text-sm font-bold truncate">動画再生</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="yt-player-ext-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-[11px] font-bold transition">
+            <span>YouTubeで開く</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+          <button id="btn-close-yt-player" type="button" aria-label="閉じる"
+            class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-300 transition cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
+          </button>
+        </div>
+      </div>
+      <div class="relative aspect-video w-full bg-black">
+        <iframe id="yt-player-iframe" class="w-full h-full" src="" title="YouTube video player"
+          frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       モーダル 4：取扱説明書（総合情報News.txt 全文内蔵・検索・コピー・保存）
+  ===================================================================== -->
+  <div id="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-modal-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm">
+    <div class="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+      <!-- モーダルヘッダー -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+            <i data-lucide="book-open" class="w-4 h-4 pointer-events-none"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="manual-modal-title" class="text-sm sm:text-base font-bold truncate">総合リアルタイム情報ダッシュボード 取扱説明書</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">内蔵ドキュメント（総合情報News.txt 全文） • Escキーで閉じる</p>
+          </div>
+        </div>
+        <button id="btn-close-manual-top" type="button" aria-label="取扱説明書を閉じる"
+          class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
+        </button>
+      </div>
+
+      <!-- キーワード検索・一致件数・前後ジャンプバー -->
+      <div class="px-5 sm:px-6 py-3 bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 flex-1 min-w-[200px] focus-within:ring-2 focus-within:ring-sky-500/40">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0 pointer-events-none"></i>
+          <input id="manual-search-input" type="text" placeholder="マニュアル内を検索（例：API、ショートカット、並べ替え）..."
+            class="w-full bg-transparent text-xs focus:outline-none placeholder:text-slate-400" />
+          <button id="btn-manual-search-clear" type="button" title="検索語をクリア" aria-label="検索語をクリア"
+            class="hidden p-0.5 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5 pointer-events-none"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="manual-search-count" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+            キーワード検索
+          </span>
+          <div class="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
+            <button id="btn-manual-prev" type="button" title="前の一致箇所へ (Shift+Enter)" aria-label="前の一致箇所へ" disabled
+              class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+            <button id="btn-manual-next" type="button" title="次の一致箇所へ (Enter)" aria-label="次の一致箇所へ" disabled
+              class="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 取扱説明書本文表示エリア（スクロール・等幅・読みやすい行間・ダーク/ライト連動） -->
+      <div id="manual-scroll-area" class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50/60 dark:bg-slate-950/40">
+        <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-6 shadow-sm">
+          <pre id="manual-content-view"
+            class="whitespace-pre-wrap break-words font-mono text-xs sm:text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 select-text"></pre>
+        </div>
+      </div>
+
+      <!-- モーダルフッター（全文コピー・.txtダウンロード・閉じる） -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-manual-copy" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-indigo-600 hover:text-white transition cursor-pointer">
+            <i id="manual-copy-icon" data-lucide="copy" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <span id="manual-copy-label">全文コピー</span>
+          </button>
+
+          <button id="btn-manual-download" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer shadow-sm">
+            <i data-lucide="file-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+            <span>.txtでダウンロード</span>
+          </button>
+        </div>
+
+        <button id="btn-close-manual-bottom" type="button"
+          class="px-5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer shadow-sm">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知コンテナ -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm w-[calc(100vw-2rem)]"></div>
+
+  <!-- =====================================================================
+       内蔵取扱説明書データ（総合情報News.txt 全文を改変・欠落なくそのまま保持）
+       ※ type="text/plain" によりクォートや記号によるJS構文エラーを完全に防止
+  ===================================================================== -->
+  <script type="text/plain" id="embedded-manual-raw">========================================================================
+総合リアルタイム情報ダッシュボード 取扱説明書
+対象ファイル：realtime_dashboard.html
+========================================================================
+
+本ドキュメントは、単一ファイル完結型のWebアプリケーション
+「総合リアルタイム情報ダッシュボード（realtime_dashboard.html）」の
+操作マニュアルです。
+
+
+------------------------------------------------------------------------
+1. はじめに・動作環境
+------------------------------------------------------------------------
+
+■ 主な特徴
+・5大情報を1画面に集約
+  天気予報、株式・マーケット動向、マルチソースニュース、
+  Xトレンドトップ10、YouTube急上昇トップ10をまとめて確認できます。
+・単一HTMLファイルで完結
+  サーバー構築は不要で、realtime_dashboard.html をブラウザで開くだけで
+  動作します。
+・柔軟なレイアウト変更
+  ドラッグ＆ドロップやボタン操作でモジュールの並び順・幅・表示/非表示を
+  自由にカスタマイズでき、設定は自動保存されます。
+・安心のフォールバック設計
+  APIキー未設定時や通信エラー時でも、自動で基準値・サンプルデータに
+  切り替わり画面が崩れません。
+
+■ 推奨動作環境
+・対応ブラウザ：Google Chrome / Microsoft Edge / Safari / Firefox の最新版
+  （PC・スマートフォン・タブレット対応）
+・ネットワーク：インターネット接続が必要です
+  （画面デザイン・グラフ描画・アイコン表示・リアルタイムデータ取得に使用）
+
+
+------------------------------------------------------------------------
+2. 画面構成と基本操作
+------------------------------------------------------------------------
+
+画面上部には、常に固定表示される「ヘッダー」と「モジュール切替タブバー」が
+あります。
+
+■ ヘッダーの機能
+[デジタル時計 / 最終更新]
+  現在日時を秒単位でリアルタイム表示し、隣にデータの最終更新時刻を表示します。
+
+[都市選択プルダウン]
+  天気予報の対象都市を切り替えます。
+  初期値：愛知県知立市（名古屋・東京・大阪・札幌・福岡・那覇を選択可能）
+
+[任意都市検索]
+  任意の都市名（例：横浜、金沢、京都 など）を入力して検索すると、
+  その地域の天気へ切り替わります。
+
+[一括更新]
+  全5モジュールのデータを最新状態へ手動更新します。
+
+[並べ替え・表示設定]
+  モジュールの表示順・幅・表示ON/OFFを一覧で編集する設定画面を開きます。
+
+[API設定（歯車アイコン）]
+  YouTube APIキー、Finnhub APIキー、X用カスタムURL、自動更新間隔を設定します。
+
+[テーマ切替（月/太陽アイコン）]
+  ダークモードとライトモードを切り替えます（グラフ配色も自動連動します）。
+
+[保存]
+  現在のダッシュボードを realtime_dashboard.html として
+  ローカルにダウンロードします。
+
+■ モジュール切替タブバー＆キーボードショートカット
+ヘッダー直下のタブバーから、「一覧表示（すべて表示）」と
+「個別フォーカス表示（全幅表示）」をワンクリックで切り替えられます。
+キーボード操作にも対応しています。
+
+・[0] キー       ：すべて表示（12カラムBentoグリッド一覧）に戻る
+・[1] 〜 [5] キー：現在の並び順に応じて、1番目〜5番目のモジュールを全幅表示
+・[Esc] キー     ：開いている設定モーダルやYouTube動画プレイヤーを閉じる
+
+※ヒント：各タブには現在の気温・日経平均騰落率・ニュース表示件数などの
+  サマリーバッジが表示されます。
+
+
+------------------------------------------------------------------------
+3. モジュールの並べ替え・レイアウト変更
+------------------------------------------------------------------------
+
+表示順やカード幅は、使いやすい3通りの方法で変更できます。
+変更内容はブラウザ（localStorage）に即時保存され、次回開いたときも維持されます。
+
+■ 方法1：ドラッグ＆ドロップ（一覧表示時）
+1. 各モジュール左上にある「移動」ハンドル（またはヘッダーの余白部分）をつかみます。
+2. 移動したい位置へドラッグして離します。
+3. 移動完了するとカードが青くハイライトされ、上部タブバーの並び順も自動連動します。
+
+■ 方法2：各モジュール右上のクイックボタン
+・[↑] / [↓] ボタン  ：モジュールを1つ前または1つ後ろへ移動します。
+・[広] / [標準] ボタン：カードの横幅を「広（8列）」⇔「標準（4列）」で切り替えます。
+・[最大化 / 最小化]   ：そのモジュールだけを全幅で集中表示（フォーカス表示）します。
+
+■ 方法3：「並べ替え・表示設定」モーダル
+ヘッダーの「並べ替え・表示設定」ボタンから、全モジュールを一括管理できます。
+・行のドラッグ、[先頭] / [↑] / [↓] ボタンで順序変更
+・[標準] / [広] の幅切替
+・[ON / OFF] トグルスイッチで不要なモジュールを一時非表示
+・左下の「初期状態にリセット」で並び順・幅・表示状態をすべて元に戻せます。
+
+
+------------------------------------------------------------------------
+4. 各モジュールの使い方
+------------------------------------------------------------------------
+
+■ (1) 天気予報
+Open-Meteo API（APIキー不要）を利用し、選択した都市の最新気象データを取得します。
+・現在値サマリー
+  天気概況、現在気温、最高/最低気温、体感温度、湿度、降水確率、
+  風速と16方位の風向、気圧、UV指数を表示します。
+・予報の日時表示
+  見出しの下に「11月28日 10:15 時点の予報」のように、データの日付と時刻を
+  表示します（取得失敗時は「サンプル値」と表示）。
+・3つの表示タブ
+  1) 時間毎 (24時間)
+     気温（°C）と湿度（%）の2軸折れ線グラフと、横スクロール可能な
+     1時間ごとの詳細カードを表示します。
+  2) 今日・明日 (詳細)
+     今日・明日の「朝（06時）・昼（12時）・夕（18時）・夜（21時）」の
+     天気・気温・湿度・降水確率を比較できます。
+  3) 週間 (7日間)
+     7日分の天気・降水確率・湿度・風速と、最低〜最高気温を視覚的に
+     比較できるレンジバーを表示します。
+
+■ (2) 株式・マーケット動向
+カテゴリ別タブ（すべて / 主要指数 / 為替・暗号資産 / 個別銘柄）で切り替えられます。
+・主要指数
+  日経平均、TOPIX、NYダウ、S&P 500、NASDAQ の現在値と騰落率をカードで
+  一覧表示します。各カードのリンクから Yahoo!ファイナンスの詳細ページへ
+  直接移動できます。
+・為替・暗号資産
+  USD/JPY、EUR/JPY（ExchangeRate-API）および
+  BTC/JPY、ETH/JPY（CoinGecko）をリアルタイム取得します。
+・注目個別銘柄
+  トヨタ自動車、東京エレクトロン、ソフトバンクG、ソニーグループ、NVIDIA、Apple を
+  一覧表示します。各指数や銘柄のリンクから Yahoo!ファイナンスの詳細ページへ
+  直接移動できます。
+・日付・時刻の表示
+  見出しの下に更新日時（例：ライブ取得済 11月28日 10:15 更新）を表示します。
+  基準値表示のときは「日本株 11月27日 15:30 終値 / 米国株 11月25日 終値」
+  のように、基準となる日付と時刻を表示します。
+
+■ (3) マルチソースニュース
+NHK、経済・金融、IT・テック、国際の4ソースから、各ソース最新6件ずつ
+（合計最大24件）を自動取得します。
+・複数ソースON/OFF
+  各ソースボタンをクリックして表示する媒体を自由に組み合わせられます。
+・単一ソース表示
+  各ソースボタン右端の「のみ」を押すと、その媒体だけに絞り込めます。
+  全選択に戻す場合は「すべて選択」を押します。
+・キーワード検索＆鮮度フィルター
+  検索欄で見出し・要約を絞り込めるほか、プルダウンから
+  「24時間以内」「3日以内」「7日以内（初期値）」「30日以内」を選択できます。
+・ゆったり読めるカード表示
+  1件ごとの表示を縦に広く取り、見出しは最大3行、要約は最大3行まで
+  大きめの文字で表示します。件数が多い場合は一覧内をスクロールしてください。
+
+■ (4) X（旧Twitter）トレンドトップ10
+・キーワード検索
+  上部の検索欄に任意のワードを入力して「X検索」ボタンを押すと、
+  Xの検索結果ページを新しいタブで直接開きます。
+・カテゴリ絞り込み
+  「総合」「ニュース」「テック」「エンタメ」タブで話題を絞り込めます。
+・各トレンド項目をクリックすると、実際の X 検索結果ページを新しいタブで開きます。
+・週間トレンドの期間表示
+  見出しの下に「週間トレンド 11月22日〜11月28日」のように、直近7日間の
+  期間（月日）を表示します。
+
+■ (5) YouTube 急上昇・人気トップ10
+・キーワード検索
+  上部の検索欄に任意のワードを入力して「YT検索」ボタンを押すと、
+  YouTubeの検索結果ページを新しいタブで直接開きます。
+・カテゴリ絞り込み
+  「すべて」「音楽」「ニュース・経済」「テック・AI」「ゲーム」で絞り込めます。
+・週間トレンドの期間表示
+  見出しの下に「週間トレンド 11月22日〜11月28日」のように、直近7日間の
+  期間（月日）を表示します。
+・直接視聴
+  サムネイル、動画タイトル、「YouTubeで視聴」ボタンをクリックすると、
+  YouTubeの該当動画ページへ直接遷移します。
+・画面内再生
+  各動画カードの「ここですぐ再生」ボタンを押すと、ダッシュボードを離れずに
+  モーダルプレイヤー上でそのまま再生できます。
+
+
+------------------------------------------------------------------------
+5. ステータスバッジの見方
+------------------------------------------------------------------------
+
+各モジュール右上のバッジで、データの取得状況を確認できます。
+
+・緑（LIVE）
+  外部API・RSSから最新のリアルタイムデータを正常に取得しています。
+
+・青（為替/暗号LIVE）
+  為替・暗号資産はリアルタイム取得済みで、株価指数は基準値で補完表示しています。
+
+・黄（DEMO / 基準値表示 / 厳選10選）
+  APIキー未設定、または通信制限・オフライン等のため、
+  内蔵の最新基準値・厳選リストを表示しています。
+
+
+------------------------------------------------------------------------
+6. API設定と自動更新
+------------------------------------------------------------------------
+
+ヘッダーの歯車アイコン（API設定）から、以下の拡張設定を行えます。
+
+1) YouTube Data API v3 キー（任意）
+   Google Cloud で発行した API キーを設定すると、日本の最新急上昇トップ10
+   （実サムネイル・実再生回数付き）をリアルタイム取得します。
+
+2) Finnhub API キー（任意）
+   Finnhub の無料トークンを設定すると、注目個別銘柄のうち米国株
+   （NVIDIA・Apple）のリアルタイム株価取得を強化します。
+
+3) Xトレンド カスタムJSONエンドポイントURL（任意）
+   独自に用意した JSON 配信URL（CORS許可済み）を設定すると、
+   Xトレンドをライブ取得できます。
+
+   【対応JSON形式の例】
+   [
+     {
+       "topic": "#トレンドワード",
+       "cat": "news",
+       "posts": "12.5万ポスト",
+       "surge": 90,
+       "tag": "経済"
+     }
+   ]
+   ※ "cat" は "news" / "tech" / "ent" のいずれかを指定してください。
+
+4) 自動更新間隔
+   「手動更新のみ」「5分ごとに自動更新」「15分ごとに自動更新」から選択できます。
+
+※プライバシー・セキュリティについて
+  入力されたAPIキーや各種設定は、ご利用中のブラウザの localStorage にのみ
+  保存されます。第三者の管理サーバーへ送信・収集されることはありません。
+
+
+------------------------------------------------------------------------
+7. トラブルシューティング・よくある質問
+------------------------------------------------------------------------
+
+Q. モジュールをすべて非表示にしてしまい、画面が空になりました。
+A. 画面中央に表示される「並べ替え・表示設定を開く」から各スイッチをONにするか、
+   「初期状態に戻す」ボタンを押してください。
+
+Q. ニュースや株価が「DEMO」や「基準値表示」のままになります。
+A. ブラウザから外部サイトへ直接アクセスする際、公開プロキシやRSS変換サービスの
+   一時的なアクセス制限（レート制限）により取得できない場合があります。
+   少し時間をおいてヘッダーの「一括更新」を押すか、API設定でキーを登録して
+   お試しください。
+
+Q. 並べ替えた直後にグラフのサイズがわずかにずれることがあります。
+A. 本ダッシュボードは幅変更や並び替え後に自動でグラフを再描画しますが、
+   環境によって反映が遅れた場合はウィンドウサイズを少し変えるか、
+   タブを一度切り替えると正常に整います。
+
+Q. 画面上の設定や保存データを完全に初期化したいです。
+A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の「初期状態にリセット」を
+   使用してください。APIキーや都市設定を含めてすべて消去したい場合は、
+   ブラウザの開発者ツール（Application → Local Storage）から
+   "rt_dash_" で始まる項目を削除してください。
+
+========================================================================
+以上
+========================================================================</script>
+
+  <!-- =====================================================================
+       アプリケーション JavaScript（単一ファイル完結）
+  ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+         1. 定数・メタデータ・ストレージキー定義
+      =================================================================== */
+      const STORAGE_KEYS = {
+        theme:    'rt_dash_theme_v4',
+        layout:   'rt_dash_layout_v4',
+        settings: 'rt_dash_settings_v4',
+        city:     'rt_dash_city_v4',
+        newsSrc:  'rt_dash_news_sources_v4',
+      };
+
+      const MODULE_IDS = ['weather', 'market', 'news', 'xtrend', 'youtube'];
+
+      const MODULE_META = {
+        weather: { label: '天気予報',         icon: 'cloud-sun',   accent: 'bg-sky-500/15 text-sky-600 dark:text-sky-400' },
+        market:  { label: '株式・マーケット', icon: 'trending-up', accent: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
+        news:    { label: 'ニュース',         icon: 'newspaper',   accent: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400' },
+        xtrend:  { label: 'X トレンド',       icon: 'hash',        accent: 'bg-slate-800 text-white dark:bg-white dark:text-slate-900' },
+        youtube: { label: 'YouTube 急上昇',   icon: 'youtube',     accent: 'bg-rose-500/15 text-rose-600 dark:text-rose-400' },
+      };
+
+      // 幅切替定義（std: 標準 4列 ⇔ wide: 広 8列）
+      const SPAN_MAP = {
+        std:  { cls: 'lg:col-span-4', label: '標準', next: 'wide' },
+        wide: { cls: 'lg:col-span-8', label: '広',   next: 'std'  },
+      };
+
+      const DEFAULT_LAYOUT_STATE = {
+        order: ['weather', 'market', 'news', 'xtrend', 'youtube'],
+        spans: {
+          weather: 'wide',
+          market:  'std',
+          news:    'std',
+          xtrend:  'std',
+          youtube: 'std',
+        },
+        visible: {
+          weather: true,
+          market:  true,
+          news:    true,
+          xtrend:  true,
+          youtube: true,
+        },
+        activeTab: 'all',
+      };
+
+      const NEWS_SOURCES = [
+        { key: 'nhk',  label: 'NHK',       badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',           rss: 'https://www.nhk.or.jp/rss/news/cat0.xml' },
+        { key: 'econ', label: '経済・金融', badge: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300', rss: 'https://www.nhk.or.jp/rss/news/cat5.xml' },
+        { key: 'tech', label: 'IT・テック', badge: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',   rss: 'https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml' },
+        { key: 'intl', label: '国際',       badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',       rss: 'https://www.nhk.or.jp/rss/news/cat6.xml' },
+      ];
+
+      /* ===================================================================
+         2. 状態管理オブジェクト
+      =================================================================== */
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      let layoutState = clone(DEFAULT_LAYOUT_STATE);
+      let gridSortable = null;
+      let modalSortable = null;
+      let draggedCardId = null;
+      let draggedModalId = null;
+      let autoRefreshTimer = null;
+      const highlightTimers = {};
+
+      // 取扱説明書モーダルの検索状態
+      const manualState = {
+        rawText: '',
+        hitCount: 0,
+        activeIndex: -1,
+        copyResetTimer: null,
+      };
+
+      const appState = {
+        city: { name: '愛知県知立市', lat: 35.0028, lon: 137.0497 },
+        settings: {
+          youtubeApiKey: '',
+          finnhubApiKey: '',
+          xEndpoint: '',
+          refreshIntervalMin: 0,
+        },
+        weatherTab: 'hourly',
+        weatherData: null,
+        marketTab: 'all',
+        selectedIndexSymbol: '^N225',
+        selectedTimeframe: '1D',
+        marketIndices: [],
+        marketFxCrypto: [],
+        marketStocks: [],
+        newsActiveSources: { nhk: true, econ: true, tech: true, intl: true },
+        newsSearch: '',
+        newsMaxAgeDays: 7,
+        newsItems: [],
+        xCat: 'all',
+        xItems: [],
+        ytCat: 'all',
+        youtubeItems: [],
+        charts: {
+          weatherHourly: null,
+          marketArea: null,
+        },
+      };
+
+      /* ===================================================================
+         3. ユーティリティ関数（エスケープ・バッジ・トースト・アイコン・時計）
+      =================================================================== */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeRegExp(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function renderIcons() {
+        try {
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        } catch (err) {
+          console.warn('Lucideアイコン描画スキップ:', err);
+        }
+      }
+
+      function setStatusBadge(id, mode, customText) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (mode === 'live') {
+          el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>${escapeHtml(customText || 'LIVE')}`;
+        } else if (mode === 'partial') {
+          el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 shrink-0';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>${escapeHtml(customText || '一部LIVE')}`;
+        } else {
+          el.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0';
+          el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${escapeHtml(customText || 'DEMO')}`;
+        }
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const tone = type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'error'
+            ? 'bg-rose-600 text-white'
+            : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${tone}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      async function fetchWithTimeout(url, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs || 7000);
+        try {
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        const pad = (n) => String(n).padStart(2, '0');
+        const str = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}(${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        const el = document.getElementById('live-clock');
+        if (el) el.textContent = str;
+      }
+
+      function formatRelativeAndExact(dateObj) {
+        if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '日時不明';
+        const diffMs = Date.now() - dateObj.getTime();
+        const diffMin = Math.max(0, Math.floor(diffMs / 60000));
+        let rel = '';
+        if (diffMin < 1) rel = 'たった今';
+        else if (diffMin < 60) rel = `${diffMin}分前`;
+        else if (diffMin < 1440) rel = `${Math.floor(diffMin / 60)}時間前`;
+        else rel = `${Math.floor(diffMin / 1440)}日前`;
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const exact = `${pad(dateObj.getMonth() + 1)}/${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+        return `${rel} (${exact})`;
+      }
+
+      function isDarkMode() {
+        return document.documentElement.classList.contains('dark');
+      }
+
+      function applyTheme(dark) {
+        document.documentElement.classList.toggle('dark', dark);
+        const icon = document.getElementById('theme-icon');
+        if (icon) {
+          icon.setAttribute('data-lucide', dark ? 'sun' : 'moon');
+          renderIcons();
+        }
+        try {
+          localStorage.setItem(STORAGE_KEYS.theme, dark ? 'dark' : 'light');
+        } catch (err) {}
+        if (appState.weatherData) renderWeatherHourlyChart();
+        if (appState.marketIndices.length > 0) renderMarketChart();
+      }
+
+      /* ===================================================================
+         4. レイアウト管理（SortableJS・実DOM並替・幅切替・フォーカス・永続化）
+      =================================================================== */
+      function loadLayoutState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.layout);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+
+          if (Array.isArray(saved.order)) {
+            const valid = saved.order.filter((id) => MODULE_IDS.includes(id));
+            const unique = [...new Set(valid)];
+            MODULE_IDS.forEach((id) => { if (!unique.includes(id)) unique.push(id); });
+            layoutState.order = unique;
+          }
+          if (saved.spans && typeof saved.spans === 'object') {
+            MODULE_IDS.forEach((id) => {
+              const rawSpan = saved.spans[id] === 'full' ? 'wide' : saved.spans[id];
+              if (SPAN_MAP[rawSpan]) layoutState.spans[id] = rawSpan;
+            });
+          }
+          if (saved.visible && typeof saved.visible === 'object') {
+            MODULE_IDS.forEach((id) => {
+              if (typeof saved.visible[id] === 'boolean') layoutState.visible[id] = saved.visible[id];
+            });
+          }
+          if (saved.activeTab === 'all' || MODULE_IDS.includes(saved.activeTab)) {
+            layoutState.activeTab = saved.activeTab;
+          }
+        } catch (err) {
+          layoutState = clone(DEFAULT_LAYOUT_STATE);
+        }
+      }
+
+      function saveLayoutState() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.layout, JSON.stringify(layoutState));
+        } catch (err) {}
+      }
+
+      function safeResizeCharts() {
+        const doResize = () => {
+          try { if (appState.charts.weatherHourly) appState.charts.weatherHourly.resize(); } catch (e) {}
+          try { if (appState.charts.marketArea) appState.charts.marketArea.resize(); } catch (e) {}
+        };
+        requestAnimationFrame(doResize);
+        setTimeout(doResize, 120);
+        setTimeout(doResize, 320);
+      }
+
+      function flashMovedCard(moduleId) {
+        if (!moduleId) return;
+        const card = document.querySelector(`.module-card[data-module-id="${moduleId}"]`);
+        if (!card) return;
+        if (highlightTimers[moduleId]) clearTimeout(highlightTimers[moduleId]);
+        card.classList.add('ring-4', 'ring-sky-500/80', 'border-sky-400', 'dark:border-sky-400');
+        highlightTimers[moduleId] = setTimeout(() => {
+          card.classList.remove('ring-4', 'ring-sky-500/80', 'border-sky-400', 'dark:border-sky-400');
+        }, 900);
+      }
+
+      function applyLayout(highlightModuleId) {
+        const grid = document.getElementById('dashboard-grid');
+        const tabOrdered = document.getElementById('module-tabs-ordered');
+        if (!grid) return;
+
+        const isFocus = layoutState.activeTab !== 'all';
+        const visibleOrder = layoutState.order.filter((id) => layoutState.visible[id]);
+
+        if (gridSortable) {
+          gridSortable.option('disabled', isFocus);
+        }
+
+        // 1) 実DOMレベルで各カードセクションを order 順に配置
+        layoutState.order.forEach((id, idx) => {
+          const card = grid.querySelector(`.module-card[data-module-id="${id}"]`);
+          if (!card) return;
+
+          grid.appendChild(card);
+
+          const shouldShow = isFocus ? (layoutState.activeTab === id) : Boolean(layoutState.visible[id]);
+          card.classList.toggle('hidden', !shouldShow);
+
+          card.classList.remove('lg:col-span-4', 'lg:col-span-8', 'lg:col-span-12');
+          const spanKey = SPAN_MAP[layoutState.spans[id]] ? layoutState.spans[id] : 'std';
+          if (isFocus) {
+            card.classList.add('lg:col-span-12');
+          } else {
+            card.classList.add(SPAN_MAP[spanKey].cls);
+          }
+
+          card.querySelectorAll('.grid-only-ctrl').forEach((el) => {
+            el.classList.toggle('hidden', isFocus);
+          });
+
+          const upBtn = card.querySelector('.module-move-up');
+          const downBtn = card.querySelector('.module-move-down');
+          const vIdx = visibleOrder.indexOf(id);
+          if (upBtn) upBtn.disabled = isFocus ? (idx === 0) : (vIdx <= 0 && idx === 0);
+          if (downBtn) downBtn.disabled = isFocus ? (idx === layoutState.order.length - 1) : (vIdx === visibleOrder.length - 1 && idx === layoutState.order.length - 1);
+
+          const spanLabel = card.querySelector('.span-label');
+          if (spanLabel) spanLabel.textContent = SPAN_MAP[spanKey].label;
+
+          const focusBtn = card.querySelector('.module-focus-btn');
+          if (focusBtn) {
+            focusBtn.title = isFocus ? 'すべて表示へ戻る' : '全幅フォーカス表示';
+            focusBtn.innerHTML = `<i data-lucide="${isFocus ? 'minimize-2' : 'maximize-2'}" class="w-3.5 h-3.5 pointer-events-none"></i>`;
+          }
+        });
+
+        // 2) 上部固定タブバーの並び順も moduleOrder に連動
+        if (tabOrdered) {
+          layoutState.order.forEach((id, idx) => {
+            const tabBtn = tabOrdered.querySelector(`button[data-tab-module="${id}"]`);
+            if (!tabBtn) return;
+            tabOrdered.appendChild(tabBtn);
+            const kbd = tabBtn.querySelector('.tab-shortcut-key');
+            if (kbd) kbd.textContent = String(idx + 1);
+            tabBtn.title = `ショートカットキー: ${idx + 1}（${MODULE_META[id].label}を全幅表示）`;
+          });
+        }
+
+        // 3) タブバーのアクティブ状態と件数更新
+        const allBadge = document.getElementById('tab-badge-all');
+        if (allBadge) allBadge.textContent = String(visibleOrder.length);
+
+        document.querySelectorAll('.view-tab-btn').forEach((btn) => {
+          const active = btn.dataset.viewTab === layoutState.activeTab;
+          btn.setAttribute('aria-selected', String(active));
+          btn.className = `view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer ${
+            active
+              ? 'bg-indigo-600 text-white font-bold shadow-sm'
+              : 'bg-white dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 font-semibold'
+          }`;
+        });
+
+        // 4) フォーカスモードバー＆空表示制御
+        const focusBanner = document.getElementById('focus-mode-banner');
+        const focusLabel = document.getElementById('focus-mode-label');
+        if (focusBanner) focusBanner.classList.toggle('hidden', !isFocus);
+        if (isFocus && focusLabel && MODULE_META[layoutState.activeTab]) {
+          focusLabel.textContent = MODULE_META[layoutState.activeTab].label;
+        }
+
+        const emptyEl = document.getElementById('empty-layout-state');
+        if (emptyEl) emptyEl.classList.toggle('hidden', isFocus || visibleOrder.length > 0);
+
+        const layoutModal = document.getElementById('layout-modal');
+        if (layoutModal && !layoutModal.classList.contains('hidden')) {
+          renderLayoutModalList();
+        }
+
+        if (appState.newsItems.length > 0) renderNewsList();
+        if (appState.youtubeItems.length > 0) renderYouTubeList();
+
+        renderIcons();
+
+        if (highlightModuleId && !isFocus) {
+          flashMovedCard(highlightModuleId);
+        }
+
+        safeResizeCharts();
+      }
+
+      function moveModule(moduleId, delta, showFeedback) {
+        const currentIdx = layoutState.order.indexOf(moduleId);
+        if (currentIdx === -1) return;
+
+        const modalEl = document.getElementById('layout-modal');
+        const modalOpen = modalEl && !modalEl.classList.contains('hidden');
+        if (!modalOpen && layoutState.activeTab !== 'all') {
+          layoutState.activeTab = 'all';
+        }
+
+        let targetIdx = currentIdx + delta;
+        if (!modalOpen) {
+          while (targetIdx >= 0 && targetIdx < layoutState.order.length && !layoutState.visible[layoutState.order[targetIdx]]) {
+            targetIdx += delta;
+          }
+        }
+        if (targetIdx < 0 || targetIdx >= layoutState.order.length || targetIdx === currentIdx) return;
+
+        const nextOrder = [...layoutState.order];
+        const moved = nextOrder.splice(currentIdx, 1)[0];
+        nextOrder.splice(targetIdx, 0, moved);
+        layoutState.order = nextOrder;
+
+        saveLayoutState();
+        applyLayout(moduleId);
+        if (showFeedback !== false) {
+          const newPos = layoutState.order.indexOf(moduleId) + 1;
+          showToast(`${MODULE_META[moduleId].label}を${newPos}番目に移動しました`, 'success');
+        }
+      }
+
+      function reorderModule(fromId, toId) {
+        if (!fromId || !toId || fromId === toId) return;
+        const fromIdx = layoutState.order.indexOf(fromId);
+        const toIdx = layoutState.order.indexOf(toId);
+        if (fromIdx === -1 || toIdx === -1) return;
+
+        const nextOrder = [...layoutState.order];
+        const moved = nextOrder.splice(fromIdx, 1)[0];
+        nextOrder.splice(toIdx, 0, moved);
+        layoutState.order = nextOrder;
+
+        saveLayoutState();
+        applyLayout(fromId);
+        const newPos = layoutState.order.indexOf(fromId) + 1;
+        showToast(`${MODULE_META[fromId].label}を${newPos}番目に移動しました`, 'success');
+      }
+
+      function moveModuleToTop(moduleId) {
+        const idx = layoutState.order.indexOf(moduleId);
+        if (idx <= 0) return;
+        const nextOrder = [...layoutState.order];
+        const moved = nextOrder.splice(idx, 1)[0];
+        nextOrder.unshift(moved);
+        layoutState.order = nextOrder;
+
+        saveLayoutState();
+        applyLayout(moduleId);
+        showToast(`${MODULE_META[moduleId].label}を1番目に移動しました`, 'success');
+      }
+
+      function setModuleSpan(moduleId, spanKey) {
+        const current = SPAN_MAP[layoutState.spans[moduleId]] ? layoutState.spans[moduleId] : 'std';
+        const next = spanKey && SPAN_MAP[spanKey] ? spanKey : SPAN_MAP[current].next;
+        layoutState.spans[moduleId] = next;
+        saveLayoutState();
+        applyLayout(moduleId);
+        showToast(`${MODULE_META[moduleId].label}の幅を「${SPAN_MAP[next].label}」に変更しました`, 'info');
+      }
+
+      function toggleModuleVisible(moduleId) {
+        layoutState.visible[moduleId] = !layoutState.visible[moduleId];
+        saveLayoutState();
+        applyLayout();
+        showToast(`${MODULE_META[moduleId].label}を${layoutState.visible[moduleId] ? '表示' : '非表示'}にしました`, 'info');
+      }
+
+      function setActiveTab(tabId) {
+        if (tabId !== 'all' && !MODULE_IDS.includes(tabId)) return;
+        layoutState.activeTab = tabId;
+        saveLayoutState();
+        applyLayout();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function resetLayoutToDefault() {
+        layoutState = clone(DEFAULT_LAYOUT_STATE);
+        saveLayoutState();
+        applyLayout();
+        showToast('モジュールの並べ替え・幅・表示を初期状態にリセットしました', 'info');
+      }
+
+      function initModuleCardsInteraction() {
+        const grid = document.getElementById('dashboard-grid');
+        const cards = document.querySelectorAll('.module-card');
+
+        cards.forEach((card) => {
+          const moduleId = card.dataset.moduleId;
+          const upBtn = card.querySelector('.module-move-up');
+          const downBtn = card.querySelector('.module-move-down');
+          const spanBtn = card.querySelector('.module-span-btn');
+          const focusBtn = card.querySelector('.module-focus-btn');
+
+          if (upBtn) upBtn.addEventListener('click', (e) => { e.stopPropagation(); moveModule(moduleId, -1); });
+          if (downBtn) downBtn.addEventListener('click', (e) => { e.stopPropagation(); moveModule(moduleId, 1); });
+          if (spanBtn) spanBtn.addEventListener('click', (e) => { e.stopPropagation(); setModuleSpan(moduleId); });
+          if (focusBtn) focusBtn.addEventListener('click', (e) => { e.stopPropagation(); setActiveTab(layoutState.activeTab === moduleId ? 'all' : moduleId); });
+        });
+
+        // SortableJS 初期化（iframe・スマホ対応）
+        if (grid && typeof window.Sortable === 'function') {
+          if (gridSortable) gridSortable.destroy();
+          gridSortable = window.Sortable.create(grid, {
+            animation: 200,
+            forceFallback: true,
+            fallbackOnBody: true,
+            fallbackTolerance: 4,
+            swapThreshold: 0.65,
+            handle: '.drag-handle, .module-header',
+            filter: 'button, a, input, select, textarea, canvas, .no-drag',
+            preventOnFilter: false,
+            ghostClass: 'sortable-ghost',
+            chosenClass: 'sortable-chosen',
+            dragClass: 'sortable-drag',
+            onEnd: (evt) => {
+              if (evt.oldIndex === evt.newIndex) return;
+              const movedId = evt.item && evt.item.dataset ? evt.item.dataset.moduleId : null;
+              const domIds = Array.from(grid.querySelectorAll(':scope > .module-card'))
+                .map((el) => el.dataset.moduleId)
+                .filter((id) => MODULE_IDS.includes(id));
+              if (domIds.length === MODULE_IDS.length) {
+                layoutState.order = domIds;
+                saveLayoutState();
+                applyLayout(movedId);
+                if (movedId && MODULE_META[movedId]) {
+                  const pos = layoutState.order.indexOf(movedId) + 1;
+                  showToast(`${MODULE_META[movedId].label}を${pos}番目に移動しました`, 'success');
+                }
+              }
+            },
+          });
+          return;
+        }
+
+        // フォールバック：ネイティブ Drag & Drop
+        const clearDropStyles = () => {
+          cards.forEach((c) => {
+            c.classList.remove('ring-4', 'ring-sky-500', 'opacity-40');
+          });
+        };
+
+        cards.forEach((card) => {
+          const moduleId = card.dataset.moduleId;
+          card.setAttribute('draggable', 'true');
+          card.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.drag-handle')) { card.dataset.dragAllowed = 'true'; return; }
+            const interactive = Boolean(e.target.closest('button, a, input, select, textarea, canvas, .no-drag'));
+            const inHeader = Boolean(e.target.closest('.module-header'));
+            card.dataset.dragAllowed = (!interactive && inHeader) ? 'true' : 'false';
+          });
+          card.addEventListener('dragstart', (e) => {
+            if (layoutState.activeTab !== 'all' || card.dataset.dragAllowed === 'false') {
+              e.preventDefault();
+              return;
+            }
+            draggedCardId = moduleId;
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', moduleId); } catch (err) {}
+            requestAnimationFrame(() => card.classList.add('opacity-40'));
+          });
+          card.addEventListener('dragover', (e) => {
+            if (!draggedCardId || layoutState.activeTab !== 'all') return;
+            e.preventDefault();
+            if (draggedCardId !== moduleId) card.classList.add('ring-4', 'ring-sky-500');
+          });
+          card.addEventListener('dragleave', () => card.classList.remove('ring-4', 'ring-sky-500'));
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const fromId = draggedCardId || e.dataTransfer.getData('text/plain');
+            clearDropStyles();
+            draggedCardId = null;
+            if (fromId && fromId !== moduleId) reorderModule(fromId, moduleId);
+          });
+          card.addEventListener('dragend', () => {
+            clearDropStyles();
+            draggedCardId = null;
+          });
+        });
+      }
+
+      function renderLayoutModalList() {
+        const listEl = document.getElementById('layout-modal-list');
+        const focusNotice = document.getElementById('modal-focus-notice');
+        if (!listEl) return;
+
+        if (focusNotice) focusNotice.classList.toggle('hidden', layoutState.activeTab === 'all');
+        if (modalSortable) {
+          modalSortable.destroy();
+          modalSortable = null;
+        }
+
+        const useNativeFallback = typeof window.Sortable !== 'function';
+
+        listEl.innerHTML = layoutState.order.map((id, idx) => {
+          const meta = MODULE_META[id];
+          const isVis = Boolean(layoutState.visible[id]);
+          const spanKey = SPAN_MAP[layoutState.spans[id]] ? layoutState.spans[id] : 'std';
+          return `
+            <div data-modal-id="${id}" ${useNativeFallback ? 'draggable="true"' : ''}
+              class="modal-layout-row flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl border transition ${
+                isVis
+                  ? 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
+                  : 'bg-slate-100/60 dark:bg-slate-900/50 border-dashed border-slate-300 dark:border-slate-800 opacity-65'
+              }">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="modal-drag-handle p-1.5 rounded-lg bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/25 text-indigo-600 dark:text-indigo-300 cursor-grab active:cursor-grabbing shrink-0 touch-none" title="ドラッグで並べ替え">
+                  <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+                </div>
+                <span class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <div class="w-8 h-8 rounded-xl ${meta.accent} flex items-center justify-center shrink-0">
+                  <i data-lucide="${meta.icon}" class="w-4 h-4 pointer-events-none"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold truncate">${escapeHtml(meta.label)}</div>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400">${isVis ? '表示中' : '非表示'} ・ 幅: ${SPAN_MAP[spanKey].label}</div>
+                </div>
+              </div>
+
+              <div class="no-drag flex flex-wrap items-center gap-2 ml-auto">
+                <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 dark:bg-slate-900 text-[10px] font-bold">
+                  ${['std', 'wide'].map((sk) => `
+                    <button type="button" data-m-span="${sk}"
+                      class="modal-span-btn px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                        spanKey === sk ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }">${SPAN_MAP[sk].label}</button>
+                  `).join('')}
+                </div>
+
+                <button type="button" role="switch" aria-checked="${isVis}" title="表示/非表示を切替"
+                  class="modal-vis-btn inline-flex items-center gap-1.5 px-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer transition">
+                  <span class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${isVis ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}">
+                    <span class="inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${isVis ? 'translate-x-4' : 'translate-x-1'}"></span>
+                  </span>
+                  <span class="text-[10px] font-bold ${isVis ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${isVis ? 'ON' : 'OFF'}</span>
+                </button>
+
+                <div class="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5">
+                  <button type="button" class="modal-top-btn px-1.5 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
+                    title="一番上へ移動" ${idx === 0 ? 'disabled' : ''}>先頭</button>
+                  <button type="button" class="modal-up-btn p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
+                    title="上へ移動" ${idx === 0 ? 'disabled' : ''}>
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>
+                  </button>
+                  <button type="button" class="modal-down-btn p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
+                    title="下へ移動" ${idx === layoutState.order.length - 1 ? 'disabled' : ''}>
+                    <i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.modal-layout-row').forEach((row) => {
+          const id = row.dataset.modalId;
+          row.querySelector('.modal-top-btn')?.addEventListener('click', () => moveModuleToTop(id));
+          row.querySelector('.modal-up-btn')?.addEventListener('click', () => moveModule(id, -1));
+          row.querySelector('.modal-down-btn')?.addEventListener('click', () => moveModule(id, 1));
+          row.querySelector('.modal-vis-btn')?.addEventListener('click', () => toggleModuleVisible(id));
+          row.querySelectorAll('.modal-span-btn').forEach((b) => {
+            b.addEventListener('click', () => setModuleSpan(id, b.dataset.mSpan));
+          });
+
+          if (useNativeFallback) {
+            row.addEventListener('dragstart', (e) => {
+              draggedModalId = id;
+              try { e.dataTransfer.setData('text/plain', id); } catch (err) {}
+            });
+            row.addEventListener('dragover', (e) => { e.preventDefault(); });
+            row.addEventListener('drop', (e) => {
+              e.preventDefault();
+              const fromId = draggedModalId || e.dataTransfer.getData('text/plain');
+              draggedModalId = null;
+              if (fromId && fromId !== id) reorderModule(fromId, id);
+            });
+          }
+        });
+
+        if (!useNativeFallback) {
+          modalSortable = window.Sortable.create(listEl, {
+            animation: 200,
+            forceFallback: true,
+            fallbackOnBody: true,
+            handle: '.modal-drag-handle, .modal-layout-row',
+            filter: 'button, .no-drag',
+            preventOnFilter: false,
+            ghostClass: 'sortable-ghost',
+            chosenClass: 'sortable-chosen',
+            dragClass: 'sortable-drag',
+            onEnd: (evt) => {
+              if (evt.oldIndex === evt.newIndex) return;
+              const movedId = evt.item && evt.item.dataset ? evt.item.dataset.modalId : null;
+              const newOrder = Array.from(listEl.querySelectorAll(':scope > .modal-layout-row'))
+                .map((r) => r.dataset.modalId)
+                .filter((mid) => MODULE_IDS.includes(mid));
+              if (newOrder.length === MODULE_IDS.length) {
+                layoutState.order = newOrder;
+                saveLayoutState();
+                applyLayout(movedId);
+                if (movedId && MODULE_META[movedId]) {
+                  const pos = layoutState.order.indexOf(movedId) + 1;
+                  showToast(`${MODULE_META[movedId].label}を${pos}番目に移動しました`, 'success');
+                }
+              }
+            },
+          });
+        }
+
+        renderIcons();
+      }
+
+      /* ===================================================================
+         5. モジュール 1：天気予報（Open-Meteo API ＋ 知立市フォールバック）
+      =================================================================== */
+      function getWeatherMeta(code) {
+        if (code === 0) return { label: '快晴', icon: 'sun', color: 'text-amber-500' };
+        if (code === 1 || code === 2) return { label: '晴れ時々曇り', icon: 'cloud-sun', color: 'text-sky-500' };
+        if (code === 3) return { label: '曇り', icon: 'cloud', color: 'text-slate-500' };
+        if (code === 45 || code === 48) return { label: '霧', icon: 'cloud-fog', color: 'text-slate-400' };
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { label: '雨', icon: 'cloud-rain', color: 'text-blue-500' };
+        if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: '雪', icon: 'cloud-snow', color: 'text-cyan-400' };
+        if (code >= 95) return { label: '雷雨', icon: 'cloud-lightning', color: 'text-violet-500' };
+        return { label: '小雨', icon: 'cloud-drizzle', color: 'text-sky-500' };
+      }
+
+      function degreeToCompass16(deg) {
+        if (deg == null || isNaN(deg)) return '--';
+        const dirs = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'];
+        return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+      }
+
+      function buildFallbackWeather() {
+        const now = new Date();
+        now.setMinutes(0, 0, 0);
+        const hourlyTime = [], hourlyTemp = [], hourlyHum = [], hourlyPrecip = [], hourlyWind = [], hourlyCode = [], hourlyApparent = [];
+        for (let i = 0; i < 48; i++) {
+          const dt = new Date(now.getTime() + i * 3600 * 1000);
+          const h = dt.getHours();
+          const pad = (n) => String(n).padStart(2, '0');
+          hourlyTime.push(`${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(h)}:00`);
+          const wave = Math.sin(((h - 6) / 24) * Math.PI * 2);
+          const temp = Number((9.2 + wave * 3.0 + (i >= 24 ? 1.5 : 0)).toFixed(1));
+          const hum = Math.round(Math.min(95, Math.max(48, 84 - wave * 14 - (i >= 24 ? 12 : 0))));
+          hourlyTemp.push(temp);
+          hourlyApparent.push(Number((temp - 1.4).toFixed(1)));
+          hourlyHum.push(hum);
+          hourlyPrecip.push(i < 10 ? 80 : i < 20 ? 45 : 15);
+          hourlyWind.push(Number((3.4 + (i % 5) * 0.4).toFixed(1)));
+          hourlyCode.push(i < 10 ? 61 : i < 20 ? 3 : 1);
+        }
+
+        const dailyTime = [], dailyCode = [], dailyMax = [], dailyMin = [], dailyPrecip = [], dailyWind = [], dailyHum = [];
+        const baseCodes = [61, 1, 2, 0, 3, 61, 1];
+        const baseMax = [12.0, 14.8, 14.1, 15.6, 12.9, 11.5, 14.2];
+        const baseMin = [7.0, 6.1, 5.7, 6.4, 7.2, 5.9, 5.4];
+        for (let d = 0; d < 7; d++) {
+          const dt = new Date(now.getTime() + d * 86400 * 1000);
+          dailyTime.push(dt.toISOString().slice(0, 10));
+          dailyCode.push(baseCodes[d]);
+          dailyMax.push(baseMax[d]);
+          dailyMin.push(baseMin[d]);
+          dailyPrecip.push(baseCodes[d] === 61 ? 80 : baseCodes[d] === 3 ? 35 : 10);
+          dailyWind.push(Number((3.6 + (d % 3) * 0.6).toFixed(1)));
+          dailyHum.push(baseCodes[d] === 61 ? 87 : 64);
+        }
+
+        return {
+          current: {
+            temperature_2m: 8.2,
+            apparent_temperature: 6.4,
+            relative_humidity_2m: 87,
+            weather_code: 61,
+            wind_speed_10m: 3.8,
+            wind_direction_10m: 315,
+            surface_pressure: 1011.4,
+            uv_index: 1.2,
+            precip_prob: 80,
+          },
+          hourly: {
+            time: hourlyTime,
+            temperature_2m: hourlyTemp,
+            apparent_temperature: hourlyApparent,
+            relative_humidity_2m: hourlyHum,
+            precipitation_probability: hourlyPrecip,
+            wind_speed_10m: hourlyWind,
+            weather_code: hourlyCode,
+          },
+          daily: {
+            time: dailyTime,
+            weather_code: dailyCode,
+            temperature_2m_max: dailyMax,
+            temperature_2m_min: dailyMin,
+            precipitation_probability_max: dailyPrecip,
+            wind_speed_10m_max: dailyWind,
+            relative_humidity_2m_mean: dailyHum,
+          },
+        };
+      }
+
+      /* 日付・時刻の表示ヘルパー */
+      function fmtMD(d) { return `${d.getMonth() + 1}月${d.getDate()}日`; }
+      function fmtHM(d) { return d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }); }
+      function fmtMDHM(d) { return `${fmtMD(d)} ${fmtHM(d)}`; }
+      function weeklyPeriodText() {
+        const end = new Date();
+        const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000);
+        return `週間トレンド ${fmtMD(start)}〜${fmtMD(end)}`;
+      }
+
+      async function fetchWeather() {
+        const { lat, lon, name } = appState.city;
+        document.getElementById('weather-city-name').textContent = name;
+        document.getElementById('weather-coords-label').textContent = `緯度 ${Number(lat).toFixed(4)} / 経度 ${Number(lon).toFixed(4)}`;
+
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
+          + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m'
+          + '&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,uv_index'
+          + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,relative_humidity_2m_mean'
+          + '&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7';
+
+        try {
+          const res = await fetchWithTimeout(url, 8000);
+          const data = await res.json();
+          if (!data || !data.current || !data.hourly || !data.daily) throw new Error('Invalid Open-Meteo response');
+
+          // 現在時刻に最も近い時間毎インデックスから降水確率とUV指数を補完
+          const nowIsoPrefix = new Date().toISOString().slice(0, 13);
+          let hIdx = data.hourly.time.findIndex((t) => t.startsWith(nowIsoPrefix));
+          if (hIdx < 0) hIdx = 0;
+
+          data.current.precip_prob = data.hourly.precipitation_probability ? (data.hourly.precipitation_probability[hIdx] ?? 0) : 0;
+          data.current.uv_index = data.hourly.uv_index ? (data.hourly.uv_index[hIdx] ?? 0) : 0;
+
+          appState.weatherData = data;
+          {
+            const t = data.current.time ? new Date(data.current.time) : new Date();
+            const asOf = isNaN(t.getTime()) ? new Date() : t;
+            document.getElementById('weather-coords-label').textContent =
+              `${fmtMDHM(asOf)} 時点の予報 ・ 緯度 ${Number(lat).toFixed(4)} / 経度 ${Number(lon).toFixed(4)}`;
+          }
+          setStatusBadge('badge-weather', 'live', 'LIVE');
+        } catch (err) {
+          console.warn('Open-Meteo取得失敗のためフォールバックを使用:', err);
+          appState.weatherData = buildFallbackWeather();
+          document.getElementById('weather-coords-label').textContent =
+            `${fmtMDHM(new Date())} 時点（サンプル値） ・ 緯度 ${Number(lat).toFixed(4)} / 経度 ${Number(lon).toFixed(4)}`;
+          setStatusBadge('badge-weather', 'demo', 'DEMO');
+        }
+
+        renderWeatherAll();
+      }
+
+      function renderWeatherAll() {
+        const data = appState.weatherData;
+        if (!data) return;
+
+        const cur = data.current;
+        const meta = getWeatherMeta(cur.weather_code);
+        const tempVal = Number(cur.temperature_2m).toFixed(1);
+        const appVal = Number(cur.apparent_temperature).toFixed(1);
+        const todayMax = data.daily.temperature_2m_max[0] != null ? Number(data.daily.temperature_2m_max[0]).toFixed(1) : '--';
+        const todayMin = data.daily.temperature_2m_min[0] != null ? Number(data.daily.temperature_2m_min[0]).toFixed(1) : '--';
+
+        document.getElementById('weather-current-desc').textContent = meta.label;
+        document.getElementById('weather-current-temp').textContent = tempVal;
+        document.getElementById('weather-current-minmax').textContent = `最高 ${todayMax}° / 最低 ${todayMin}° ・ 体感 ${appVal}°C`;
+        document.getElementById('weather-current-icon').innerHTML = `<i data-lucide="${meta.icon}" class="w-9 h-9 text-white"></i>`;
+        document.getElementById('weather-humidity').textContent = `${Math.round(cur.relative_humidity_2m)}%`;
+        document.getElementById('weather-precip').textContent = `${Math.round(cur.precip_prob ?? 0)}%`;
+        document.getElementById('weather-wind').textContent = `${Number(cur.wind_speed_10m).toFixed(1)} m/s (${degreeToCompass16(cur.wind_direction_10m)})`;
+        document.getElementById('weather-apparent').textContent = `${appVal}°C`;
+        document.getElementById('weather-pressure').textContent = `${Math.round(cur.surface_pressure || 1013)} hPa`;
+        document.getElementById('weather-uv').textContent = Number(cur.uv_index || 0).toFixed(1);
+
+        const tabBadge = document.getElementById('tab-badge-weather');
+        if (tabBadge) tabBadge.textContent = `${Math.round(cur.temperature_2m)}°C`;
+
+        renderWeatherHourlyChart();
+        renderWeatherHourlyCards();
+        renderWeatherDailyDetail();
+        renderWeatherWeekly();
+        renderIcons();
+      }
+
+      function getNext24HourSlice() {
+        const h = appState.weatherData.hourly;
+        const now = Date.now();
+        let start = h.time.findIndex((t) => new Date(t).getTime() >= now - 3600000);
+        if (start < 0) start = 0;
+        const end = Math.min(h.time.length, start + 24);
+        const list = [];
+        for (let i = start; i < end; i++) {
+          list.push({
+            timeStr: h.time[i],
+            hourLabel: h.time[i].slice(11, 16),
+            temp: Number(h.temperature_2m[i]),
+            hum: Math.round(h.relative_humidity_2m[i]),
+            precip: Math.round(h.precipitation_probability ? (h.precipitation_probability[i] ?? 0) : 0),
+            wind: Number(h.wind_speed_10m ? (h.wind_speed_10m[i] ?? 0) : 0),
+            code: h.weather_code ? h.weather_code[i] : 1,
+          });
+        }
+        return list;
+      }
+
+      function renderWeatherHourlyChart() {
+        const canvas = document.getElementById('weather-hourly-chart');
+        if (!canvas || !window.Chart || !appState.weatherData) return;
+
+        const slice = getNext24HourSlice();
+        const dark = isDarkMode();
+        const textColor = dark ? '#94a3b8' : '#64748b';
+        const gridColor = dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.07)';
+
+        if (appState.charts.weatherHourly) {
+          appState.charts.weatherHourly.destroy();
+        }
+
+        // 気温と湿度の2軸折れ線グラフを描画
+        appState.charts.weatherHourly = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: slice.map((s) => s.hourLabel),
+            datasets: [
+              {
+                label: '気温 (°C)',
+                data: slice.map((s) => s.temp),
+                borderColor: '#f97316',
+                backgroundColor: 'rgba(249, 115, 22, 0.14)',
+                borderWidth: 2.5,
+                tension: 0.35,
+                fill: true,
+                pointRadius: 2,
+                yAxisID: 'yTemp',
+              },
+              {
+                label: '湿度 (%)',
+                data: slice.map((s) => s.hum),
+                borderColor: '#0ea5e9',
+                backgroundColor: 'rgba(14, 165, 233, 0.08)',
+                borderWidth: 2,
+                borderDash: [4, 3],
+                tension: 0.35,
+                pointRadius: 1.5,
+                yAxisID: 'yHum',
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: textColor, boxWidth: 12, font: { size: 11, weight: '600' } },
+              },
+            },
+            scales: {
+              x: { ticks: { color: textColor, maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+              yTemp: {
+                type: 'linear',
+                position: 'left',
+                ticks: { color: '#f97316', font: { size: 10 }, callback: (v) => `${v}°` },
+                grid: { color: gridColor },
+              },
+              yHum: {
+                type: 'linear',
+                position: 'right',
+                min: 0,
+                max: 100,
+                ticks: { color: '#0ea5e9', font: { size: 10 }, callback: (v) => `${v}%` },
+                grid: { drawOnChartArea: false },
+              },
+            },
+          },
+        });
+      }
+
+      function renderWeatherHourlyCards() {
+        const container = document.getElementById('weather-hourly-cards');
+        if (!container) return;
+        const slice = getNext24HourSlice();
+        container.innerHTML = slice.map((s) => {
+          const meta = getWeatherMeta(s.code);
+          return `
+            <div class="shrink-0 w-20 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-2 text-center space-y-1">
+              <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${escapeHtml(s.hourLabel)}</div>
+              <div class="flex justify-center"><i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.color}"></i></div>
+              <div class="text-xs font-extrabold">${s.temp.toFixed(1)}°</div>
+              <div class="text-[10px] text-sky-600 dark:text-sky-400 font-semibold">${s.hum}%</div>
+              <div class="text-[10px] text-blue-600 dark:text-blue-400">☔${s.precip}%</div>
+              <div class="text-[9px] text-slate-400">${s.wind.toFixed(1)}m/s</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderWeatherDailyDetail() {
+        const container = document.getElementById('weather-panel-daily-detail');
+        if (!container || !appState.weatherData) return;
+        const h = appState.weatherData.hourly;
+        const d = appState.weatherData.daily;
+
+        const slots = [
+          { name: '朝 (06時)', hour: '06:00' },
+          { name: '昼 (12時)', hour: '12:00' },
+          { name: '夕 (18時)', hour: '18:00' },
+          { name: '夜 (21時)', hour: '21:00' },
+        ];
+
+        const cards = [0, 1].map((dayIdx) => {
+          const dateStr = d.time[dayIdx];
+          const dayTitle = dayIdx === 0 ? `今日 (${dateStr})` : `明日 (${dateStr})`;
+          const rows = slots.map((slot) => {
+            const idx = h.time.findIndex((t) => t === `${dateStr}T${slot.hour}`);
+            const i = idx >= 0 ? idx : Math.min(h.time.length - 1, dayIdx * 24 + 12);
+            const meta = getWeatherMeta(h.weather_code[i]);
+            return `
+              <div class="flex items-center justify-between py-2 border-b last:border-b-0 border-slate-200/60 dark:border-slate-700/60 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-slate-600 dark:text-slate-300 w-16">${slot.name}</span>
+                  <i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.color}"></i>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">${meta.label}</span>
+                </div>
+                <div class="flex items-center gap-2.5 font-semibold">
+                  <span class="font-extrabold">${Number(h.temperature_2m[i]).toFixed(1)}°C</span>
+                  <span class="text-sky-600 dark:text-sky-400 text-[11px]">湿度${Math.round(h.relative_humidity_2m[i])}%</span>
+                  <span class="text-blue-600 dark:text-blue-400 text-[11px]">☔${Math.round(h.precipitation_probability[i] ?? 0)}%</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-extrabold">${escapeHtml(dayTitle)}</h3>
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  最高 ${Number(d.temperature_2m_max[dayIdx]).toFixed(1)}° / 最低 ${Number(d.temperature_2m_min[dayIdx]).toFixed(1)}°
+                </span>
+              </div>
+              <div>${rows}</div>
+            </div>
+          `;
+        });
+
+        container.innerHTML = cards.join('');
+      }
+
+      function renderWeatherWeekly() {
+        const container = document.getElementById('weather-panel-weekly');
+        if (!container || !appState.weatherData) return;
+        const d = appState.weatherData.daily;
+        const allMin = Math.min(...d.temperature_2m_min);
+        const allMax = Math.max(...d.temperature_2m_max);
+        const span = Math.max(1, allMax - allMin);
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+
+        container.innerHTML = d.time.map((dateStr, idx) => {
+          const dt = new Date(`${dateStr}T00:00:00`);
+          const label = idx === 0 ? '今日' : `${dt.getMonth() + 1}/${dt.getDate()}(${days[dt.getDay()]})`;
+          const meta = getWeatherMeta(d.weather_code[idx]);
+          const minT = Number(d.temperature_2m_min[idx]);
+          const maxT = Number(d.temperature_2m_max[idx]);
+          const leftPct = Math.round(((minT - allMin) / span) * 100);
+          const widthPct = Math.max(10, Math.round(((maxT - minT) / span) * 100));
+          const hum = d.relative_humidity_2m_mean && d.relative_humidity_2m_mean[idx] != null ? Math.round(d.relative_humidity_2m_mean[idx]) : 65;
+
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/50 text-xs">
+              <div class="w-16 font-bold shrink-0">${escapeHtml(label)}</div>
+              <div class="flex items-center gap-1.5 w-24 shrink-0">
+                <i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.color}"></i>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${meta.label}</span>
+              </div>
+              <div class="hidden sm:flex items-center gap-2 text-[11px] shrink-0">
+                <span class="text-blue-600 dark:text-blue-400 font-semibold w-11">☔${Math.round(d.precipitation_probability_max[idx] ?? 0)}%</span>
+                <span class="text-sky-600 dark:text-sky-400 font-semibold w-12">💧${hum}%</span>
+                <span class="text-slate-400 w-12">${Number(d.wind_speed_10m_max[idx] ?? 0).toFixed(1)}m/s</span>
+              </div>
+              <div class="flex items-center gap-2 flex-1 max-w-[180px]">
+                <span class="text-[11px] font-bold text-sky-600 dark:text-sky-400 w-8 text-right">${minT.toFixed(0)}°</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 relative overflow-hidden">
+                  <div class="absolute top-0 bottom-0 rounded-full bg-gradient-to-r from-sky-400 to-orange-500"
+                    style="left:${leftPct}%;width:${Math.min(100 - leftPct, widthPct)}%"></div>
+                </div>
+                <span class="text-[11px] font-bold text-orange-500 w-8">${maxT.toFixed(0)}°</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function setWeatherTab(tabName) {
+        appState.weatherTab = tabName;
+        document.querySelectorAll('.weather-tab-btn').forEach((btn) => {
+          const active = btn.dataset.weatherTab === tabName;
+          btn.className = `weather-tab-btn flex-1 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            active ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+        document.getElementById('weather-panel-hourly').classList.toggle('hidden', tabName !== 'hourly');
+        document.getElementById('weather-panel-daily-detail').classList.toggle('hidden', tabName !== 'daily-detail');
+        document.getElementById('weather-panel-weekly').classList.toggle('hidden', tabName !== 'weekly');
+        if (tabName === 'hourly') safeResizeCharts();
+      }
+
+      /* ===================================================================
+         6. モジュール 2：株式・マーケット動向（ライブ取得＋最新基準値）
+      =================================================================== */
+      const FALLBACK_INDICES = [
+        { symbol: '^N225', name: '日経平均',   fullName: '日経平均株価', price: 58711.11, change: 1211.95, pct: 2.11,  url: 'https://finance.yahoo.co.jp/quote/998407.O', isLive: false },
+        { symbol: '^TOPX', name: 'TOPIX',     fullName: '東証株価指数', price: 3815.20,  change: 64.80,   pct: 1.73,  url: 'https://finance.yahoo.co.jp/quote/998405.T', isLive: false },
+        { symbol: '^DJI',  name: 'NYダウ',     fullName: 'NYダウ平均',   price: 50182.95, change: 164.25,  pct: 0.33,  url: 'https://finance.yahoo.co.jp/quote/^DJI',     isLive: false },
+        { symbol: '^GSPC', name: 'S&P 500',   fullName: 'S&P 500指数',  price: 7182.78,  change: -18.31,  pct: -0.25,  url: 'https://finance.yahoo.co.jp/quote/^GSPC',    isLive: false },
+        { symbol: '^IXIC', name: 'NASDAQ',    fullName: 'NASDAQ総合',   price: 23585.80, change: -147.73, pct: -0.62,  url: 'https://finance.yahoo.co.jp/quote/^IXIC',    isLive: false },
+      ];
+
+      const FALLBACK_STOCKS = [
+        { symbol: '7203.T', name: 'トヨタ自動車',       price: 3377,    unit: '円', pct: -0.85,  url: 'https://finance.yahoo.co.jp/quote/7203.T' },
+        { symbol: '8035.T', name: '東京エレクトロン',   price: 8220,    unit: '円', pct: 4.43,  url: 'https://finance.yahoo.co.jp/quote/8035.T' },
+        { symbol: '9984.T', name: 'ソフトバンクG',      price: 2984.5,  unit: '円', pct: 3.13,  url: 'https://finance.yahoo.co.jp/quote/9984.T' },
+        { symbol: '6758.T', name: 'ソニーグループ',     price: 4413,    unit: '円', pct: -0.79,  url: 'https://finance.yahoo.co.jp/quote/6758.T' },
+        { symbol: 'NVDA',   name: 'NVIDIA',            price: 149.30,  unit: '$',  pct: -3.91,  url: 'https://finance.yahoo.co.jp/quote/NVDA' },
+        { symbol: 'AAPL',   name: 'Apple',             price: 355.58,  unit: '$',  pct: 0.43,  url: 'https://finance.yahoo.co.jp/quote/AAPL' },
+      ];
+
+      const FALLBACK_FX_CRYPTO = [
+        { key: 'USDJPY', name: 'USD / JPY', price: 158.57,   unit: '円', pct: 0.34,  isLive: false },
+        { key: 'EURJPY', name: 'EUR / JPY', price: 168.12,   unit: '円', pct: 0.21,  isLive: false },
+        { key: 'BTCJPY', name: 'BTC / JPY', price: 14820000, unit: '円', pct: 2.45,  isLive: false },
+        { key: 'ETHJPY', name: 'ETH / JPY', price: 512000,   unit: '円', pct: 1.88,  isLive: false },
+      ];
+
+      function generateSeries(basePrice, pct, tf) {
+        const count = tf === '1D' ? 16 : tf === '1W' ? 14 : 20;
+        const startPrice = basePrice / (1 + (pct || 0.5) / 100);
+        const labels = [];
+        const points = [];
+        for (let i = 0; i < count; i++) {
+          const ratio = i / (count - 1);
+          const jitter = Math.sin(i * 1.45) * basePrice * 0.004 * (1 - ratio * 0.5);
+          const val = i === count - 1 ? basePrice : Number((startPrice + (basePrice - startPrice) * ratio + jitter).toFixed(2));
+          points.push(val);
+          if (tf === '1D') labels.push(`${9 + Math.floor(i * 0.4)}:${String((i * 25) % 60).padStart(2, '0')}`);
+          else if (tf === '1W') labels.push(`${count - i}日前`);
+          else labels.push(`${i + 1}日`);
+        }
+        return { labels, points };
+      }
+
+      async function fetchYahooQuoteViaProxy(symbol) {
+        const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=15m&range=1d`;
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+          `https://corsproxy.io/?${encodeURIComponent(target)}`,
+        ];
+        for (const pUrl of proxies) {
+          try {
+            const res = await fetchWithTimeout(pUrl, 4500);
+            const json = await res.json();
+            const result = json && json.chart && json.chart.result && json.chart.result[0];
+            if (!result || !result.meta) continue;
+            const meta = result.meta;
+            const price = meta.regularMarketPrice;
+            const prev = meta.chartPreviousClose || meta.previousClose || price;
+            if (typeof price !== 'number') continue;
+            const change = price - prev;
+            const pct = prev ? (change / prev) * 100 : 0;
+            const closes = (result.indicators && result.indicators.quote && result.indicators.quote[0] && result.indicators.quote[0].close) || [];
+            const validCloses = closes.filter((v) => typeof v === 'number');
+            return { price, change, pct, series: validCloses };
+          } catch (err) {
+            // 次のプロキシを試行
+          }
+        }
+        return null;
+      }
+
+      async function fetchMarket() {
+        appState.marketIndices = clone(FALLBACK_INDICES);
+        appState.marketStocks = clone(FALLBACK_STOCKS);
+        appState.marketFxCrypto = clone(FALLBACK_FX_CRYPTO);
+
+        let liveCount = 0;
+
+        // 1) 為替ライブ取得 (ExchangeRate-API)
+        const fxPromise = (async () => {
+          try {
+            const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 5500);
+            const data = await res.json();
+            if (data && data.rates && data.rates.JPY) {
+              appState.marketFxCrypto[0].price = Number(data.rates.JPY.toFixed(2));
+              appState.marketFxCrypto[0].isLive = true;
+              if (data.rates.EUR) {
+                appState.marketFxCrypto[1].price = Number((data.rates.JPY / data.rates.EUR).toFixed(2));
+                appState.marketFxCrypto[1].isLive = true;
+              }
+              liveCount++;
+            }
+          } catch (err) {}
+        })();
+
+        // 2) 暗号資産ライブ取得 (CoinGecko)
+        const cryptoPromise = (async () => {
+          try {
+            const res = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=jpy&include_24hr_change=true', 5500);
+            const data = await res.json();
+            if (data && data.bitcoin && data.bitcoin.jpy) {
+              appState.marketFxCrypto[2].price = Math.round(data.bitcoin.jpy);
+              appState.marketFxCrypto[2].pct = Number((data.bitcoin.jpy_24h_change || 0).toFixed(2));
+              appState.marketFxCrypto[2].isLive = true;
+              liveCount++;
+            }
+            if (data && data.ethereum && data.ethereum.jpy) {
+              appState.marketFxCrypto[3].price = Math.round(data.ethereum.jpy);
+              appState.marketFxCrypto[3].pct = Number((data.ethereum.jpy_24h_change || 0).toFixed(2));
+              appState.marketFxCrypto[3].isLive = true;
+            }
+          } catch (err) {}
+        })();
+
+        // 3) 株式指数・米国個別株のライブ取得試行
+        const stockPromise = (async () => {
+          const results = await Promise.all(appState.marketIndices.map((idx) => fetchYahooQuoteViaProxy(idx.symbol)));
+          results.forEach((quote, i) => {
+            if (quote) {
+              appState.marketIndices[i].price = Number(quote.price.toFixed(2));
+              appState.marketIndices[i].change = Number(quote.change.toFixed(2));
+              appState.marketIndices[i].pct = Number(quote.pct.toFixed(2));
+              appState.marketIndices[i].liveSeries = quote.series;
+              appState.marketIndices[i].isLive = true;
+              liveCount++;
+            }
+          });
+
+          // Finnhub APIキーがある場合は米国株（NVDA, AAPL）をリアルタイム取得
+          if (appState.settings.finnhubApiKey) {
+            const key = encodeURIComponent(appState.settings.finnhubApiKey.trim());
+            await Promise.all(appState.marketStocks.filter((s) => !s.symbol.endsWith('.T')).map(async (st) => {
+              try {
+                const res = await fetchWithTimeout(`https://finnhub.io/api/v1/quote?symbol=${st.symbol}&token=${key}`, 4500);
+                const q = await res.json();
+                if (q && typeof q.c === 'number' && q.c > 0) {
+                  st.price = Number(q.c.toFixed(2));
+                  st.pct = Number((q.dp || 0).toFixed(2));
+                  liveCount++;
+                }
+              } catch (err) {}
+            }));
+          }
+        })();
+
+        await Promise.allSettled([fxPromise, cryptoPromise, stockPromise]);
+
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        const hasStockLive = appState.marketIndices.some((i) => i.isLive);
+        if (hasStockLive) {
+          setStatusBadge('badge-market', 'live', 'LIVE');
+          document.getElementById('market-source-meta').textContent = `ライブ取得済 (${fmtMD(new Date())} ${nowStr} 更新)`;
+        } else if (liveCount > 0) {
+          setStatusBadge('badge-market', 'partial', '為替/暗号LIVE');
+          document.getElementById('market-source-meta').textContent = `為替・暗号資産LIVE (${fmtMD(new Date())} ${nowStr}) / 株は基準値（日本株 11月27日15:30終値・米国 11月25日終値）`;
+        } else {
+          setStatusBadge('badge-market', 'demo', '基準値表示');
+          document.getElementById('market-source-meta').textContent = `基準値表示 ・ 日本株 11月27日 15:30 終値 / 米国株 11月25日 終値`;
+        }
+
+        const fxLive = appState.marketFxCrypto.some((f) => f.isLive);
+        document.getElementById('fx-crypto-status').textContent = fxLive ? 'LIVE更新済' : '基準値';
+
+        const nikkei = appState.marketIndices[0];
+        const tabBadge = document.getElementById('tab-badge-market');
+        if (tabBadge && nikkei) {
+          tabBadge.textContent = `${nikkei.pct >= 0 ? '+' : ''}${nikkei.pct.toFixed(1)}%`;
+        }
+
+        renderMarketAll();
+      }
+
+      function renderMarketAll() {
+        // 主要指数カード描画
+        const idxGrid = document.getElementById('market-indices-grid');
+        if (idxGrid) {
+          idxGrid.innerHTML = appState.marketIndices.map((idx) => {
+            const up = idx.pct >= 0;
+            return `
+              <div data-index-symbol="${escapeHtml(idx.symbol)}"
+                class="market-index-card p-2.5 rounded-2xl border transition bg-slate-50 dark:bg-slate-800/55 border-slate-200/70 dark:border-slate-700/60 hover:border-emerald-400">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold truncate">${escapeHtml(idx.name)}</span>
+                  <a href="${escapeHtml(idx.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Yahoo!ファイナンスで開く"
+                    class="text-slate-400 hover:text-emerald-500 transition">
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+                <div class="text-sm font-extrabold mt-0.5 tabular-nums">${idx.price.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}</div>
+                <div class="text-[10px] font-bold ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                  ${up ? '▲' : '▼'} ${up ? '+' : ''}${idx.pct.toFixed(2)}%
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          idxGrid.querySelectorAll('.market-index-card').forEach((el) => {
+            el.addEventListener('click', () => {
+              appState.selectedIndexSymbol = el.dataset.indexSymbol;
+              renderMarketAll();
+            });
+          });
+        }
+
+        // 為替・暗号資産カード描画
+        const fxGrid = document.getElementById('market-fx-grid');
+        if (fxGrid) {
+          fxGrid.innerHTML = appState.marketFxCrypto.map((fx) => {
+            const up = fx.pct >= 0;
+            return `
+              <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-1">
+                <div>
+                  <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <span>${escapeHtml(fx.name)}</span>
+                    ${fx.isLive ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' : ''}
+                  </div>
+                  <div class="text-xs sm:text-sm font-extrabold tabular-nums">${fx.price.toLocaleString('ja-JP')}${fx.unit}</div>
+                </div>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-lg ${up ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'}">
+                  ${up ? '+' : ''}${fx.pct.toFixed(2)}%
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 注目個別銘柄リスト描画
+        const stocksList = document.getElementById('market-stocks-list');
+        if (stocksList) {
+          stocksList.innerHTML = appState.marketStocks.map((st) => {
+            const up = st.pct >= 0;
+            return `
+              <a href="${escapeHtml(st.url)}" target="_blank" rel="noopener noreferrer"
+                class="flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/50 hover:border-indigo-400 transition group">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${escapeHtml(st.symbol)}</span>
+                  <span class="text-xs font-bold truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${escapeHtml(st.name)}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs font-extrabold tabular-nums">${st.unit === '$' ? '$' : ''}${st.price.toLocaleString('ja-JP')}${st.unit === '円' ? '円' : ''}</span>
+                  <span class="text-[10px] font-bold w-14 text-right ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${up ? '+' : ''}${st.pct.toFixed(2)}%</span>
+                </div>
+              </a>
+            `;
+          }).join('');
+        }
+
+        renderMarketChart();
+        renderIcons();
+      }
+
+      function renderMarketChart() {
+        if (appState.charts.marketArea) {
+          appState.charts.marketArea.destroy();
+          appState.charts.marketArea = null;
+        }
+      }
+
+      function setMarketTab(tabName) {
+        appState.marketTab = tabName;
+        document.querySelectorAll('.market-tab-btn').forEach((btn) => {
+          const active = btn.dataset.marketTab === tabName;
+          btn.className = `market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+            active ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+        document.getElementById('market-sec-indices').classList.toggle('hidden', tabName !== 'all' && tabName !== 'indices');
+        document.getElementById('market-sec-fx').classList.toggle('hidden', tabName !== 'all' && tabName !== 'fx');
+        document.getElementById('market-sec-stocks').classList.toggle('hidden', tabName !== 'all' && tabName !== 'stocks');
+        if (tabName === 'all' || tabName === 'indices') safeResizeCharts();
+      }
+
+      /* ===================================================================
+         7. モジュール 3：マルチソースニュース（鮮度フィルター）
+      =================================================================== */
+      function buildFallbackNews() {
+        const now = Date.now();
+        const agoH = (h) => new Date(now - h * 3600 * 1000);
+        return [
+          { sourceKey: 'nhk',  title: '連休明けの列島 広く雨模様 週後半は気温上昇の見込み', summary: '低気圧の通過に伴い西日本から東日本で雨。交通機関への影響や寒暖差による体調管理に注意が呼びかけられています。', link: 'https://www3.nhk.or.jp/news/', pubDate: agoH(1.2) },
+          { sourceKey: 'econ', title: '日経平均株価 大幅反発 一時2,800円超高 半導体関連に買い集中', summary: '米半導体大手の経営体制ニュースを好感し、東京市場では主力ハイテク株を中心に全面高の展開となりました。', link: 'https://www3.nhk.or.jp/news/cat05.html', pubDate: agoH(1.8) },
+          { sourceKey: 'tech', title: '次世代オンデバイスAIチップ量産へ 省電力性能が従来比2倍に向上', summary: 'エッジ端末での生成AI処理に特化した新アーキテクチャが発表され、スマホ・PCメーカー各社が採用を表明しています。', link: 'https://www.itmedia.co.jp/news/', pubDate: agoH(3.1) },
+          { sourceKey: 'intl', title: '欧米主要市場でハイテク株が堅調 金利見通しと企業決算を好感', summary: 'インフレ鈍化基調の継続とAI投資需要の拡大を受け、主要株価指数がそろって上昇しました。', link: 'https://www3.nhk.or.jp/news/cat06.html', pubDate: agoH(4.5) },
+          { sourceKey: 'nhk',  title: '冬の電力需要期に向け各社が安定供給体制を点検 予備率は確保見込み', summary: '気温低下に伴う暖房需要の増加に備え、発電所の保守計画や広域融通の運用手順が確認されました。', link: 'https://www3.nhk.or.jp/news/', pubDate: agoH(6.0) },
+          { sourceKey: 'econ', title: '円相場 158円台後半で推移 日米金利差や国内景気指標に注目', summary: '東京外国為替市場では実需の買いと利益確定売りが交錯し、方向感を探る値動きが続いています。', link: 'https://www3.nhk.or.jp/news/cat05.html', pubDate: agoH(7.4) },
+          { sourceKey: 'tech', title: '国内クラウド事業者がAIデータセンター新設 液冷設備を標準導入', summary: '高密度GPUクラスター稼働に伴う排熱対策と再生可能エネルギー調達を両立する次世代拠点が稼働予定です。', link: 'https://www.itmedia.co.jp/news/', pubDate: agoH(11.2) },
+          { sourceKey: 'intl', title: 'アジア各国のサプライチェーン再編加速 デジタル貿易協定の協議進展', summary: '半導体や蓄電池などの重要物資における調達網強靭化とデータ越境ルールの整備が議題となっています。', link: 'https://www3.nhk.or.jp/news/cat06.html', pubDate: agoH(16.0) },
+        ].slice(0, 4);
+      }
+
+      async function fetchSingleRss(src) {
+        // 方法1: allorigins 生XML直接パース
+        try {
+          const rawUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(src.rss)}`;
+          const res = await fetchWithTimeout(rawUrl, 5000);
+          const xmlText = await res.text();
+          const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+          const nodes = Array.from(doc.querySelectorAll('item, entry'));
+          if (nodes.length > 0) {
+            return nodes.slice(0, 6).map((n) => {
+              const title = (n.querySelector('title')?.textContent || '').trim();
+              const linkEl = n.querySelector('link');
+              const link = (linkEl?.getAttribute('href') || linkEl?.textContent || '').trim();
+              const rawDesc = (n.querySelector('description, summary')?.textContent || '').replace(/<[^>]+>/g, '').trim();
+              const dateStr = (n.querySelector('pubDate, updated, published')?.textContent || '').trim();
+              return {
+                sourceKey: src.key,
+                title,
+                summary: rawDesc.slice(0, 160),
+                link: link || '#',
+                pubDate: dateStr ? new Date(dateStr) : null,
+              };
+            });
+          }
+        } catch (err) {}
+
+        // 方法2: rss2json フォールバック
+        try {
+          const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}&_=${Date.now()}`;
+          const res = await fetchWithTimeout(url, 5000);
+          const data = await res.json();
+          if (data && data.status === 'ok' && Array.isArray(data.items)) {
+            return data.items.slice(0, 6).map((it) => ({
+              sourceKey: src.key,
+              title: (it.title || '').trim(),
+              summary: (it.description || '').replace(/<[^>]+>/g, '').trim().slice(0, 160),
+              link: it.link || '#',
+              pubDate: it.pubDate ? new Date(it.pubDate.replace(' ', 'T') + 'Z') : null,
+            }));
+          }
+        } catch (err) {}
+
+        return [];
+      }
+
+      async function fetchNews() {
+        const results = await Promise.all(NEWS_SOURCES.map((s) => fetchSingleRss(s)));
+        const mergedRaw = results.flat().filter((item) => item && item.title);
+
+        const freshItems = [];
+
+        mergedRaw.forEach((item) => {
+          // 日時データが不正な記事のみ破棄
+          if (!(item.pubDate instanceof Date) || isNaN(item.pubDate.getTime())) return;
+          freshItems.push(item);
+        });
+
+        if (freshItems.length >= 3) {
+          freshItems.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
+          appState.newsItems = freshItems;
+          setStatusBadge('badge-news', 'live', 'LIVE');
+        } else {
+          appState.newsItems = buildFallbackNews();
+          setStatusBadge('badge-news', 'demo', 'DEMO');
+        }
+
+        renderNewsSourceToggles();
+        renderNewsList();
+      }
+
+      function renderNewsSourceToggles() {
+        const container = document.getElementById('news-source-toggles');
+        if (!container) return;
+
+        container.innerHTML = NEWS_SOURCES.map((src) => {
+          const active = Boolean(appState.newsActiveSources[src.key]);
+          return `
+            <div class="inline-flex items-center rounded-xl border text-[11px] font-bold transition overflow-hidden ${
+              active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+            }">
+              <button type="button" data-news-toggle="${src.key}" title="クリックでON/OFF切替"
+                class="px-2 py-1 cursor-pointer flex items-center gap-1">
+                <span>${active ? '✓' : '＋'}</span>
+                <span>${escapeHtml(src.label)}</span>
+              </button>
+              <button type="button" data-news-only="${src.key}" title="${escapeHtml(src.label)}のみ表示"
+                class="px-1.5 py-1 text-[9px] border-l ${active ? 'border-white/25 hover:bg-indigo-700' : 'border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'} cursor-pointer">
+                のみ
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-news-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.newsToggle;
+            appState.newsActiveSources[k] = !appState.newsActiveSources[k];
+            try { localStorage.setItem(STORAGE_KEYS.newsSrc, JSON.stringify(appState.newsActiveSources)); } catch (e) {}
+            renderNewsSourceToggles();
+            renderNewsList();
+          });
+        });
+
+        container.querySelectorAll('[data-news-only]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.newsOnly;
+            NEWS_SOURCES.forEach((s) => { appState.newsActiveSources[s.key] = (s.key === k); });
+            try { localStorage.setItem(STORAGE_KEYS.newsSrc, JSON.stringify(appState.newsActiveSources)); } catch (e) {}
+            renderNewsSourceToggles();
+            renderNewsList();
+          });
+        });
+      }
+
+      function renderNewsList() {
+        const listEl = document.getElementById('news-list');
+        if (!listEl) return;
+
+        const maxAgeMs = appState.newsMaxAgeDays * 86400 * 1000;
+        const q = appState.newsSearch.trim().toLowerCase();
+        const nowMs = Date.now();
+
+        const filtered = appState.newsItems.filter((item) => {
+          if (!appState.newsActiveSources[item.sourceKey]) return false;
+          if (item.pubDate && (nowMs - item.pubDate.getTime()) > maxAgeMs) return false;
+          if (q && !(item.title.toLowerCase().includes(q) || (item.summary || '').toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        document.getElementById('news-count-label').textContent = `表示件数: ${filtered.length}件（${appState.newsMaxAgeDays}日以内）`;
+        const tabBadge = document.getElementById('tab-badge-news');
+        if (tabBadge) tabBadge.textContent = String(filtered.length);
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 rounded-2xl bg-slate-50 dark:bg-slate-800/40">条件に一致する最新ニュースがありません。ソース選択や鮮度期間を広げてください。</div>`;
+          return;
+        }
+
+        const isWide = layoutState.activeTab === 'news' || layoutState.spans.news === 'wide';
+        const cardsHtml = filtered.map((item) => {
+          const meta = NEWS_SOURCES.find((s) => s.key === item.sourceKey) || NEWS_SOURCES[0];
+          return `
+            <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer"
+              class="block p-4 sm:p-5 min-h-[140px] rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/50 hover:border-indigo-400/80 hover:bg-white dark:hover:bg-slate-800 transition group">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${meta.badge}">${escapeHtml(meta.label)}</span>
+                <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(formatRelativeAndExact(item.pubDate))}</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold leading-relaxed group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition line-clamp-3">
+                ${escapeHtml(item.title)}
+              </h3>
+              ${item.summary ? `<p class="text-xs sm:text-[13px] leading-relaxed text-slate-500 dark:text-slate-400 mt-2 line-clamp-3">${escapeHtml(item.summary)}</p>` : ''}
+            </a>
+          `;
+        }).join('');
+
+        listEl.innerHTML = isWide ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${cardsHtml}</div>` : cardsHtml;
+      }
+
+      /* ===================================================================
+         8. モジュール 4：X（旧Twitter）トレンドトップ10
+      =================================================================== */
+      const FALLBACK_X_TRENDS = [
+        { topic: '#日経平均',          cat: 'news', posts: '18.4万ポスト', surge: 96, tag: '経済・株' },
+        { topic: 'NVIDIA CEO復帰',     cat: 'tech', posts: '14.2万ポスト', surge: 92, tag: '半導体・AI' },
+        { topic: '全国的に雨',          cat: 'news', posts: '9.8万ポスト',  surge: 84, tag: '天気' },
+        { topic: 'Mrs. GREEN APPLE',   cat: 'ent',  posts: '11.5万ポスト', surge: 88, tag: '音楽MV' },
+        { topic: 'ゲームキューブ追加',   cat: 'ent',  posts: '7.6万ポスト',  surge: 79, tag: 'ゲーム' },
+        { topic: 'OpenAI 携帯ゲーム機', cat: 'tech', posts: '6.4万ポスト',  surge: 75, tag: 'ガジェット' },
+        { topic: '和食の日',            cat: 'ent',  posts: '5.9万ポスト',  surge: 68, tag: 'トレンド' },
+        { topic: '円相場 158円',        cat: 'news', posts: '5.1万ポスト',  surge: 64, tag: '為替' },
+        { topic: 'Anker 新製品',        cat: 'tech', posts: '4.3万ポスト',  surge: 58, tag: 'テック' },
+        { topic: '連休明け',            cat: 'news', posts: '8.7万ポスト',  surge: 72, tag: '国内話題' },
+      ];
+
+      async function fetchXTrends() {
+        const customUrl = (appState.settings.xEndpoint || '').trim();
+        if (customUrl) {
+          try {
+            const res = await fetchWithTimeout(customUrl, 6000);
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+              appState.xItems = data.slice(0, 10).map((d, i) => ({
+                topic: d.topic || d.name || `トレンド ${i + 1}`,
+                cat: d.cat || 'news',
+                posts: d.posts || '集計中',
+                surge: Number(d.surge) || Math.max(40, 95 - i * 5),
+                tag: d.tag || 'カスタム',
+              }));
+              setStatusBadge('badge-xtrend', 'live', 'LIVE');
+              renderXTrends();
+              return;
+            }
+          } catch (err) {
+            console.warn('カスタムXエンドポイント取得失敗:', err);
+          }
+        }
+
+        appState.xItems = clone(FALLBACK_X_TRENDS);
+        setStatusBadge('badge-xtrend', 'demo', 'DEMO');
+        renderXTrends();
+      }
+
+      function renderXTrends() {
+        const listEl = document.getElementById('xtrend-list');
+        if (!listEl) return;
+        const xp = document.getElementById('x-period-label');
+        if (xp) xp.textContent = `${weeklyPeriodText()} ・ クリックでX検索`;
+
+        document.querySelectorAll('.x-cat-btn').forEach((btn) => {
+          const active = btn.dataset.xCat === appState.xCat;
+          btn.className = `x-cat-btn flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+            active ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+
+        const filtered = appState.xCat === 'all'
+          ? appState.xItems
+          : appState.xItems.filter((it) => it.cat === appState.xCat);
+
+        const tabBadge = document.getElementById('tab-badge-xtrend');
+        if (tabBadge) tabBadge.textContent = String(filtered.length);
+
+        listEl.innerHTML = filtered.map((item, idx) => {
+          const rank = idx + 1;
+          const rankCls = rank === 1 ? 'bg-amber-500 text-white' : rank === 2 ? 'bg-slate-500 text-white' : rank === 3 ? 'bg-amber-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200';
+          const searchUrl = `https://x.com/search?q=${encodeURIComponent(item.topic)}`;
+          return `
+            <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer"
+              class="flex items-center gap-3 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/50 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-white dark:hover:bg-slate-800 transition group">
+              <span class="w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 ${rankCls}">${rank}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs sm:text-[13px] font-bold truncate group-hover:text-indigo-600 dark:group-hover:text-sky-400">${escapeHtml(item.topic)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">${escapeHtml(item.tag)}</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1">
+                  <div class="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-500" style="width:${Math.min(100, item.surge)}%"></div>
+                  </div>
+                  <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold shrink-0">${escapeHtml(item.posts)}</span>
+                </div>
+              </div>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 shrink-0"></i>
+            </a>
+          `;
+        }).join('');
+
+        renderIcons();
+      }
+
+      /* ===================================================================
+         9. モジュール 5：YouTube 急上昇・人気トップ10（直接リンク＆画面内再生）
+      =================================================================== */
+      const YT_CAT_LABEL = {
+        music:  '音楽',
+        news:   'ニュース・経済',
+        tech:   'テック・AI',
+        gaming: 'ゲーム',
+      };
+
+      const FALLBACK_YT_LIST = [
+        { id: 'Rmskp6rQxF8', title: 'Mrs. GREEN APPLE「プロジェクト4」Official Music Video', channel: 'Mrs. GREEN APPLE', viewsText: '101万回再生', publishedDate: '2026-11-23', cat: 'music' },
+        { id: '_w2TLQ4IhMY', title: '【日経平均株価】フアン氏のエヌビディアCEO復帰受け急騰…上げ幅一時2800円超え', channel: '日テレNEWS', viewsText: '急上昇速報', publishedDate: '2026-11-24', cat: 'news' },
+        { id: '0xJJqPmJ690', title: 'ニンテンドー ゲームキューブ Nintendo Classics 追加タイトル [2026年11月24日]', channel: 'Nintendo 公式チャンネル', viewsText: '2.5万回再生', publishedDate: '2026-11-24', cat: 'gaming' },
+        { id: 'EfTcM7cP74c', title: '【Anker新製品まとめ】Soundcore統合＆世界初デバイスも！発表会7製品の機能が衝撃すぎた！', channel: 'セゴリータ三世', viewsText: '2.6万回再生', publishedDate: '2026-11-21', cat: 'tech' },
+        { id: 'pxzn2RB4TG8', title: '最新天気ニュース・地震情報 2026年11月23日(月) 広範囲で雨に', channel: 'ウェザーニュース', viewsText: '7.3万回再生', publishedDate: '2026-11-23', cat: 'news' },
+        { id: '1DzBKtD3JzI', title: 'ARASHI - Five [Official Music Video]', channel: 'ARASHI', viewsText: '4,625万回再生', publishedDate: '2026-03-05', cat: 'music' },
+        { id: 'Qc8A80zBJKg', title: '日経平均とTOPIX、買うならどっち？30年の比較でわかった「下落に強い」指数の正体', channel: 'かあちゃんの金庫', viewsText: '注目解説', publishedDate: '2026-11-23', cat: 'news' },
+        { id: 'k0HvihDSt-c', title: '【Switch / Switch2】2026年11月23日〜29日セール終了直前！良作インディー厳選紹介', channel: 'あらやん Game', viewsText: '2.2万回再生', publishedDate: '2026-11-23', cat: 'gaming' },
+        { id: 'hCyVeim1J6M', title: 'OpenAIが携帯ゲーム機を発売！AIでゲームを自作してカートリッジに！', channel: 'ガジェットが好きなだけの人', viewsText: '話題', publishedDate: '2026-11-17', cat: 'tech' },
+        { id: 'knVM8PLgizk', title: '今買うべきおすすめミドルレンジAndroidスマホ人気機種ランキング【2026年11月版】', channel: 'モバイルドットコムTV', viewsText: '29.3万回再生', publishedDate: '2026-11-05', cat: 'tech' },
+      ];
+
+      function formatJpViews(num) {
+        const n = Number(num);
+        if (isNaN(n)) return '視聴数集計中';
+        if (n >= 10000) return `${(n / 10000).toFixed(1)}万回再生`;
+        return `${n.toLocaleString('ja-JP')}回再生`;
+      }
+
+      function mapYtCategoryId(catId) {
+        if (catId === '10') return 'music';
+        if (catId === '20') return 'gaming';
+        if (catId === '25') return 'news';
+        if (catId === '28') return 'tech';
+        return 'news';
+      }
+
+      async function fetchYouTube() {
+        const apiKey = (appState.settings.youtubeApiKey || '').trim();
+        if (apiKey) {
+          try {
+            const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=JP&maxResults=10&key=${encodeURIComponent(apiKey)}`;
+            const res = await fetchWithTimeout(url, 7000);
+            const data = await res.json();
+            if (data && Array.isArray(data.items) && data.items.length > 0) {
+              appState.youtubeItems = data.items.map((v) => ({
+                id: v.id,
+                title: v.snippet.title,
+                channel: v.snippet.channelTitle,
+                viewsText: formatJpViews(v.statistics && v.statistics.viewCount),
+                publishedDate: (v.snippet.publishedAt || '').slice(0, 10),
+                cat: mapYtCategoryId(v.snippet.categoryId),
+                thumbnail: (v.snippet.thumbnails && (v.snippet.thumbnails.medium || v.snippet.thumbnails.high || v.snippet.thumbnails.default)?.url) || '',
+              }));
+              setStatusBadge('badge-youtube', 'live', 'LIVE');
+              renderYouTubeList();
+              return;
+            }
+          } catch (err) {
+            console.warn('YouTube API取得失敗のため最新実在リストを使用:', err);
+          }
+        }
+
+        appState.youtubeItems = clone(FALLBACK_YT_LIST);
+        setStatusBadge('badge-youtube', 'demo', '厳選10選');
+        renderYouTubeList();
+      }
+
+      function openYouTubeModal(videoId, title) {
+        const modal = document.getElementById('yt-player-modal');
+        const iframe = document.getElementById('yt-player-iframe');
+        const titleEl = document.getElementById('yt-player-title');
+        const extLink = document.getElementById('yt-player-ext-link');
+        if (!modal || !iframe) return;
+
+        titleEl.textContent = title || 'YouTube 動画再生';
+        extLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+        iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0`;
+        modal.classList.remove('hidden');
+        renderIcons();
+      }
+
+      function closeYouTubeModal() {
+        const modal = document.getElementById('yt-player-modal');
+        const iframe = document.getElementById('yt-player-iframe');
+        if (iframe) iframe.src = '';
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function renderYouTubeList() {
+        const listEl = document.getElementById('youtube-list');
+        if (!listEl) return;
+        const yp = document.getElementById('yt-period-label');
+        if (yp) yp.textContent = `${weeklyPeriodText()} ・ 急上昇・人気`;
+
+        document.querySelectorAll('.yt-cat-btn').forEach((btn) => {
+          const active = btn.dataset.ytCat === appState.ytCat;
+          btn.className = `yt-cat-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+            active ? 'bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+
+        const list = appState.ytCat === 'all'
+          ? appState.youtubeItems
+          : appState.youtubeItems.filter((v) => v.cat === appState.ytCat);
+
+        const tabBadge = document.getElementById('tab-badge-youtube');
+        if (tabBadge) tabBadge.textContent = String(list.length);
+
+        const isWide = layoutState.activeTab === 'youtube' || layoutState.spans.youtube === 'wide';
+
+        const cardsHtml = list.map((item, idx) => {
+          const rank = idx + 1;
+          const rankCls = rank === 1 ? 'bg-rose-600 text-white' : rank === 2 ? 'bg-orange-500 text-white' : rank === 3 ? 'bg-amber-500 text-white' : 'bg-slate-900/85 text-white';
+          const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(item.id)}`;
+          const thumbUrl = item.thumbnail || `https://i.ytimg.com/vi/${encodeURIComponent(item.id)}/hqdefault.jpg`;
+
+          return `
+            <div class="flex flex-col gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/50 hover:border-rose-400/70 hover:bg-white dark:hover:bg-slate-800 group transition">
+              <div class="flex items-start gap-3">
+                <a href="${escapeHtml(watchUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="relative w-28 sm:w-32 aspect-video rounded-xl overflow-hidden shrink-0 bg-slate-900 block">
+                  <svg viewBox="0 0 320 180" class="absolute inset-0 w-full h-full" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="ytGrad-${rank}" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#e11d48" />
+                        <stop offset="50%" stop-color="#4f46e5" />
+                        <stop offset="100%" stop-color="#0f172a" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="320" height="180" fill="url(#ytGrad-${rank})" />
+                    <circle cx="160" cy="90" r="28" fill="rgba(255,255,255,0.2)" />
+                    <polygon points="152,76 152,104 176,90" fill="#ffffff" />
+                  </svg>
+                  <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.title)}" loading="lazy"
+                    onerror="this.style.display='none';"
+                    class="relative z-10 w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                  <span class="absolute z-20 top-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none ${rankCls} shadow">#${rank}</span>
+                  <span class="absolute z-20 bottom-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center group-hover:bg-rose-600 transition">
+                    <i data-lucide="play" class="w-3 h-3 fill-current pointer-events-none"></i>
+                  </span>
+                </a>
+                <div class="flex-1 min-w-0">
+                  <a href="${escapeHtml(watchUrl)}" target="_blank" rel="noopener noreferrer"
+                    class="text-xs font-bold leading-snug line-clamp-2 hover:text-rose-600 dark:hover:text-rose-400 transition">
+                    ${escapeHtml(item.title)}
+                  </a>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHtml(item.channel)}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                    <span class="font-bold text-slate-600 dark:text-slate-300">${escapeHtml(item.viewsText)}</span>
+                    <span class="text-slate-400">• ${escapeHtml(item.publishedDate)}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">${escapeHtml(YT_CAT_LABEL[item.cat] || '注目')}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-200/60 dark:border-slate-700/50">
+                <button type="button" data-yt-play-id="${escapeHtml(item.id)}" data-yt-play-title="${escapeHtml(item.title)}"
+                  class="yt-modal-play-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-500/10 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-300 hover:text-white transition cursor-pointer">
+                  <i data-lucide="play-circle" class="w-3 h-3 pointer-events-none"></i>
+                  <span>ここですぐ再生</span>
+                </button>
+                <a href="${escapeHtml(watchUrl)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500/10 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white transition">
+                  <span>YouTubeで視聴</span>
+                  <i data-lucide="external-link" class="w-3 h-3 pointer-events-none"></i>
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.innerHTML = isWide ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${cardsHtml}</div>` : cardsHtml;
+
+        listEl.querySelectorAll('.yt-modal-play-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openYouTubeModal(btn.dataset.ytPlayId, btn.dataset.ytPlayTitle);
+          });
+        });
+
+        renderIcons();
+      }
+
+      /* ===================================================================
+         10. 取扱説明書モーダル制御（全文表示・キーワード検索・コピー・.txt保存）
+      =================================================================== */
+      function initManualText() {
+        // 非実行テキストブロックから添付マニュアル全文を改変なく取得
+        const rawEl = document.getElementById('embedded-manual-raw');
+        manualState.rawText = rawEl ? rawEl.textContent : '';
+        renderManualContent('');
+      }
+
+      function renderManualContent(query) {
+        const viewEl = document.getElementById('manual-content-view');
+        const countEl = document.getElementById('manual-search-count');
+        const prevBtn = document.getElementById('btn-manual-prev');
+        const nextBtn = document.getElementById('btn-manual-next');
+        const clearBtn = document.getElementById('btn-manual-search-clear');
+        if (!viewEl) return;
+
+        const q = (query || '').trim();
+        if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+        if (!q) {
+          viewEl.textContent = manualState.rawText;
+          manualState.hitCount = 0;
+          manualState.activeIndex = -1;
+          if (countEl) countEl.textContent = 'キーワード検索';
+          if (prevBtn) prevBtn.disabled = true;
+          if (nextBtn) nextBtn.disabled = true;
+          return;
+        }
+
+        // 本文をHTMLエスケープした上で検索キーワードをハイライトタグで囲む
+        const regex = new RegExp(escapeRegExp(q), 'gi');
+        let hitIdx = 0;
+        let lastIndex = 0;
+        let htmlParts = '';
+        let match;
+
+        while ((match = regex.exec(manualState.rawText)) !== null) {
+          htmlParts += escapeHtml(manualState.rawText.slice(lastIndex, match.index));
+          htmlParts += `<mark class="manual-hit" data-hit-idx="${hitIdx}">${escapeHtml(match[0])}</mark>`;
+          hitIdx++;
+          lastIndex = regex.lastIndex;
+          if (match[0].length === 0) regex.lastIndex++;
+        }
+        htmlParts += escapeHtml(manualState.rawText.slice(lastIndex));
+
+        viewEl.innerHTML = htmlParts;
+        manualState.hitCount = hitIdx;
+        manualState.activeIndex = hitIdx > 0 ? 0 : -1;
+
+        if (prevBtn) prevBtn.disabled = hitIdx <= 1;
+        if (nextBtn) nextBtn.disabled = hitIdx <= 1;
+
+        if (hitIdx > 0) {
+          focusManualHit(0);
+        } else if (countEl) {
+          countEl.textContent = '0 件一致';
+        }
+      }
+
+      function focusManualHit(targetIdx) {
+        const viewEl = document.getElementById('manual-content-view');
+        const countEl = document.getElementById('manual-search-count');
+        if (!viewEl || manualState.hitCount <= 0) return;
+
+        const hits = viewEl.querySelectorAll('mark.manual-hit');
+        if (hits.length === 0) return;
+
+        const normalized = ((targetIdx % hits.length) + hits.length) % hits.length;
+        manualState.activeIndex = normalized;
+
+        hits.forEach((el, idx) => {
+          el.classList.toggle('manual-hit-active', idx === normalized);
+        });
+
+        const activeEl = hits[normalized];
+        if (activeEl) {
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        if (countEl) {
+          countEl.textContent = `${normalized + 1} / ${hits.length} 件`;
+        }
+      }
+
+      function openManualModal() {
+        const modal = document.getElementById('manual-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        renderIcons();
+        const input = document.getElementById('manual-search-input');
+        if (input) setTimeout(() => input.focus(), 60);
+      }
+
+      function closeManualModal() {
+        document.getElementById('manual-modal')?.classList.add('hidden');
+      }
+
+      function copyManualToClipboard() {
+        // iframe環境でも安定動作する document.execCommand('copy') を利用
+        let copied = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = manualState.rawText;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          copied = document.execCommand('copy');
+          ta.remove();
+        } catch (err) {
+          copied = false;
+        }
+
+        if (copied) {
+          showToast('取扱説明書の全文をクリップボードにコピーしました', 'success');
+          const labelEl = document.getElementById('manual-copy-label');
+          const iconEl = document.getElementById('manual-copy-icon');
+          if (labelEl) labelEl.textContent = 'コピー完了';
+          if (iconEl) iconEl.setAttribute('data-lucide', 'check');
+          renderIcons();
+
+          if (manualState.copyResetTimer) clearTimeout(manualState.copyResetTimer);
+          manualState.copyResetTimer = setTimeout(() => {
+            if (labelEl) labelEl.textContent = '全文コピー';
+            if (iconEl) iconEl.setAttribute('data-lucide', 'copy');
+            renderIcons();
+          }, 2200);
+        } else {
+          showToast('クリップボードへのコピーに失敗しました', 'error');
+        }
+      }
+
+      function downloadManualTxt() {
+        try {
+          const blob = new Blob([manualState.rawText], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '総合リアルタイム情報ダッシュボード_取扱説明書.txt';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('総合リアルタイム情報ダッシュボード_取扱説明書.txt を保存しました', 'success');
+        } catch (err) {
+          showToast('取扱説明書のダウンロードに失敗しました', 'error');
+        }
+      }
+
+      /* ===================================================================
+         11. 設定保存・自動更新・都市検索・HTMLローカル保存
+      =================================================================== */
+      function loadUserSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.settings);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            Object.assign(appState.settings, parsed);
+          }
+          const rawCity = localStorage.getItem(STORAGE_KEYS.city);
+          if (rawCity) {
+            const c = JSON.parse(rawCity);
+            if (c && c.name && typeof c.lat === 'number' && typeof c.lon === 'number') {
+              appState.city = c;
+            }
+          }
+          const rawNewsSrc = localStorage.getItem(STORAGE_KEYS.newsSrc);
+          if (rawNewsSrc) {
+            const s = JSON.parse(rawNewsSrc);
+            if (s && typeof s === 'object') appState.newsActiveSources = s;
+          }
+        } catch (err) {}
+      }
+
+      function setupAutoRefresh() {
+        if (autoRefreshTimer) {
+          clearInterval(autoRefreshTimer);
+          autoRefreshTimer = null;
+        }
+        const mins = Number(appState.settings.refreshIntervalMin) || 0;
+        const indicator = document.getElementById('auto-refresh-indicator');
+        if (mins > 0) {
+          autoRefreshTimer = setInterval(() => refreshAll(false), mins * 60 * 1000);
+          if (indicator) indicator.innerHTML = `<i data-lucide="zap" class="w-3 h-3 text-emerald-500 pointer-events-none"></i>${mins}分毎`;
+        } else {
+          if (indicator) indicator.innerHTML = `<i data-lucide="zap" class="w-3 h-3 text-amber-500 pointer-events-none"></i>手動`;
+        }
+        renderIcons();
+      }
+
+      async function searchCityByName(query) {
+        const q = query.trim();
+        if (!q) return;
+        try {
+          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ja&format=json`;
+          const res = await fetchWithTimeout(url, 6000);
+          const data = await res.json();
+          if (data && Array.isArray(data.results) && data.results.length > 0) {
+            const hit = data.results[0];
+            const label = hit.admin1 ? `${hit.admin1} ${hit.name}` : hit.name;
+            appState.city = { name: label, lat: hit.latitude, lon: hit.longitude };
+            try { localStorage.setItem(STORAGE_KEYS.city, JSON.stringify(appState.city)); } catch (e) {}
+            showToast(`都市を「${label}」へ変更しました`, 'success');
+            fetchWeather();
+          } else {
+            showToast(`「${q}」に一致する都市が見つかりませんでした`, 'error');
+          }
+        } catch (err) {
+          showToast('都市検索に失敗しました。時間をおいてお試しください', 'error');
+        }
+      }
+
+      function downloadCurrentHtml() {
+        try {
+          const cloneDoc = document.documentElement.cloneNode(true);
+          cloneDoc.querySelectorAll('.modal-open, #layout-modal:not(.hidden), #settings-modal:not(.hidden), #yt-player-modal:not(.hidden), #manual-modal:not(.hidden)').forEach((el) => {
+            if (el.id && el.id.endsWith('-modal')) el.classList.add('hidden');
+          });
+          const html = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'realtime_dashboard.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('realtime_dashboard.html を保存しました', 'success');
+        } catch (err) {
+          showToast('HTMLの保存に失敗しました', 'error');
+        }
+      }
+
+      async function refreshAll(notify) {
+        const icon = document.getElementById('refresh-icon');
+        if (icon) icon.classList.add('animate-spin');
+
+        await Promise.allSettled([
+          fetchWeather(),
+          fetchMarket(),
+          fetchNews(),
+          fetchXTrends(),
+          fetchYouTube(),
+        ]);
+
+        const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const updEl = document.getElementById('last-updated-label');
+        if (updEl) updEl.textContent = `最終更新 ${nowStr}`;
+
+        if (icon) icon.classList.remove('animate-spin');
+        if (notify) showToast('全モジュールのデータを更新しました', 'success');
+      }
+
+      /* ===================================================================
+         12. イベントバインド＆起動処理
+      =================================================================== */
+      function isAnyModalOpen() {
+        const ids = ['layout-modal', 'settings-modal', 'yt-player-modal', 'manual-modal'];
+        return ids.some((id) => {
+          const el = document.getElementById(id);
+          return el && !el.classList.contains('hidden');
+        });
+      }
+
+      function bindEvents() {
+        // テーマ切替
+        document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
+          applyTheme(!isDarkMode());
+        });
+
+        // 一括更新
+        document.getElementById('btn-refresh-all')?.addEventListener('click', () => refreshAll(true));
+
+        // HTML保存
+        document.getElementById('btn-download-html')?.addEventListener('click', downloadCurrentHtml);
+
+        // 都市プルダウン切替
+        document.getElementById('city-select')?.addEventListener('change', (e) => {
+          const parts = e.target.value.split(',');
+          if (parts.length >= 3) {
+            appState.city = { lat: Number(parts[0]), lon: Number(parts[1]), name: parts[2] };
+            try { localStorage.setItem(STORAGE_KEYS.city, JSON.stringify(appState.city)); } catch (err) {}
+            fetchWeather();
+            showToast(`都市を「${appState.city.name}」へ切り替えました`, 'info');
+          }
+        });
+
+        // 任意都市検索
+        document.getElementById('city-search-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('city-search-input');
+          if (input && input.value.trim()) {
+            searchCityByName(input.value);
+            input.value = '';
+          }
+        });
+
+        // 上部タブ切替
+        document.querySelectorAll('.view-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setActiveTab(btn.dataset.viewTab));
+        });
+        document.getElementById('btn-exit-focus')?.addEventListener('click', () => setActiveTab('all'));
+
+        // キーボードショートカット (Esc: 全モーダル閉じる / 0〜5: モジュール表示切替)
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            document.getElementById('layout-modal')?.classList.add('hidden');
+            document.getElementById('settings-modal')?.classList.add('hidden');
+            closeYouTubeModal();
+            closeManualModal();
+            return;
+          }
+
+          const tag = (e.target && e.target.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
+          if (isAnyModalOpen()) return;
+
+          if (e.key === '0') {
+            setActiveTab('all');
+          } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+            const idx = Number(e.key) - 1;
+            const targetId = layoutState.order[idx];
+            if (targetId) setActiveTab(targetId);
+          }
+        });
+
+        // 並べ替え・表示設定モーダル
+        const openLayoutModal = () => {
+          renderLayoutModalList();
+          document.getElementById('layout-modal')?.classList.remove('hidden');
+        };
+        const closeLayoutModal = () => document.getElementById('layout-modal')?.classList.add('hidden');
+
+        document.getElementById('btn-open-layout')?.addEventListener('click', openLayoutModal);
+        document.getElementById('btn-empty-open-layout')?.addEventListener('click', openLayoutModal);
+        document.getElementById('btn-close-layout')?.addEventListener('click', closeLayoutModal);
+        document.getElementById('btn-done-layout')?.addEventListener('click', closeLayoutModal);
+        document.getElementById('btn-reset-layout')?.addEventListener('click', resetLayoutToDefault);
+        document.getElementById('btn-empty-reset-layout')?.addEventListener('click', resetLayoutToDefault);
+        document.getElementById('btn-modal-switch-all')?.addEventListener('click', () => setActiveTab('all'));
+        document.getElementById('layout-modal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'layout-modal') closeLayoutModal();
+        });
+
+        // 取扱説明書モーダル
+        document.getElementById('btn-open-manual')?.addEventListener('click', openManualModal);
+        document.getElementById('btn-close-manual-top')?.addEventListener('click', closeManualModal);
+        document.getElementById('btn-close-manual-bottom')?.addEventListener('click', closeManualModal);
+        document.getElementById('manual-modal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'manual-modal') closeManualModal();
+        });
+        document.getElementById('manual-search-input')?.addEventListener('input', (e) => {
+          renderManualContent(e.target.value);
+        });
+        document.getElementById('manual-search-input')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && manualState.hitCount > 0) {
+            e.preventDefault();
+            focusManualHit(manualState.activeIndex + (e.shiftKey ? -1 : 1));
+          }
+        });
+        document.getElementById('btn-manual-search-clear')?.addEventListener('click', () => {
+          const input = document.getElementById('manual-search-input');
+          if (input) {
+            input.value = '';
+            input.focus();
+          }
+          renderManualContent('');
+        });
+        document.getElementById('btn-manual-prev')?.addEventListener('click', () => {
+          focusManualHit(manualState.activeIndex - 1);
+        });
+        document.getElementById('btn-manual-next')?.addEventListener('click', () => {
+          focusManualHit(manualState.activeIndex + 1);
+        });
+        document.getElementById('btn-manual-copy')?.addEventListener('click', copyManualToClipboard);
+        document.getElementById('btn-manual-download')?.addEventListener('click', downloadManualTxt);
+
+        // API設定モーダル
+        const openSettingsModal = () => {
+          document.getElementById('input-yt-api-key').value = appState.settings.youtubeApiKey || '';
+          document.getElementById('input-finnhub-key').value = appState.settings.finnhubApiKey || '';
+          document.getElementById('input-x-endpoint').value = appState.settings.xEndpoint || '';
+          document.getElementById('select-refresh-interval').value = String(appState.settings.refreshIntervalMin || 0);
+          document.getElementById('settings-modal')?.classList.remove('hidden');
+        };
+        const closeSettingsModal = () => document.getElementById('settings-modal')?.classList.add('hidden');
+
+        document.getElementById('btn-open-settings')?.addEventListener('click', openSettingsModal);
+        document.getElementById('btn-close-settings')?.addEventListener('click', closeSettingsModal);
+        document.getElementById('btn-cancel-settings')?.addEventListener('click', closeSettingsModal);
+        document.getElementById('settings-modal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'settings-modal') closeSettingsModal();
+        });
+        document.getElementById('settings-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          appState.settings.youtubeApiKey = document.getElementById('input-yt-api-key').value.trim();
+          appState.settings.finnhubApiKey = document.getElementById('input-finnhub-key').value.trim();
+          appState.settings.xEndpoint = document.getElementById('input-x-endpoint').value.trim();
+          appState.settings.refreshIntervalMin = Number(document.getElementById('select-refresh-interval').value) || 0;
+          try { localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(appState.settings)); } catch (err) {}
+          setupAutoRefresh();
+          closeSettingsModal();
+          showToast('API・自動更新設定を保存しました', 'success');
+          refreshAll(false);
+        });
+
+        // YouTube再生モーダル閉じる
+        document.getElementById('btn-close-yt-player')?.addEventListener('click', closeYouTubeModal);
+        document.getElementById('yt-player-modal')?.addEventListener('click', (e) => {
+          if (e.target.id === 'yt-player-modal') closeYouTubeModal();
+        });
+
+        // 天気内部タブ
+        document.querySelectorAll('.weather-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setWeatherTab(btn.dataset.weatherTab));
+        });
+
+        // マーケット内部タブ＆時間軸
+        document.querySelectorAll('.market-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setMarketTab(btn.dataset.marketTab));
+        });
+        document.querySelectorAll('.market-tf-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.selectedTimeframe = btn.dataset.tf;
+            renderMarketChart();
+          });
+        });
+
+        // ニュース操作
+        document.getElementById('btn-news-select-all')?.addEventListener('click', () => {
+          NEWS_SOURCES.forEach((s) => { appState.newsActiveSources[s.key] = true; });
+          try { localStorage.setItem(STORAGE_KEYS.newsSrc, JSON.stringify(appState.newsActiveSources)); } catch (e) {}
+          renderNewsSourceToggles();
+          renderNewsList();
+        });
+        document.getElementById('news-search-input')?.addEventListener('input', (e) => {
+          appState.newsSearch = e.target.value;
+          renderNewsList();
+        });
+        document.getElementById('news-freshness-select')?.addEventListener('change', (e) => {
+          appState.newsMaxAgeDays = Number(e.target.value) || 7;
+          renderNewsList();
+        });
+
+        // X キーワード検索（新規タブで開く）
+        document.getElementById('x-search-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('x-search-input');
+          const q = input ? input.value.trim() : '';
+          if (!q) return;
+          window.open(`https://x.com/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+        });
+
+        // YouTube キーワード検索（新規タブで開く）
+        document.getElementById('yt-search-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('yt-search-input');
+          const q = input ? input.value.trim() : '';
+          if (!q) return;
+          window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
+        });
+
+        // Xカテゴリ切替
+        document.querySelectorAll('.x-cat-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.xCat = btn.dataset.xCat;
+            renderXTrends();
+          });
+        });
+
+        // YouTubeカテゴリ切替
+        document.querySelectorAll('.yt-cat-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.ytCat = btn.dataset.ytCat;
+            renderYouTubeList();
+          });
+        });
+
+        // ウィンドウリサイズ時にチャート再調整
+        window.addEventListener('resize', safeResizeCharts);
+      }
+
+      function init() {
+        // テーマ復元（システム設定準拠）
+        let savedTheme = null;
+        try { savedTheme = localStorage.getItem(STORAGE_KEYS.theme); } catch (e) {}
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+        loadUserSettings();
+        loadLayoutState();
+        initManualText();
+
+        // 都市セレクトの初期値を合わせる
+        const citySel = document.getElementById('city-select');
+        if (citySel) {
+          const matchOpt = Array.from(citySel.options).find((o) => o.text === appState.city.name);
+          if (matchOpt) citySel.value = matchOpt.value;
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        bindEvents();
+        initModuleCardsInteraction();
+        setWeatherTab('hourly');
+        setMarketTab('all');
+        applyLayout();
+        setupAutoRefresh();
+        renderIcons();
+
+        // 初回データ取得
+        refreshAll(false);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>インデックス投信 分析ツール統合版</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --up: #dc2626;
+      --down: #2563eb;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    button, select, input { touch-action: manipulation; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    #errorBanner {
+      display: none;
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 1px solid #fca5a5;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner { max-width: 1120px; margin: 0 auto; padding: 8px 12px 0; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .site-title { font-size: 20px; font-weight: 700; margin: 0; }
+    .header-actions { display: flex; align-items: center; gap: 6px; font-size: 14px; flex-wrap: wrap; }
+
+    .fx-header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px 8px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .fx-header-label { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .fx-ttm-input {
+      width: 74px;
+      padding: 2px 4px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .pill-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .refresh-btn {
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.15s;
+    }
+
+    .refresh-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .manual-open-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .manual-open-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .status-badge { font-size: 12px; color: var(--muted); background: #f3f4f6; padding: 3px 7px; border-radius: 6px; }
+
+    .tool-nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    .tool-nav::-webkit-scrollbar { display: none; }
+
+    .tool-tab {
+      border: none;
+      background: transparent;
+      padding: 7px 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tool-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    main { max-width: 1120px; margin: 0 auto; padding: 10px 12px 24px; }
+    .tool-section { display: none; }
+    .tool-section.active { display: block; }
+    .chip-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip:hover { border-color: var(--primary); }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .chip.manual-chip {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      color: #b45309;
+      font-weight: 700;
+    }
+    .chip.manual-chip.active {
+      background: #d97706;
+      border-color: #d97706;
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 18px; font-weight: 700; margin: 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .up { color: var(--up); font-weight: 700; }
+    .down { color: var(--down); font-weight: 700; }
+
+    .forecast-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+
+    .fund-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .fund-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .fund-name { font-size: 16px; font-weight: 700; line-height: 1.25; }
+
+    .badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 4px;
+      background: #fef3c7;
+      color: #92400e;
+      vertical-align: middle;
+    }
+
+    .auto-tag {
+      display: inline-block;
+      margin-left: 3px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 4px;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .manual-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 4px;
+      background: #ea580c;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+    }
+
+    .manual-done-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 4px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #b45309;
+    }
+
+    .fav-btn { border: none; background: transparent; font-size: 20px; cursor: pointer; color: #d1d5db; line-height: 1; padding: 0 2px; }
+    .fav-btn.active { color: #f59e0b; }
+    .price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .price-main { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+
+    .diff-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: #f8fafc;
+      border: 1px solid #eef2f7;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .diff-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .diff-tag { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+    }
+
+    .nav-edit-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 手動入力付近のみを強調 */
+    .nav-edit-wrap.manual-edit-highlight {
+      background: #fff7ed;
+      border: 1.5px solid #ea580c;
+      border-radius: 8px;
+      padding: 3px 6px;
+      color: #9a3412;
+      font-weight: 700;
+    }
+
+    .nav-input {
+      width: 78px;
+      padding: 2px 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f9fafb;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-input.manual-input-box {
+      width: 82px;
+      padding: 2px 5px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #7c2d12;
+      border: 1.5px solid #ea580c;
+      background: #ffffff;
+    }
+
+    .nav-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: #fafafa; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .chart-box { position: relative; height: 300px; width: 100%; }
+    .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+    .live-chart-box { position: relative; height: 190px; width: 100%; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+
+    select, input[type="number"], input[type="text"], input[type="date"] {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-sm { padding: 4px 8px; font-size: 13px; }
+    .slider-panel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--primary); }
+    .other-tools { margin-top: 16px; }
+    .other-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+
+    .tool-link-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tool-link-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .tool-link-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 2px; }
+    .tool-link-desc { font-size: 13px; color: var(--muted); }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: var(--radius); max-width: 420px; width: 100%; padding: 14px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+
+    /* 取説モーダル専用スタイル */
+    .manual-modal {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 720px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .manual-modal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .manual-modal-body {
+      padding: 14px 18px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .manual-modal-body h3 {
+      font-size: 16px;
+      margin: 16px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      color: var(--primary);
+    }
+    .manual-modal-body h3:first-child { margin-top: 0; }
+    .manual-modal-body ul { margin: 4px 0 10px; padding-left: 20px; }
+    .manual-modal-body li { margin-bottom: 4px; }
+    .manual-note-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      color: #9a3412;
+    }
+
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    details p { margin: 6px 0 0; }
+    summary { font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<div id="errorBanner"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <h1 class="site-title" id="headerTitle">インデックス投信 基準価額予報</h1>
+      <div class="header-actions">
+        <div class="fx-header-badge" id="headerFxBadge" title="9:55前はリアル−前日仲値、9:55以降（原則10:00頃公開）はリアル−当日仲値">
+          <span class="fx-header-label">USD/JPY</span>
+          <strong id="headerFxRate">--.--</strong>
+          <span class="fx-header-label">前日仲値</span>
+          <input type="number" id="fxPrevTtmInput" class="fx-ttm-input" step="0.01" title="前日仲値(TTM)">
+          <span class="fx-header-label">当日仲値</span>
+          <input type="number" id="fxTodayTtmInput" class="fx-ttm-input" step="0.01" title="当日仲値(TTM)">
+          <span id="headerFxChange" class="up">取得中...</span>
+        </div>
+        <span class="status-badge" id="updateStatus">v23 待機中</span>
+        <button type="button" class="manual-open-btn" id="openManualBtn">📖 取説</button>
+        <button type="button" class="refresh-btn" id="refreshDataBtn">🔄 データ更新</button>
+      </div>
+    </div>
+
+    <nav class="tool-nav" id="toolNav">
+      <button type="button" class="tool-tab active" data-tool="forecast">基準価額予報</button>
+      <button type="button" class="tool-tab" data-tool="drawdown">ドローダウン比較</button>
+      <button type="button" class="tool-tab" data-tool="funds">投信の実力比較</button>
+      <button type="button" class="tool-tab" data-tool="live">予想値 Liveチャート</button>
+      <button type="button" class="tool-tab" data-tool="lump">年初一括 vs 分割</button>
+      <button type="button" class="tool-tab" data-tool="leverage">レバレッジ検討</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 1. 基準価額予報 -->
+  <section class="tool-section active" id="sec-forecast">
+    <div class="chip-bar" id="forecastChips"></div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title" id="forecastHeading">S&P 500 基準価額予報</h2>
+        <span class="muted" id="forecastUpdated">最新データ取得中...</span>
+      </div>
+      <div class="forecast-grid" id="forecastGrid"></div>
+    </div>
+    <details>
+      <summary>計算方法・GAS連携設定・取扱説明書</summary>
+      <p class="muted">
+        ドル円の増減は、日本時間9:55までは「リアルレート − 前日仲値」、9:55以降（原則10:00頃公開）は「リアルレート − 当日仲値」で計算しています。確定基準価額（直近確定）はGAS APIから自動反映され、手動対象の銘柄はカード下部の入力欄から上書きできます。
+      </p>
+      <div id="navSyncInfo" class="muted" style="margin-top:4px;"></div>
+      <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span class="muted">GAS API URL:</span>
+        <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;">
+        <button type="button" class="btn btn-primary btn-sm" id="saveGasUrlBtn">保存して再取得</button>
+        <button type="button" class="btn btn-sm" id="resetNavsBtn">手動上書きを解除（初期値・自動値に戻す）</button>
+        <button type="button" class="btn btn-sm" id="openManualBtn2">📖 取扱説明書を開く</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2. ドローダウン比較 -->
+  <section class="tool-section" id="sec-drawdown">
+    <div class="controls">
+      <button type="button" class="pill-btn active" data-dd-mode="index">インデックスで比較</button>
+      <button type="button" class="pill-btn" data-dd-mode="period">期間で比較</button>
+      <select id="ddRange">
+        <option value="250">1年</option>
+        <option value="750" selected>3年</option>
+        <option value="1250">5年</option>
+      </select>
+      <select id="ddSingleIndex" style="display:none;"></select>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">最高値からの下落率（ドローダウン）推移</h2>
+        <span class="muted">各時点までの最高値 = 0%</span>
+      </div>
+      <div class="chart-box"><canvas id="ddChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:6px;">指数サマリー</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>指数名</th>
+              <th class="num">現在値</th>
+              <th class="num">最大値</th>
+              <th>最大値記録日</th>
+              <th class="num">現在DD</th>
+              <th class="num">最大DD</th>
+            </tr>
+          </thead>
+          <tbody id="ddTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 投信の実力比較 -->
+  <section class="tool-section" id="sec-funds">
+    <div class="chip-bar" id="fundsChips"></div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title" id="fundsHeading">S&P 500 実力比較</h2>
+        <div class="controls" style="margin:0;">
+          <button type="button" class="pill-btn" data-f-period="245">1年</button>
+          <button type="button" class="pill-btn active" data-f-period="735">3年</button>
+          <button type="button" class="pill-btn" data-f-period="1225">5年</button>
+          <button type="button" class="pill-btn" data-f-period="1500">最長</button>
+        </div>
+      </div>
+      <div id="fundsSummary" style="margin-bottom:8px; font-size:15px; font-weight:600;"></div>
+      <div class="chart-box"><canvas id="fundsChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>投資信託</th>
+              <th class="num">信託報酬(税込)</th>
+              <th class="num">期間騰落率</th>
+              <th class="num">年率換算</th>
+              <th style="text-align:center;">A</th>
+              <th style="text-align:center;">B</th>
+            </tr>
+          </thead>
+          <tbody id="fundsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 予想値 Liveチャート -->
+  <section class="tool-section" id="sec-live">
+    <div class="controls">
+      <div id="liveTabs" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <button type="button" class="btn btn-sm" id="addLiveTabBtn">＋ タブを追加</button>
+      <button type="button" class="btn btn-primary btn-sm" id="addLiveChartBtn">＋ チャートを追加する</button>
+      <button type="button" class="btn btn-sm" id="tickLiveBtn">最新値シミュレート更新</button>
+    </div>
+    <p class="muted" style="margin:0 0 8px;">チャートは全て予想値イメージです。レイアウトはブラウザに保存されます。</p>
+    <div class="live-grid" id="liveGrid"></div>
+  </section>
+
+  <!-- 5. 年初一括 vs 分割シミュレータ -->
+  <section class="tool-section" id="sec-lump">
+    <div class="chip-bar" id="lumpChips"></div>
+    <div class="card">
+      <div class="controls">
+        <label>対象年：
+          <select id="lumpYear">
+            <option value="2026" selected>2026年</option>
+            <option value="2025">2025年</option>
+            <option value="2024">2024年</option>
+            <option value="2023">2023年</option>
+            <option value="2022">2022年</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary btn-sm" id="openPatternModalBtn">＋ 投資パターンを追加</button>
+      </div>
+      <div class="chart-box"><canvas id="lumpChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:6px;">パターン別 騰落率比較</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>パターン名</th>
+              <th>方式</th>
+              <th class="num">最終騰落率</th>
+              <th class="num">期間最大</th>
+              <th class="num">期間最小</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="lumpTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. レバレッジシミュレータ -->
+  <section class="tool-section" id="sec-leverage">
+    <div class="chip-bar" id="levChips"></div>
+    <div class="card">
+      <div class="slider-panel">
+        <strong>レバレッジ倍率：<span id="levValLabel" style="color:var(--primary); font-size:20px;">2.0倍</span></strong>
+        <input type="range" id="levSlider" min="0.5" max="4.0" step="0.1" value="2.0">
+        <span class="muted">日次リバランス / 短期金利考慮</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">レバレッジ倍率と年率リターン・最大ドローダウン</h2>
+      </div>
+      <div class="chart-box"><canvas id="levChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>指標</th>
+              <th class="num">1.0倍（基準）</th>
+              <th class="num">選択中 (<span id="levColHead">2.0倍</span>)</th>
+              <th class="num">最大リターン (<span id="levMaxHead">-</span>)</th>
+            </tr>
+          </thead>
+          <tbody id="levTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary>データ・計算方法</summary>
+      <p class="muted">
+        日次倍率 = 1 + L × 指数騰落率 − (L − 1) × 期間金利（1倍未満は余剰資金の金利を加算）。年率リターンは幾何平均、年率リスクは日次リターンの標準偏差×√252で算出しています。
+      </p>
+    </details>
+  </section>
+
+  <section class="other-tools">
+    <h2 style="font-size:16px; margin:0 0 8px;">他の分析ツール</h2>
+    <div class="other-grid" id="otherToolsGrid"></div>
+  </section>
+</main>
+
+<!-- 投資パターン追加モーダル -->
+<div class="modal-backdrop" id="patternModal">
+  <div class="modal">
+    <div class="card-header">
+      <h3 class="card-title">投資パターンを追加</h3>
+      <button type="button" class="btn btn-sm" id="closePatternModalBtn">×</button>
+    </div>
+    <div class="form-group">
+      <label>名称</label>
+      <input type="text" id="patName" placeholder="例: 毎月15日積立" style="width:100%;">
+    </div>
+    <div class="form-group">
+      <label>投資方式</label>
+      <select id="patType" style="width:100%;">
+        <option value="lump_start">年初一括</option>
+        <option value="lump_custom">カスタム一括（指定月）</option>
+        <option value="dca_monthly">毎月分割（12回）</option>
+        <option value="dca_daily">毎日分割（全営業日）</option>
+      </select>
+    </div>
+    <div class="form-group" id="patMonthWrap" style="display:none;">
+      <label>購入月（1〜12）</label>
+      <input type="number" id="patMonth" min="1" max="12" value="4" style="width:100%;">
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn" id="cancelPatternBtn">キャンセル</button>
+      <button type="button" class="btn btn-primary" id="savePatternBtn">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 取扱説明書モーダル -->
+<div class="modal-backdrop" id="manualModal">
+  <div class="manual-modal">
+    <div class="manual-modal-head">
+      <h3 class="card-title" style="margin:0;">📖 インデックス投信 分析ツール統合版（v23）取扱説明書</h3>
+      <button type="button" class="btn btn-sm" id="closeManualModalBtn">閉じる ×</button>
+    </div>
+    <div class="manual-modal-body">
+      <h3>1. ツールの概要</h3>
+      <p style="margin:4px 0;">
+        主要な株価指数および為替レート（USD/JPY）のリアルタイム推移と、Google Apps Script（GAS）から自動取得した確定基準価額をもとに、対象30銘柄の投資信託の<strong>「次の基準価額」</strong>を予測・表示するダッシュボードです。
+      </p>
+
+      <h3>2. ヘッダーエリアの操作</h3>
+      <ul>
+        <li><strong>USD/JPY・仲値（TTM）</strong>: GASから自動取得されます（手入力での調整も可能です）。
+          <ul>
+            <li>日本時間 <strong>9:55 まで</strong>: <code>リアルレート − 前日仲値</code></li>
+            <li>日本時間 <strong>9:55 以降（原則10:00頃公開）</strong>: <code>リアルレート − 当日仲値</code></li>
+          </ul>
+        </li>
+        <li><strong>🔄 データ更新</strong>: GAS Web APIへ接続し、最新の為替・指数（12項目）と自動取得済みの確定基準価額（23銘柄）を一括更新します。</li>
+      </ul>
+
+      <h3>3. 基準価額予報の見方と更新方法</h3>
+      <ul>
+        <li><strong>カテゴリータブ</strong>: 主要指数・その他指数・高配当投信・お気に入り⭐️のほか、<strong><code>✎ 手動対象(7)</code></strong> タブから手動入力が必要な7銘柄だけを一覧表示できます。</li>
+        <li><strong>為替込み / 生値（為替抜）</strong>: 指数と為替の両方を加味した予想値と、指数の動きのみの予想値を並べて確認できます。</li>
+        <li><strong>直近確定（基準価額の土台）</strong>:
+          <ul>
+            <li><span class="auto-tag">自動</span> <strong>自動取得銘柄（23銘柄）</strong>: 毎晩21:00〜22:00のGAS定期実行で確定基準価額が自動更新されるため、操作は不要です。</li>
+            <li><span class="manual-tag">✎ 要手動入力</span> <strong>手動入力銘柄（7銘柄）</strong>: 入力欄付近がオレンジ色の枠で表示されます。</li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="manual-note-box">
+        <strong>💡 手動入力銘柄（7銘柄）の運用ポイント</strong><br>
+        ・<strong>毎日入力する必要はありません</strong>：連動指数と為替はリアルタイム取得されるため、<strong>増減率（％）は入力なしでも自動で計算</strong>されます。<br>
+        ・<strong>金額を合わせたいときだけ更新</strong>：証券会社等で最新の確定基準価額を確認した際に、オレンジ枠内の数値を書き換えるとブラウザに保存され（<code>✎ 手動入力済</code>）、予想価格（円）と増減額（円）が最新基準で計算されます。
+      </div>
+
+      <h3>4. その他の分析ツール（上部タブ）</h3>
+      <ul>
+        <li><strong>ドローダウン比較</strong>: 過去1年・3年・5年の最高値からの下落率（％）の推移と最大DDを比較します。</li>
+        <li><strong>投信の実力比較</strong>: 同一指数に連動するファンドA・Bを選択し、信託報酬やトラッキング差による成績差をグラフ化します。</li>
+        <li><strong>予想値 Liveチャート</strong>: 複数タブを作成し、好みの指数の値動きチャートを並べて確認できます。</li>
+        <li><strong>年初一括 vs 分割</strong>: 指定年における「年初一括」「毎月分割」「毎日分割」およびカスタム積立パターンの成績を比較します。</li>
+        <li><strong>レバレッジ検討</strong>: スライダーで0.5倍〜4.0倍の倍率を変更し、日次リバランスと金利コストを考慮した年率リターン・最大DDを確認します。</li>
+      </ul>
+
+      <h3>5. GAS連携設定・リセット</h3>
+      <ul>
+        <li>ページ下部の「計算方法・GAS連携設定・取扱説明書」を開くと、接続先URLの変更や、手動上書きした基準価額の一括解除（初期値・自動値への復元）が行えます。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('error', function(e) {
+  const b = document.getElementById('errorBanner');
+  if (b) {
+    b.style.display = 'block';
+    b.textContent = 'エラー検知: ' + e.message + ' (行:' + e.lineno + ')';
+  }
+});
+
+(() => {
+  const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyPPQ72T1yM9coK0FeSONItK9XL17gniatbTnrbM8BHtuxPYzoXwSVMnUUnpm73K1R0hg/exec';
+
+  // 取説モーダル開閉
+  const manualModal = document.getElementById('manualModal');
+  const openManual = () => manualModal.classList.add('open');
+  const closeManual = () => manualModal.classList.remove('open');
+  document.getElementById('openManualBtn')?.addEventListener('click', openManual);
+  document.getElementById('openManualBtn2')?.addEventListener('click', openManual);
+  document.getElementById('closeManualModalBtn')?.addEventListener('click', closeManual);
+  manualModal?.addEventListener('click', e => {
+    if (e.target === manualModal) closeManual();
+  });
+
+  function safeGetStorage(key, fallback) {
+    try {
+      const val = localStorage.getItem(key);
+      return val ? JSON.parse(val) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function safeSetStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
+  }
+
+  let gasApiUrl = DEFAULT_GAS_API_URL;
+  safeSetStorage('toruoka_gas_api_url_v15', gasApiUrl);
+  const gasInputEl = document.getElementById('gasUrlInput');
+  if (gasInputEl) gasInputEl.value = gasApiUrl;
+  document.getElementById('saveGasUrlBtn')?.addEventListener('click', () => {
+    gasApiUrl = (gasInputEl.value || '').trim() || DEFAULT_GAS_API_URL;
+    safeSetStorage('toruoka_gas_api_url_v15', gasApiUrl);
+    runMarketUpdate();
+  });
+
+  const NAV_STORAGE_KEY = 'toruoka_custom_navs_v16';
+  const GAS_NAV_CACHE_KEY = 'toruoka_gas_navs_v17';
+  let customNavs = safeGetStorage(NAV_STORAGE_KEY, {});
+  let gasNavs = safeGetStorage(GAS_NAV_CACHE_KEY, {});
+
+  function getFundNavInfo(f) {
+    const manual = Number(customNavs[f.id]);
+    if (manual > 0) return { value: manual, source: 'manual', isManualTarget: Boolean(f.manualOnly) };
+    const auto = Number(gasNavs[f.id]);
+    if (auto > 0) return { value: auto, source: 'gas', isManualTarget: false };
+    return { value: f.nav, source: 'default', isManualTarget: Boolean(f.manualOnly) };
+  }
+
+  document.getElementById('resetNavsBtn')?.addEventListener('click', () => {
+    customNavs = {};
+    safeSetStorage(NAV_STORAGE_KEY, customNavs);
+    renderForecastCards();
+  });
+
+  function getJstNow() {
+    const now = new Date();
+    return new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60000);
+  }
+
+  function isAfterTtmAnnounce() {
+    const jst = getJstNow();
+    return jst.getHours() > 9 || (jst.getHours() === 9 && jst.getMinutes() >= 55);
+  }
+
+  const fxState = {
+    rate: 161.46,
+    prevTtm: safeGetStorage('toruoka_fx_prev_ttm_v6', 160.20),
+    todayTtm: safeGetStorage('toruoka_fx_today_ttm_v6', 160.82),
+    diffYen: 0.00,
+    chgPct: 0.00,
+    modeLabel: ''
+  };
+
+  function recalcFxFromTtm() {
+    const after = isAfterTtmAnnounce();
+    const baseTtm = after ? fxState.todayTtm : fxState.prevTtm;
+    fxState.modeLabel = after ? 'リアル−当日仲値' : 'リアル−前日仲値';
+    fxState.diffYen = fxState.rate - baseTtm;
+    fxState.chgPct = baseTtm ? (fxState.diffYen / baseTtm) * 100 : 0;
+  }
+
+  document.getElementById('fxPrevTtmInput').addEventListener('change', e => {
+    const v = Number(e.target.value);
+    if (v > 0) {
+      fxState.prevTtm = v;
+      safeSetStorage('toruoka_fx_prev_ttm_v6', v);
+      recalcFxFromTtm();
+      refreshAllViews();
+    }
+  });
+
+  document.getElementById('fxTodayTtmInput').addEventListener('change', e => {
+    const v = Number(e.target.value);
+    if (v > 0) {
+      fxState.todayTtm = v;
+      safeSetStorage('toruoka_fx_today_ttm_v6', v);
+      recalcFxFromTtm();
+      refreshAllViews();
+    }
+  });
+
+  const INDICES = [
+    { id: 'sp500',   name: 'S&P 500',     weather: '☀️', mu: 0.13,  vol: 0.17,  rate: 0.045, cat: 'main',  symbol: '^GSPC',  latestVal: 6050.0,  chgPct: 0.54, decimals: 2, asOf: '' },
+    { id: 'vti',     name: '全米 (VTI)',   weather: '☀️', mu: 0.125, vol: 0.175, rate: 0.045, cat: 'main',  symbol: 'VTI',    latestVal: 298.5,   chgPct: 0.48, decimals: 2, asOf: '' },
+    { id: 'ndx',     name: 'NASDAQ 100',  weather: '⚡️', mu: 0.18,  vol: 0.24,  rate: 0.045, cat: 'main',  symbol: '^NDX',   latestVal: 21420.0, chgPct: 0.92, decimals: 2, asOf: '' },
+    { id: 'nk225',   name: '日経平均',     weather: '☀️', mu: 0.14,  vol: 0.21,  rate: 0.005, cat: 'jp',    symbol: '^N225',  latestVal: 60350.0, chgPct: 0.47, decimals: 2, asOf: '' },
+    { id: 'topix',   name: 'TOPIX',       weather: '☀️', mu: 0.13,  vol: 0.18,  rate: 0.005, cat: 'jp',    symbol: '1306.T', latestVal: 3905.01, chgPct: 0.68, decimals: 2, asOf: '' },
+    { id: 'acwi',    name: 'オルカン',     weather: '☀️', mu: 0.115, vol: 0.155, rate: 0.040, cat: 'main',  symbol: 'ACWI',   latestVal: 121.4,   chgPct: 0.45, decimals: 2, asOf: '' },
+    { id: 'kokusai', name: 'MSCIコクサイ', weather: '☀️', mu: 0.12,  vol: 0.16,  rate: 0.040, cat: 'main',  symbol: 'URTH',   latestVal: 162.8,   chgPct: 0.50, decimals: 2, asOf: '' },
+    { id: 'fang',    name: 'FANG+',       weather: '⚡️', mu: 0.25,  vol: 0.31,  rate: 0.045, cat: 'other', symbol: '^NDX',   latestVal: 13200.0, chgPct: 1.25, decimals: 2, asOf: '' },
+    { id: 'sox',     name: '半導体 (SOX)', weather: '⚡️', mu: 0.22,  vol: 0.33,  rate: 0.045, cat: 'other', symbol: '^SOX',   latestVal: 5180.0,  chgPct: 1.60, decimals: 2, asOf: '' },
+    { id: 'gold',    name: 'ゴールド',     weather: '☀️', mu: 0.09,  vol: 0.14,  rate: 0.030, cat: 'other', symbol: 'GC=F',   latestVal: 2740.0,  chgPct: 0.38, decimals: 2, asOf: '' },
+    { id: 'schd',    name: 'SCHD',        weather: '🌤️', mu: 0.095, vol: 0.14,  rate: 0.045, cat: 'other', symbol: 'SCHD',   latestVal: 28.9,    chgPct: 0.30, decimals: 2, asOf: '' }
+  ];
+
+  const FUNDS_DATA = {
+    sp500: [
+      { id: 'slim_sp500', name: 'eMAXIS Slim 米国株式（S&P500）', fee: '0.08140%以内', nav: 34820, baseIdx: 'sp500', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'sbi_v_sp500', name: 'SBI・V・S&P500インデックス・ファンド', fee: '0.0938%程度', nav: 31240, baseIdx: 'sp500', lev: 1, fxW: 1, drift: -0.0008 },
+      { id: 'rakuten_sp500', name: '楽天・プラス・S&P500インデックス', fee: '0.077%程度', nav: 15610, baseIdx: 'sp500', lev: 1, fxW: 1, drift: 0.0003 }
+    ],
+    vti: [
+      { id: 'rakuten_vti', name: '楽天・全米株式インデックス・ファンド', fee: '0.162%程度', nav: 32910, baseIdx: 'vti', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'sbi_v_vti', name: 'SBI・V・全米株式インデックス・ファンド', fee: '0.0938%程度', nav: 18420, baseIdx: 'vti', lev: 1, fxW: 1, drift: 0.0006 }
+    ],
+    ndx: [
+      { id: 'ifree_ndx', name: 'iFreeNEXT NASDAQ100インデックス', fee: '0.495%', nav: 44120, baseIdx: 'ndx', lev: 1, fxW: 1, drift: -0.0025 },
+      { id: 'rakuten_ndx', name: '楽天・NASDAQ-100インデックス', fee: '0.198%程度', nav: 14820, baseIdx: 'ndx', lev: 1, fxW: 1, drift: 0.0005 }
+    ],
+    nk225: [
+      { id: 'slim_nk225', name: 'eMAXIS Slim 国内株式（日経平均）', fee: '0.143%以内', nav: 29930, baseIdx: 'nk225', lev: 1, fxW: 0, drift: 0.0002 }
+    ],
+    topix: [
+      { id: 'slim_topix', name: 'eMAXIS Slim 国内株式（TOPIX）', fee: '0.143%以内', nav: 31166, baseIdx: 'topix', lev: 1, fxW: 0, drift: 0.0001 },
+      { id: 'nissay_topix', name: 'ニッセイ TOPIXインデックス＜購・換無＞', fee: '0.143%以内', nav: 30564, baseIdx: 'topix', lev: 1, fxW: 0, drift: 0.0000 }
+    ],
+    acwi: [
+      { id: 'slim_acwi', name: 'eMAXIS Slim 全世界株式（オール・カントリー）', fee: '0.05775%以内', nav: 28490, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0002 },
+      { id: 'rakuten_acwi', name: '楽天・プラス・オールカントリー株式', fee: '0.0561%程度', nav: 14920, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0003 }
+    ],
+    kokusai: [
+      { id: 'slim_kokusai', name: 'eMAXIS Slim 先進国株式インデックス', fee: '0.09889%以内', nav: 30150, baseIdx: 'kokusai', lev: 1, fxW: 1, drift: 0.0001 },
+      { id: 'nissay_kokusai', name: 'ニッセイ 外国株式インデックス＜購・換無＞', fee: '0.09889%以内', nav: 42310, baseIdx: 'kokusai', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'slim_ex_jp', name: 'eMAXIS Slim 全世界株式（除く日本）', badge: '旧NISA', fee: '0.05775%以内', nav: 29180, baseIdx: 'kokusai', lev: 1, fxW: 1, drift: 0.0002 }
+    ],
+    fang: [
+      { id: 'ifree_fang', name: 'iFreeNEXT FANG+インデックス', fee: '0.7755%', nav: 68420, baseIdx: 'fang', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'auam_fang2x', name: 'auAM レバレッジ FANG+（2倍）', fee: '0.99%程度', nav: 21300, baseIdx: 'fang', lev: 2, fxW: 1, drift: -0.004 }
+    ],
+    sox: [],
+    gold: [
+      { id: 'mufg_gold', name: '三菱UFJ 純金ファンド（ファインゴールド）', fee: '0.99%以内', nav: 36540, baseIdx: 'gold', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'sbi_gold', name: 'SBI・iシェアーズ・ゴールド（為替ヘッジなし）', fee: '0.1838%程度', nav: 17890, baseIdx: 'gold', lev: 1, fxW: 1, drift: 0.0005 }
+    ],
+    schd: [
+      { id: 'sbi_schd', name: 'SBI・S・米国高配当株式ファンド', fee: '0.1238%程度', nav: 10890, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0004 }
+    ],
+    other_extra: [
+      { id: 'us_tech_top20', name: '一歩先行くUSテック・トップ20インデックス', fee: '0.495%', nav: 18650, baseIdx: 'ndx', lev: 1.15, fxW: 1, drift: 0.0000, manualOnly: true }
+    ],
+    high_div: [
+      { id: 'hd_sbi_global', name: 'SBI全世界高配当株式ファンド（年4回決算型）', fee: '0.055%程度', nav: 11850, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0000 },
+      { id: 'hd_sbi_jp', name: 'SBI日本高配当株式（分配）ファンド（年4回決算型）', fee: '0.099%', nav: 13420, baseIdx: 'topix', lev: 1, fxW: 0, drift: 0.0000 },
+      { id: 'hd_us3x4', name: '米国3倍4資産リスク分散ファンド（毎月決算型）', fee: '0.4785%', nav: 10680, baseIdx: 'sp500', lev: 1.5, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_sbi_frontier', name: 'SBIネクストフロンティア（年4回決算型）', fee: '0.099%程度', nav: 10940, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0000 },
+      { id: 'hd_fang_m', name: 'iFreeNEXT FANG+インデックス（毎月決算／予想分配金提示型）', fee: '0.7755%', nav: 12460, baseIdx: 'fang', lev: 1, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_qyld_cabaco', name: 'QYLD 一歩先いく NASDAQ-100 毎月カバコ戦略', fee: '0.605%程度', nav: 10310, baseIdx: 'ndx', lev: 0.6, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_wcm', name: 'WCM 世界成長株厳選ファンド（予想分配金提示型）', fee: '1.958%程度', nav: 14120, baseIdx: 'kokusai', lev: 1.1, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_tracers_nk50', name: 'Tracers 日経平均高配当株50インデックス（奇数月分配型）', fee: '0.10725%', nav: 12890, baseIdx: 'nk225', lev: 1, fxW: 0, drift: 0.0000 },
+      { id: 'hd_rakuten_jepq', name: '楽天・米国成長株式・プレミアム・インカム・ファンド（毎月決算型）', fee: '0.548%程度', nav: 10540, baseIdx: 'ndx', lev: 0.7, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_rakuten_schd_q', name: '楽天・シュワブ・高配当株式・米国ファンド（四半期決算型）', fee: '0.192%程度', nav: 11180, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0000, manualOnly: true }
+    ]
+  };
+
+  const TOOL_META = [
+    { id: 'forecast', title: 'インデックス投信 基準価額予報', short: '投信の基準価額を予想', desc: '指数と為替の動きから次の基準価額を予想する' },
+    { id: 'drawdown', title: 'インデックス投信 ドローダウン比較', short: 'ドローダウンを比較', desc: '下落幅や回復までの期間を比較する' },
+    { id: 'funds',    title: 'インデックス投信 実力比較', short: '投信の実力を比較', desc: '同じ指数で、投信の実力を比較する' },
+    { id: 'live',     title: 'インデックス投信 予想値 Liveチャート', short: '基準価額予想をチャートで見る', desc: '基準価額予想値の動きをチャートで分析する' },
+    { id: 'lump',     title: '投資信託 年初一括 vs 分割 シミュレータ', short: '一括投資 vs 分割投資', desc: 'いろんな積立パターンを設定して、各指数・年での成績を調べる' },
+    { id: 'leverage', title: 'インデックス投資 レバレッジシミュレータ', short: 'レバレッジを検討', desc: 'レバ倍数によってリターン、ドローダウンなどの変化を調べる' }
+  ];
+
+  function calcFundForecast(f) {
+    const navInfo = getFundNavInfo(f);
+    const baseNav = navInfo.value;
+    const idx = INDICES.find(x => x.id === f.baseIdx) || INDICES[0];
+    const rawChg = idx.chgPct * (f.lev || 1);
+    const fxChg = fxState.chgPct * (f.fxW || 0);
+    const chg = rawChg + fxChg;
+
+    const rawNav = Math.round(baseNav * (1 + rawChg / 100));
+    const rawDiffYen = rawNav - baseNav;
+    const forecastNav = Math.round(baseNav * (1 + chg / 100));
+    const diffYen = forecastNav - baseNav;
+
+    return {
+      baseNav,
+      navSource: navInfo.source,
+      isManualTarget: navInfo.isManualTarget,
+      chg,
+      forecastNav,
+      diffYen,
+      rawChg,
+      rawNav,
+      rawDiffYen,
+      fxChg,
+      hasFx: (f.fxW || 0) > 0,
+      asOf: idx.asOf
+    };
+  }
+
+  function getWeatherByChg(chg) {
+    if (chg >= 1.2) return '⚡️';
+    if (chg >= 0.2) return '☀️';
+    if (chg >= -0.3) return '🌤️';
+    if (chg >= -1.2) return '⛅️';
+    return '☔️';
+  }
+
+  function mulberry32(seed) {
+    let a = seed;
+    return () => {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function randn(rng) {
+    const u1 = Math.max(1e-7, rng());
+    const u2 = rng();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  }
+
+  const seriesCache = {};
+  function getIndexSeries(indexId, days = 1600) {
+    const idx = INDICES.find(x => x.id === indexId) || INDICES[0];
+    const key = `${indexId}_${days}_${idx.latestVal}`;
+    if (seriesCache[key]) return seriesCache[key];
+
+    const seed = indexId.split('').reduce((s, c) => s + c.charCodeAt(0) * 31, 100);
+    const rng = mulberry32(seed);
+
+    const dates = [];
+    const rawPrices = [100];
+    const returns = [0];
+    const dt = 1 / 252;
+    const baseDate = new Date();
+
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(baseDate);
+      d.setDate(d.getDate() - Math.round(i * 1.44));
+      dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    }
+
+    for (let i = 1; i < days; i++) {
+      const shock = (i > 420 && i < 470) ? -0.006 : (i > 1180 && i < 1215) ? -0.005 : 0;
+      const r = (idx.mu * dt + shock) + idx.vol * Math.sqrt(dt) * randn(rng);
+      returns.push(r);
+      rawPrices.push(rawPrices[i - 1] * (1 + r));
+    }
+
+    const scale = idx.latestVal / rawPrices[rawPrices.length - 1];
+    const prices = rawPrices.map(p => p * scale);
+
+    const res = { dates, prices, returns };
+    seriesCache[key] = res;
+    return res;
+  }
+
+  async function fetchWithTimeout(url, ms = 10000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+      return await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchAllViaGasApi(symbols) {
+    if (!gasApiUrl || !gasApiUrl.startsWith('http')) return null;
+    try {
+      const url = `${gasApiUrl}?symbols=${encodeURIComponent(symbols.join(','))}&_=${Date.now()}`;
+      const res = await fetchWithTimeout(url, 12000);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function fetchDirectFxFallback() {
+    try {
+      const res = await fetchWithTimeout('https://api.coinbase.com/v2/exchange-rates?currency=USD', 3000);
+      if (!res.ok) return null;
+      const j = await res.json();
+      const jpy = Number(j?.data?.rates?.JPY);
+      return jpy > 0 ? { price: jpy, prevTtm: null, todayTtm: null } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let activeToolId = 'forecast';
+  let isUpdating = false;
+
+  function refreshAllViews() {
+    updateHeaderSummary();
+    renderForecastCards();
+    if (activeToolId === 'drawdown') renderDrawdown();
+    if (activeToolId === 'funds') renderFunds();
+    if (activeToolId === 'live') renderLiveCharts();
+    if (activeToolId === 'lump') renderLumpDca();
+    if (activeToolId === 'leverage') renderLeverage();
+  }
+
+  function updateHeaderSummary() {
+    const nk = INDICES.find(x => x.id === 'nk225');
+    const tp = INDICES.find(x => x.id === 'topix');
+    const fmtSign = v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+    const fmtYenSign = v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}円`;
+
+    document.getElementById('headerFxRate').textContent = fxState.rate.toFixed(2);
+    document.getElementById('fxPrevTtmInput').value = fxState.prevTtm.toFixed(2);
+    document.getElementById('fxTodayTtmInput').value = fxState.todayTtm.toFixed(2);
+
+    const fxEl = document.getElementById('headerFxChange');
+    fxEl.textContent = `[${fxState.modeLabel}] ${fmtYenSign(fxState.diffYen)} (${fmtSign(fxState.chgPct)})`;
+    fxEl.className = fxState.chgPct >= 0 ? 'up' : 'down';
+
+    document.getElementById('forecastUpdated').textContent =
+      `為替(${fxState.modeLabel}): ${fmtYenSign(fxState.diffYen)} (${fmtSign(fxState.chgPct)}) / 日経平均: ${Math.round(nk.latestVal).toLocaleString()} (${fmtSign(nk.chgPct)}) / TOPIX: ${tp.latestVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${fmtSign(tp.chgPct)})`;
+
+    const navCount = Object.keys(gasNavs).filter(k => k !== '_updatedAt' && Number(gasNavs[k]) > 0).length;
+    const navSyncEl = document.getElementById('navSyncInfo');
+    if (navSyncEl) {
+      navSyncEl.textContent = navCount > 0
+        ? `確定基準価額（GAS自動同期）: ${navCount}銘柄取得済み（最終取得: ${gasNavs._updatedAt || '不明'}）`
+        : '確定基準価額（GAS自動同期）: 未取得（GAS側で updateFundNavs を実行してください）';
+    }
+  }
+
+  async function runMarketUpdate() {
+    if (isUpdating) return;
+    isUpdating = true;
+    const btn = document.getElementById('refreshDataBtn');
+    const status = document.getElementById('updateStatus');
+    btn.disabled = true;
+    btn.textContent = '⏳ 更新中...';
+
+    try {
+      const symbols = [...new Set(['USDJPY=X', ...INDICES.map(i => i.symbol)])];
+      let quoteMap = {};
+      let sourceLabel = 'GAS';
+
+      const gasData = await fetchAllViaGasApi(symbols);
+      if (gasData && Object.keys(gasData).length > 0) {
+        quoteMap = gasData;
+      } else {
+        sourceLabel = '予備';
+        const fxFallback = await fetchDirectFxFallback();
+        if (fxFallback) quoteMap['USDJPY=X'] = fxFallback;
+      }
+
+      let navCount = 0;
+      if (quoteMap._navs && typeof quoteMap._navs === 'object') {
+        gasNavs = quoteMap._navs;
+        safeSetStorage(GAS_NAV_CACHE_KEY, gasNavs);
+        navCount = Object.keys(gasNavs).filter(k => k !== '_updatedAt' && Number(gasNavs[k]) > 0).length;
+      }
+
+      let liveCount = 0;
+
+      if (quoteMap['USDJPY=X']) {
+        const fx = quoteMap['USDJPY=X'];
+        fxState.rate = fx.price;
+        if (fx.prevTtm) {
+          fxState.prevTtm = fx.prevTtm;
+          safeSetStorage('toruoka_fx_prev_ttm_v6', fx.prevTtm);
+        }
+        if (fx.todayTtm) {
+          fxState.todayTtm = fx.todayTtm;
+          safeSetStorage('toruoka_fx_today_ttm_v6', fx.todayTtm);
+        }
+        recalcFxFromTtm();
+        liveCount++;
+      }
+
+      INDICES.forEach(idx => {
+        const q = quoteMap[idx.symbol];
+        if (!q) return;
+        liveCount++;
+        idx.chgPct = q.chgPct;
+        idx.asOf = q.asOf || '';
+        idx.weather = getWeatherByChg(q.chgPct);
+        if (idx.id === 'topix') {
+          idx.latestVal = Number((3878.66 * (1 + q.chgPct / 100)).toFixed(2));
+        } else if (idx.id !== 'fang') {
+          idx.latestVal = q.price;
+        }
+      });
+
+      Object.keys(seriesCache).forEach(k => delete seriesCache[k]);
+      liveTickOffset++;
+      refreshAllViews();
+
+      const now = new Date();
+      const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const navSuffix = navCount > 0 ? `+基準${navCount}` : '';
+      status.textContent = liveCount > 0 ? `${sourceLabel}更新 (${liveCount}件${navSuffix} ${ts})` : `前回値 (${ts})`;
+    } catch (err) {
+      status.textContent = '更新エラー';
+    } finally {
+      isUpdating = false;
+      btn.disabled = false;
+      btn.textContent = '🔄 データ更新';
+    }
+  }
+
+  document.getElementById('refreshDataBtn').addEventListener('click', runMarketUpdate);
+
+  const charts = {};
+  function renderChart(key, canvasId, config) {
+    if (typeof Chart === 'undefined') return;
+    if (charts[key]) charts[key].destroy();
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return;
+    charts[key] = new Chart(ctx, config);
+  }
+
+  function switchTool(toolId) {
+    activeToolId = toolId;
+    document.querySelectorAll('.tool-tab').forEach(b => b.classList.toggle('active', b.dataset.tool === toolId));
+    document.querySelectorAll('.tool-section').forEach(s => s.classList.toggle('active', s.id === `sec-${toolId}`));
+    const meta = TOOL_META.find(t => t.id === toolId);
+    if (meta) document.getElementById('headerTitle').textContent = meta.title;
+
+    if (toolId === 'drawdown') renderDrawdown();
+    if (toolId === 'funds') renderFunds();
+    if (toolId === 'live') renderLiveCharts();
+    if (toolId === 'lump') renderLumpDca();
+    if (toolId === 'leverage') renderLeverage();
+  }
+
+  document.getElementById('toolNav').addEventListener('click', e => {
+    const btn = e.target.closest('.tool-tab');
+    if (btn) switchTool(btn.dataset.tool);
+  });
+
+  document.getElementById('otherToolsGrid').innerHTML = TOOL_META.map(t => `
+    <button type="button" class="tool-link-card" data-jump="${t.id}">
+      <div class="tool-link-title">${t.short} →</div>
+      <div class="tool-link-desc">${t.desc}</div>
+    </button>
+  `).join('');
+
+  document.getElementById('otherToolsGrid').addEventListener('click', e => {
+    const card = e.target.closest('[data-jump]');
+    if (card) {
+      switchTool(card.dataset.jump);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
+  let currentForecastTab = 'jp';
+  let favorites = safeGetStorage('toruoka_favs', ['slim_sp500', 'slim_acwi']);
+
+  function getManualTargetFunds() {
+    const seen = new Set();
+    const res = [];
+    Object.values(FUNDS_DATA).flat().forEach(f => {
+      if (f.manualOnly && !seen.has(f.id)) {
+        seen.add(f.id);
+        res.push(f);
+      }
+    });
+    return res;
+  }
+
+  function getJapanCombinedWeather() {
+    const jpIndices = INDICES.filter(i => i.cat === 'jp');
+    if (!jpIndices.length) return '☀️';
+    const avgChg = jpIndices.reduce((sum, i) => sum + (Number(i.chgPct) || 0), 0) / jpIndices.length;
+    return getWeatherByChg(avgChg);
+  }
+
+  function renderForecastChips() {
+    const jpTab = { id: 'jp', label: `日本🇯🇵${getJapanCombinedWeather()}`, extraClass: '' };
+    const mainTabs = INDICES.filter(i => i.cat === 'main').map(i => ({ id: i.id, label: `${i.name}${i.weather}`, extraClass: '' }));
+    const manualCount = getManualTargetFunds().length;
+    const tabs = [
+      jpTab,
+      ...mainTabs,
+      { id: 'other', label: 'その他 指数⚡️', extraClass: '' },
+      { id: 'high_div', label: '高配当投信💰', extraClass: '' },
+      { id: 'manual_only', label: `✎ 手動対象(${manualCount})`, extraClass: 'manual-chip' },
+      { id: 'fav', label: `お気に入り⭐️(${favorites.length})`, extraClass: '' }
+    ];
+
+    document.getElementById('forecastChips').innerHTML = tabs.map(t => `
+      <button type="button" class="chip ${t.extraClass} ${currentForecastTab === t.id ? 'active' : ''}" data-ftab="${t.id}">${t.label}</button>
+    `).join('');
+  }
+
+  function renderForecastCards() {
+    renderForecastChips();
+    let list = [];
+    let heading = '';
+
+    if (currentForecastTab === 'jp') {
+      heading = '日本（日経平均・TOPIX）基準価額予報';
+      list = [...(FUNDS_DATA.nk225 || []), ...(FUNDS_DATA.topix || [])];
+    } else if (currentForecastTab === 'other') {
+      heading = 'その他 指数';
+      ['fang', 'sox', 'other_extra', 'gold', 'schd'].forEach(k => list.push(...(FUNDS_DATA[k] || [])));
+    } else if (currentForecastTab === 'high_div') {
+      heading = `高配当投信（${FUNDS_DATA.high_div.length}銘柄）`;
+      list = FUNDS_DATA.high_div;
+    } else if (currentForecastTab === 'manual_only') {
+      list = getManualTargetFunds();
+      heading = `✎ 手動入力対象（${list.length}銘柄）`;
+    } else if (currentForecastTab === 'fav') {
+      heading = `お気に入り（${favorites.length}）`;
+      Object.values(FUNDS_DATA).flat().forEach(f => {
+        if (favorites.includes(f.id)) list.push(f);
+      });
+    } else {
+      const idx = INDICES.find(i => i.id === currentForecastTab);
+      heading = `${idx.name} 基準価額予報`;
+      list = FUNDS_DATA[currentForecastTab] || [];
+    }
+
+    document.getElementById('forecastHeading').textContent = heading;
+    const grid = document.getElementById('forecastGrid');
+
+    if (list.length === 0) {
+      grid.innerHTML = `<p class="muted">表示対象の銘柄がありません。</p>`;
+      return;
+    }
+
+    const fmtChg = (pct, yen) => `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}% (${yen >= 0 ? '+' : ''}${yen.toLocaleString()}円)`;
+
+    grid.innerHTML = list.map(f => {
+      const { baseNav, navSource, isManualTarget, chg, forecastNav, diffYen, rawChg, rawDiffYen, fxChg, hasFx, asOf } = calcFundForecast(f);
+      const isUp = chg >= 0;
+      const isRawUp = rawChg >= 0;
+      const isFav = favorites.includes(f.id);
+      const badgeHtml = f.badge ? `<span class="badge">${f.badge}</span>` : '';
+      const fxNote = hasFx ? `為替 ${fxChg >= 0 ? '+' : ''}${fxChg.toFixed(2)}%` : '為替なし';
+      const dateNote = asOf ? ` [${asOf}]` : '';
+
+      let navTag = '';
+      if (navSource === 'gas') {
+        navTag = '<span class="auto-tag">自動</span>';
+      } else if (navSource === 'manual') {
+        navTag = '<span class="manual-done-tag">✎ 手動入力済</span>';
+      } else if (isManualTarget) {
+        navTag = '<span class="manual-tag">✎ 要手動入力</span>';
+      }
+
+      const wrapClass = isManualTarget ? 'nav-edit-wrap manual-edit-highlight' : 'nav-edit-wrap';
+      const inputClass = isManualTarget ? 'nav-input manual-input-box' : 'nav-input';
+      const navLabelPrefix = isManualTarget ? '✎ 直近確定:' : '直近確定:';
+
+      return `
+        <div class="fund-card">
+          <div class="fund-head">
+            <div class="fund-name">${f.name}${badgeHtml}</div>
+            <button type="button" class="fav-btn ${isFav ? 'active' : ''}" data-fav="${f.id}" title="お気に入り切替">${isFav ? '★' : '☆'}</button>
+          </div>
+          <div class="price-row">
+            <span class="price-main">${forecastNav.toLocaleString()}円</span>
+            <span class="muted">${fxNote}</span>
+          </div>
+          <div class="diff-breakdown">
+            <div class="diff-line">
+              <span class="diff-tag">為替込み</span>
+              <span class="${isUp ? 'up' : 'down'}">${fmtChg(chg, diffYen)}</span>
+            </div>
+            <div class="diff-line">
+              <span class="diff-tag">生値（為替抜）${dateNote}</span>
+              <span class="${isRawUp ? 'up' : 'down'}">${fmtChg(rawChg, rawDiffYen)}</span>
+            </div>
+          </div>
+          <div class="meta-row">
+            <label class="${wrapClass}">
+              ${navLabelPrefix}
+              <input type="number" class="${inputClass}" data-nav-id="${f.id}" value="${baseNav}" step="1" min="1" title="タップして直近確定の基準価額を手動上書き">円${navTag}
+            </label>
+            <span>信託報酬: ${f.fee}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('forecastChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-ftab]');
+    if (!btn) return;
+    currentForecastTab = btn.dataset.ftab;
+    renderForecastCards();
+  });
+
+  document.getElementById('forecastGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-fav]');
+    if (!btn) return;
+    const id = btn.dataset.fav;
+    favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+    safeSetStorage('toruoka_favs', favorites);
+    renderForecastCards();
+  });
+
+  document.getElementById('forecastGrid').addEventListener('change', e => {
+    const inp = e.target.closest('.nav-input');
+    if (!inp) return;
+    const id = inp.dataset.navId;
+    const val = Math.round(Number(inp.value));
+    if (id && val > 0) {
+      customNavs[id] = val;
+      safeSetStorage(NAV_STORAGE_KEY, customNavs);
+      renderForecastCards();
+    }
+  });
+
+  let ddMode = 'index';
+  const ddSingleSelect = document.getElementById('ddSingleIndex');
+  ddSingleSelect.innerHTML = INDICES.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+
+  function calcDrawdownSeries(prices) {
+    let peak = prices[0];
+    let peakIdx = 0;
+    let maxDD = 0;
+    const dd = prices.map((p, i) => {
+      if (p > peak) { peak = p; peakIdx = i; }
+      const val = (p / peak - 1) * 100;
+      if (val < maxDD) maxDD = val;
+      return val;
+    });
+    return { dd, peak, peakIdx, maxDD, current: prices[prices.length - 1], currentDD: dd[dd.length - 1] };
+  }
+
+  function renderDrawdown() {
+    const range = Number(document.getElementById('ddRange').value);
+    const palette = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
+    const datasets = [];
+    let labels = [];
+    const tableRows = [];
+
+    if (ddMode === 'index') {
+      const targetIds = ['sp500', 'ndx', 'acwi', 'nk225', 'topix', 'fang'];
+      targetIds.forEach((id, idxNum) => {
+        const s = getIndexSeries(id);
+        const slicePrices = s.prices.slice(-range);
+        const sliceDates = s.dates.slice(-range);
+        if (!labels.length) labels = sliceDates;
+        const stat = calcDrawdownSeries(slicePrices);
+        const meta = INDICES.find(x => x.id === id);
+
+        datasets.push({
+          label: meta.name,
+          data: stat.dd,
+          borderColor: palette[idxNum % palette.length],
+          borderWidth: 2,
+          pointRadius: 0
+        });
+        tableRows.push({
+          name: meta.name,
+          cur: stat.current.toLocaleString(undefined, { minimumFractionDigits: meta.decimals, maximumFractionDigits: meta.decimals }),
+          max: stat.peak.toLocaleString(undefined, { minimumFractionDigits: meta.decimals, maximumFractionDigits: meta.decimals }),
+          date: sliceDates[stat.peakIdx],
+          curDD: stat.currentDD.toFixed(2) + '%',
+          maxDD: stat.maxDD.toFixed(2) + '%'
+        });
+      });
+    } else {
+      const id = ddSingleSelect.value || 'sp500';
+      const meta = INDICES.find(x => x.id === id);
+      const s = getIndexSeries(id);
+      const years = [2024, 2025, 2026];
+      labels = Array.from({ length: 245 }, (_, i) => `${i + 1}営業日`);
+      years.forEach((yr, idxNum) => {
+        const start = s.prices.length - (years.length - idxNum) * 245;
+        const slice = s.prices.slice(Math.max(0, start), Math.max(0, start) + 245);
+        const stat = calcDrawdownSeries(slice);
+        datasets.push({
+          label: `${yr}年`,
+          data: stat.dd,
+          borderColor: palette[idxNum],
+          borderWidth: 2,
+          pointRadius: 0
+        });
+        tableRows.push({
+          name: `${meta.name} (${yr}年)`,
+          cur: stat.current.toLocaleString(undefined, { minimumFractionDigits: meta.decimals, maximumFractionDigits: meta.decimals }),
+          max: stat.peak.toLocaleString(undefined, { minimumFractionDigits: meta.decimals, maximumFractionDigits: meta.decimals }),
+          date: `${yr}年内`,
+          curDD: stat.currentDD.toFixed(2) + '%',
+          maxDD: stat.maxDD.toFixed(2) + '%'
+        });
+      });
+    }
+
+    renderChart('dd', 'ddChart', {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: { y: { max: 0, ticks: { callback: v => v + '%' } } }
+      }
+    });
+
+    document.getElementById('ddTableBody').innerHTML = tableRows.map(r => `
+      <tr>
+        <td>${r.name}</td>
+        <td class="num">${r.cur}</td>
+        <td class="num">${r.max}</td>
+        <td>${r.date}</td>
+        <td class="num down">${r.curDD}</td>
+        <td class="num down">${r.maxDD}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.querySelectorAll('[data-dd-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ddMode = btn.dataset.ddMode;
+      document.querySelectorAll('[data-dd-mode]').forEach(b => b.classList.toggle('active', b === btn));
+      ddSingleSelect.style.display = ddMode === 'period' ? 'inline-block' : 'none';
+      document.getElementById('ddRange').style.display = ddMode === 'index' ? 'inline-block' : 'none';
+      renderDrawdown();
+    });
+  });
+  document.getElementById('ddRange').addEventListener('change', renderDrawdown);
+  ddSingleSelect.addEventListener('change', renderDrawdown);
+
+  const FUNDS_INDEX_IDS = ['sp500', 'ndx', 'nk225', 'topix', 'acwi', 'kokusai', 'schd'];
+  let fundsIdx = 'sp500';
+  let fundsPeriod = 735;
+  let fundAIdx = 0;
+  let fundBIdx = 1;
+
+  function renderFunds() {
+    document.getElementById('fundsChips').innerHTML = FUNDS_INDEX_IDS.map(id => {
+      const m = INDICES.find(x => x.id === id);
+      return `<button type="button" class="chip ${fundsIdx === id ? 'active' : ''}" data-fund-idx="${id}">${m.name}</button>`;
+    }).join('');
+
+    const list = FUNDS_DATA[fundsIdx] || [];
+    if (fundAIdx >= list.length) fundAIdx = 0;
+    if (fundBIdx >= list.length) fundBIdx = Math.min(1, Math.max(0, list.length - 1));
+
+    const base = getIndexSeries(fundsIdx);
+    const sliceDates = base.dates.slice(-fundsPeriod);
+    const baseReturns = base.returns.slice(-fundsPeriod);
+
+    const curves = list.map(f => {
+      let nav = 100;
+      const arr = baseReturns.map((r, day) => {
+        if (day === 0) return 0;
+        nav *= (1 + r + f.drift / 245);
+        return (nav / 100 - 1) * 100;
+      });
+      const total = arr[arr.length - 1];
+      const cagr = (Math.pow(1 + total / 100, 245 / fundsPeriod) - 1) * 100;
+      return { f, arr, total, cagr };
+    });
+
+    const cA = curves[fundAIdx];
+    const cB = curves[fundBIdx];
+    const diffCurve = cA && cB ? cB.arr.map((v, i) => v - cA.arr[i]) : [];
+    const finalDiff = diffCurve.length ? diffCurve[diffCurve.length - 1] : 0;
+
+    document.getElementById('fundsHeading').textContent = `${INDICES.find(x => x.id === fundsIdx).name} 実力比較`;
+    document.getElementById('fundsSummary').innerHTML = cA && cB && list.length >= 2
+      ? `結論：${finalDiff >= 0 ? `B（${cB.f.name}）` : `A（${cA.f.name}）`} が <span class="up">+${Math.abs(finalDiff).toFixed(2)}%pt</span> 優位（B − A 差分推移）`
+      : (cA ? `対象銘柄: ${cA.f.name}` : '比較対象銘柄がありません');
+
+    renderChart('funds', 'fundsChart', {
+      type: 'line',
+      data: {
+        labels: sliceDates,
+        datasets: [{
+          label: 'B − A 騰落率差 (%pt)',
+          data: diffCurve,
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37, 99, 235, 0.1)',
+          fill: true,
+          borderWidth: 2,
+          pointRadius: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { ticks: { callback: v => v.toFixed(2) + '%' } } }
+      }
+    });
+
+    document.getElementById('fundsTableBody').innerHTML = curves.map((c, i) => {
+      const badgeHtml = c.f.badge ? `<span class="badge">${c.f.badge}</span>` : '';
+      return `
+        <tr>
+          <td>${c.f.name}${badgeHtml}</td>
+          <td class="num">${c.f.fee}</td>
+          <td class="num ${c.total >= 0 ? 'up' : 'down'}">${c.total >= 0 ? '+' : ''}${c.total.toFixed(2)}%</td>
+          <td class="num">${c.cagr.toFixed(2)}%</td>
+          <td style="text-align:center;"><input type="radio" name="fundA" value="${i}" ${i === fundAIdx ? 'checked' : ''}></td>
+          <td style="text-align:center;"><input type="radio" name="fundB" value="${i}" ${i === fundBIdx ? 'checked' : ''}></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('fundsChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-fund-idx]');
+    if (!b) return;
+    fundsIdx = b.dataset.fundIdx;
+    fundAIdx = 0; fundBIdx = 1;
+    renderFunds();
+  });
+  document.querySelectorAll('[data-f-period]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      fundsPeriod = Number(btn.dataset.fPeriod);
+      document.querySelectorAll('[data-f-period]').forEach(b => b.classList.toggle('active', b === btn));
+      renderFunds();
+    });
+  });
+  document.getElementById('fundsTableBody').addEventListener('change', e => {
+    if (e.target.name === 'fundA') fundAIdx = Number(e.target.value);
+    if (e.target.name === 'fundB') fundBIdx = Number(e.target.value);
+    renderFunds();
+  });
+
+  let liveState = safeGetStorage('toruoka_live', {
+    activeTab: 0,
+    tabs: [{ name: 'タブ1', items: ['sp500', 'nk225', 'topix'] }]
+  });
+  let liveTickOffset = 0;
+
+  function saveLiveState() { safeSetStorage('toruoka_live', liveState); }
+
+  function renderLiveCharts() {
+    document.getElementById('liveTabs').innerHTML = liveState.tabs.map((t, i) => `
+      <button type="button" class="pill-btn ${i === liveState.activeTab ? 'active' : ''}" data-ltab="${i}">${t.name}</button>
+    `).join('');
+
+    const curTab = liveState.tabs[liveState.activeTab];
+    document.getElementById('liveGrid').innerHTML = curTab.items.map((idxId, pos) => {
+      const options = INDICES.map(x => `<option value="${x.id}" ${x.id === idxId ? 'selected' : ''}>${x.name}</option>`).join('');
+      return `
+        <div class="card" style="margin:0;">
+          <div class="card-header">
+            <select data-lchange="${pos}">${options}</select>
+            <button type="button" class="btn btn-sm" data-lremove="${pos}">削除</button>
+          </div>
+          <div class="live-chart-box"><canvas id="liveCanvas_${pos}"></canvas></div>
+        </div>
+      `;
+    }).join('');
+
+    curTab.items.forEach((idxId, pos) => {
+      const idx = INDICES.find(x => x.id === idxId) || INDICES[0];
+      const base = idx.latestVal;
+      const rng = mulberry32(idxId.charCodeAt(0) * 100 + liveTickOffset);
+      const points = [base * (1 - idx.chgPct / 100)];
+      for (let k = 1; k < 29; k++) {
+        points.push(points[k - 1] * (1 + (rng() - 0.48) * 0.0018));
+      }
+      points.push(base);
+      renderChart(`live_${pos}`, `liveCanvas_${pos}`, {
+        type: 'line',
+        data: {
+          labels: points.map((_, i) => `${9 + Math.floor(i / 2)}:${i % 2 === 0 ? '00' : '30'}`),
+          datasets: [{
+            label: idx.name,
+            data: points.map(v => Number(v.toFixed(idx.decimals))),
+            borderColor: points[points.length - 1] >= points[0] ? '#dc2626' : '#2563eb',
+            borderWidth: 2,
+            pointRadius: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } }
+        }
+      });
+    });
+  }
+
+  document.getElementById('liveTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-ltab]');
+    if (!b) return;
+    liveState.activeTab = Number(b.dataset.ltab);
+    saveLiveState();
+    renderLiveCharts();
+  });
+  document.getElementById('addLiveTabBtn').addEventListener('click', () => {
+    liveState.tabs.push({ name: `タブ${liveState.tabs.length + 1}`, items: ['sp500'] });
+    liveState.activeTab = liveState.tabs.length - 1;
+    saveLiveState();
+    renderLiveCharts();
+  });
+  document.getElementById('addLiveChartBtn').addEventListener('click', () => {
+    liveState.tabs[liveState.activeTab].items.push('nk225');
+    saveLiveState();
+    renderLiveCharts();
+  });
+  document.getElementById('tickLiveBtn').addEventListener('click', () => {
+    liveTickOffset++;
+    renderLiveCharts();
+  });
+  document.getElementById('liveGrid').addEventListener('change', e => {
+    if (e.target.dataset.lchange !== undefined) {
+      liveState.tabs[liveState.activeTab].items[Number(e.target.dataset.lchange)] = e.target.value;
+      saveLiveState();
+      renderLiveCharts();
+    }
+  });
+  document.getElementById('liveGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-lremove]');
+    if (!b) return;
+    liveState.tabs[liveState.activeTab].items.splice(Number(b.dataset.lremove), 1);
+    saveLiveState();
+    renderLiveCharts();
+  });
+
+  let lumpIdx = 'sp500';
+  let lumpPatterns = [
+    { name: '年初一括', type: 'lump_start', month: 1 },
+    { name: '毎月分割', type: 'dca_monthly', month: 1 },
+    { name: '毎日分割', type: 'dca_daily', month: 1 }
+  ];
+
+  function simLumpPattern(prices, pat) {
+    const n = prices.length;
+    let units = 0;
+    let invested = 0;
+
+    return prices.map((p, day) => {
+      if (pat.type === 'lump_start' && day === 0) {
+        invested += 100; units += 100 / p;
+      } else if (pat.type === 'lump_custom') {
+        const targetDay = Math.min(n - 1, Math.floor((pat.month - 1) * (n / 12)));
+        if (day === targetDay) { invested += 100; units += 100 / p; }
+      } else if (pat.type === 'dca_monthly') {
+        const step = Math.max(1, Math.floor(n / 12));
+        if (day % step === 0 && invested < 100) {
+          const amt = 100 / 12;
+          invested += amt; units += amt / p;
+        }
+      } else if (pat.type === 'dca_daily') {
+        const amt = 100 / n;
+        invested += amt; units += amt / p;
+      }
+      if (invested === 0) return 0;
+      return ((units * p) / invested - 1) * 100;
+    });
+  }
+
+  function renderLumpDca() {
+    const ids = ['sp500', 'ndx', 'nk225', 'topix', 'acwi', 'kokusai', 'fang', 'sox', 'gold'];
+    document.getElementById('lumpChips').innerHTML = ids.map(id => {
+      const m = INDICES.find(x => x.id === id);
+      return `<button type="button" class="chip ${lumpIdx === id ? 'active' : ''}" data-lump-idx="${id}">${m.name}</button>`;
+    }).join('');
+
+    const yr = Number(document.getElementById('lumpYear').value);
+    const s = getIndexSeries(lumpIdx);
+    const offset = (2026 - yr) * 245;
+    const end = s.prices.length - offset;
+    const start = Math.max(0, end - 245);
+    const prices = s.prices.slice(start, end);
+    const labels = prices.map((_, i) => `${Math.min(12, Math.floor(i / 20.5) + 1)}月`);
+
+    const palette = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
+    const datasets = [];
+    const rows = [];
+
+    lumpPatterns.forEach((pat, i) => {
+      const curve = simLumpPattern(prices, pat);
+      const last = curve[curve.length - 1];
+      datasets.push({
+        label: pat.name,
+        data: curve,
+        borderColor: palette[i % palette.length],
+        borderWidth: 2,
+        pointRadius: 0
+      });
+      rows.push({
+        idx: i,
+        name: pat.name,
+        typeLabel: { lump_start: '年初一括', lump_custom: `${pat.month}月一括`, dca_monthly: '毎月分割', dca_daily: '毎日分割' }[pat.type],
+        last,
+        max: Math.max(...curve),
+        min: Math.min(...curve)
+      });
+    });
+
+    renderChart('lump', 'lumpChart', {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: { y: { ticks: { callback: v => v.toFixed(1) + '%' } } }
+      }
+    });
+
+    document.getElementById('lumpTableBody').innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.name}</td>
+        <td>${r.typeLabel}</td>
+        <td class="num ${r.last >= 0 ? 'up' : 'down'}">${r.last >= 0 ? '+' : ''}${r.last.toFixed(2)}%</td>
+        <td class="num">+${r.max.toFixed(2)}%</td>
+        <td class="num">${r.min.toFixed(2)}%</td>
+        <td><button type="button" class="btn btn-sm" data-del-pat="${r.idx}">削除</button></td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('lumpChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-lump-idx]');
+    if (!b) return;
+    lumpIdx = b.dataset.lumpIdx;
+    renderLumpDca();
+  });
+  document.getElementById('lumpYear').addEventListener('change', renderLumpDca);
+  document.getElementById('lumpTableBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-del-pat]');
+    if (!b) return;
+    lumpPatterns.splice(Number(b.dataset.delPat), 1);
+    renderLumpDca();
+  });
+
+  const modal = document.getElementById('patternModal');
+  const closeModal = () => modal.classList.remove('open');
+  document.getElementById('openPatternModalBtn').addEventListener('click', () => modal.classList.add('open'));
+  document.getElementById('closePatternModalBtn').addEventListener('click', closeModal);
+  document.getElementById('cancelPatternBtn').addEventListener('click', closeModal);
+  document.getElementById('patType').addEventListener('change', e => {
+    document.getElementById('patMonthWrap').style.display = e.target.value === 'lump_custom' ? 'block' : 'none';
+  });
+  document.getElementById('savePatternBtn').addEventListener('click', () => {
+    const type = document.getElementById('patType').value;
+    const month = Number(document.getElementById('patMonth').value) || 4;
+    const name = document.getElementById('patName').value.trim() || `パターン${lumpPatterns.length + 1}`;
+    lumpPatterns.push({ name, type, month });
+    document.getElementById('patName').value = '';
+    closeModal();
+    renderLumpDca();
+  });
+
+  const LEV_IDS = ['sp500', 'ndx', 'nk225', 'topix', 'acwi', 'sox', 'fang'];
+  let levIdx = 'sp500';
+
+  function evaluateLeverage(returns, annualRate, L) {
+    const dailyRate = annualRate / 252;
+    let val = 1;
+    let peak = 1;
+    let maxDD = 0;
+    let stag = 0;
+    let maxStag = 0;
+    const dailyR = [];
+
+    for (let i = 1; i < returns.length; i++) {
+      const rL = L * returns[i] - (L - 1) * dailyRate;
+      dailyR.push(rL);
+      val = Math.max(1e-6, val * (1 + rL));
+      if (val > peak) {
+        peak = val;
+        stag = 0;
+      } else {
+        stag++;
+        if (stag > maxStag) maxStag = stag;
+      }
+      const dd = (val / peak - 1) * 100;
+      if (dd < maxDD) maxDD = dd;
+    }
+
+    const years = (returns.length - 1) / 252;
+    const cagr = (Math.pow(val, 1 / years) - 1) * 100;
+    const mean = dailyR.reduce((a, b) => a + b, 0) / dailyR.length;
+    const variance = dailyR.reduce((a, b) => a + (b - mean) ** 2, 0) / (dailyR.length - 1);
+    const vol = Math.sqrt(variance) * Math.sqrt(252) * 100;
+
+    return { L, cagr, maxDD, maxStagYears: maxStag / 252, retRisk: vol > 0 ? cagr / vol : null };
+  }
+
+  function renderLeverage() {
+    document.getElementById('levChips').innerHTML = LEV_IDS.map(id => {
+      const m = INDICES.find(x => x.id === id);
+      return `<button type="button" class="chip ${levIdx === id ? 'active' : ''}" data-lev-idx="${id}">${m.name}</button>`;
+    }).join('');
+
+    const meta = INDICES.find(x => x.id === levIdx);
+    const s = getIndexSeries(levIdx);
+    const selectedL = Number(document.getElementById('levSlider').value);
+
+    const levels = [];
+    for (let L = 0.5; L <= 4.001; L += 0.25) levels.push(Number(L.toFixed(2)));
+    const stats = levels.map(L => evaluateLeverage(s.returns, meta.rate, L));
+    const best = stats.reduce((a, b) => (b.cagr > a.cagr ? b : a), stats[0]);
+    const base1x = evaluateLeverage(s.returns, meta.rate, 1.0);
+    const cur = evaluateLeverage(s.returns, meta.rate, selectedL);
+
+    document.getElementById('levValLabel').textContent = `${selectedL.toFixed(1)}倍`;
+    document.getElementById('levColHead').textContent = `${selectedL.toFixed(1)}倍`;
+    document.getElementById('levMaxHead').textContent = `${best.L.toFixed(2)}倍`;
+
+    renderChart('lev', 'levChart', {
+      type: 'line',
+      data: {
+        labels: levels.map(l => `${l.toFixed(2)}x`),
+        datasets: [
+          { label: '年率リターン (%)', data: stats.map(x => x.cagr), borderColor: '#2563eb', yAxisID: 'y', borderWidth: 2, tension: 0.25 },
+          { label: '最大ドローダウン (%)', data: stats.map(x => x.maxDD), borderColor: '#dc2626', yAxisID: 'y1', borderWidth: 2, tension: 0.25 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          y:  { position: 'left',  title: { display: true, text: '年率リターン (%)' } },
+          y1: { position: 'right', title: { display: true, text: '最大DD (%)' }, grid: { drawOnChartArea: false }, max: 0 }
+        }
+      }
+    });
+
+    const fmtRR = v => (v === null ? '—' : v.toFixed(2));
+    document.getElementById('levTableBody').innerHTML = `
+      <tr><td>年率リターン</td><td class="num">${base1x.cagr.toFixed(2)}%</td><td class="num up">${cur.cagr.toFixed(2)}%</td><td class="num">${best.cagr.toFixed(2)}%</td></tr>
+      <tr><td>最大ドローダウン</td><td class="num down">${base1x.maxDD.toFixed(2)}%</td><td class="num down">${cur.maxDD.toFixed(2)}%</td><td class="num down">${best.maxDD.toFixed(2)}%</td></tr>
+      <tr><td>最長停滞期間</td><td class="num">${base1x.maxStagYears.toFixed(2)}年</td><td class="num">${cur.maxStagYears.toFixed(2)}年</td><td class="num">${best.maxStagYears.toFixed(2)}年</td></tr>
+      <tr><td>リターン/リスク</td><td class="num">${fmtRR(base1x.retRisk)}</td><td class="num">${fmtRR(cur.retRisk)}</td><td class="num">${fmtRR(best.retRisk)}</td></tr>
+    `;
+  }
+
+  document.getElementById('levChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-lev-idx]');
+    if (!b) return;
+    levIdx = b.dataset.levIdx;
+    renderLeverage();
+  });
+  document.getElementById('levSlider').addEventListener('input', renderLeverage);
+
+  recalcFxFromTtm();
+  updateHeaderSummary();
+  renderForecastCards();
+  setTimeout(runMarketUpdate, 100);
+})();
+</script>
+</body>
+</html>

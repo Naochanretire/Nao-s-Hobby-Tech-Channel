@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>マップナビ Pro v8（経由地・有料道路選択対応）</title>
+  <!-- Leaflet.js（アプリ内地図・ルート描画用ライブラリ） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    /* =========================================================
+       基本リセット・高コントラスト配色設計
+       ========================================================= */
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #059669;
+      --waypoint: #ea580c;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    /* スマホでボタン内のアイコンや文字がタップを奪うのを防止 */
+    button, .btn {
+      touch-action: manipulation;
+      cursor: pointer;
+      user-select: none;
+    }
+    button *, .btn * {
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       JS無効ビューア検知バナー
+       ========================================================= */
+    #js-disabled-banner {
+      background: #b91c1c;
+      color: #ffffff;
+      padding: 14px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+      border-bottom: 3px solid #7f1d1d;
+    }
+
+    /* =========================================================
+       レイアウト構造（PC: 左操作パネル＋右地図 / スマホ: 上大画面地図＋下操作パネル）
+       ========================================================= */
+    .app-shell {
+      display: flex;
+      flex-direction: row;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .control-panel {
+      width: 410px;
+      min-width: 360px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .map-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: relative;
+      background: #e2e8f0;
+      z-index: 1;
+    }
+
+    /* ヘッダー */
+    .app-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fef08a;
+      color: #854d0e;
+      white-space: nowrap;
+    }
+    .status-badge.active {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .btn-gps {
+      background: #2563eb;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 40px;
+      white-space: nowrap;
+    }
+
+    /* ナビゲーションタブ */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      min-height: 46px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 14px;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* フォーム・ボタン共通 */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .btn-mini {
+      min-height: 38px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+    }
+    .btn-mini:active {
+      background: #e2e8f0;
+    }
+    .btn-mini.picking {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .btn-mini.danger {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .text-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(29, 78, 216, 0.25);
+    }
+    .btn-primary:active {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 46px;
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-secondary:active {
+      background: #f1f5f9;
+    }
+
+    .btn-add-wp {
+      width: 100%;
+      min-height: 44px;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 2px dashed #fdba74;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-add-wp:active {
+      background: #ffedd5;
+    }
+
+    /* 中間地点カード */
+    .waypoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .waypoint-card {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-left: 4px solid var(--waypoint);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wp-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--waypoint);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* 確定場所バッジ＆候補切替 */
+    .resolved-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: #166534;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .resolved-box.show {
+      display: flex;
+    }
+
+    .candidate-list {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 4px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .candidate-list.show {
+      display: flex;
+    }
+
+    .candidate-item {
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #86efac;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 13px;
+      min-height: 40px;
+      color: var(--text);
+    }
+
+    /* 移動手段グリッド */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .mode-btn {
+      min-height: 54px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text);
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* 有料道路オプション2択 */
+    .toll-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toll-btn {
+      min-height: 48px;
+      padding: 8px 10px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .toll-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .toll-btn.active.avoid {
+      background: #047857;
+      border-color: #047857;
+      color: #ffffff;
+    }
+
+    /* 周辺検索チップ */
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+      padding: 8px 10px;
+    }
+
+    /* 地図上部コントロールバー */
+    .map-toolbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      min-height: 38px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .tool-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* スマホ専用の地図サイズ切替バー */
+    .mobile-size-bar {
+      display: none;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .size-btn {
+      flex: 1;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .size-btn.active {
+      background: #2563eb;
+      border-color: #93c5fd;
+    }
+
+    /* 地図キャンバス領域 */
+    .map-viewport {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+    }
+
+    #google-frame, #leaflet-map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+    }
+    #google-frame.active, #leaflet-map.active {
+      display: block;
+    }
+
+    /* 地図指定モード中の上部ガイド */
+    .pick-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #f59e0b;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      z-index: 1000;
+      display: none;
+      white-space: nowrap;
+    }
+    .pick-banner.show {
+      display: block;
+    }
+
+    /* ルート結果カード＆道順ステップ */
+    .route-summary {
+      background: var(--primary-light);
+      border: 2px solid #93c5fd;
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .route-summary.show {
+      display: flex;
+    }
+
+    .summary-metrics {
+      display: flex;
+      justify-content: space-around;
+      text-align: center;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .metric-lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .toll-status-badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .toll-status-badge.free {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+    .toll-status-badge.warn {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .step-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    /* お気に入りカード */
+    .fav-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fav-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.94);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 9999;
+      pointer-events: none !important;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* カスタムS / 経由地 / Gマーカー */
+    .pin-marker {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+    .pin-start { background: #16a34a; }
+    .pin-wp    { background: #ea580c; }
+    .pin-goal  { background: #dc2626; }
+
+    /* =========================================================
+       スマホ・タブレット対応（幅768px以下）
+       ========================================================= */
+    @media (max-width: 768px) {
+      .app-shell {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+      }
+
+      .map-section {
+        order: 1;
+        width: 100%;
+        height: auto;
+        flex: none;
+      }
+
+      .mobile-size-bar {
+        display: flex;
+      }
+
+      .map-viewport {
+        height: 56dvh;
+        min-height: 400px;
+        transition: height 0.2s ease;
+      }
+      .map-viewport.size-large {
+        height: 76dvh;
+        min-height: 520px;
+      }
+      .map-viewport.size-small {
+        height: 34dvh;
+        min-height: 240px;
+      }
+
+      .control-panel {
+        order: 2;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        overflow: visible;
+        border-right: none;
+        border-top: 2px solid var(--border);
+      }
+
+      .app-header {
+        padding: 10px 12px;
+      }
+      .brand-title {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- JS無効のファイルプレビュー環境向け警告バナー -->
+  <div id="js-disabled-banner">
+    ⚠️ プレビュー画面のためボタンが動作しません。右上の「ブラウザで開く（Chrome / Safari）」から開いてご利用ください。
+  </div>
+
+  <div class="app-shell">
+    <!-- 左（スマホでは下）：操作パネル -->
+    <aside class="control-panel">
+      <header class="app-header">
+        <div class="brand-wrap">
+          <h1 class="brand-title">🗺️ マップナビ Pro</h1>
+          <span id="status-badge" class="status-badge">⚠️ JS停止中</span>
+        </div>
+        <button type="button" class="btn-gps" data-action="locate-me">📍 現在地</button>
+      </header>
+
+      <!-- 3タブ切替 -->
+      <nav class="nav-tabs">
+        <button type="button" class="tab-btn active" data-action="switch-tab" data-tab="search">🔍 検索</button>
+        <button type="button" class="tab-btn" data-action="switch-tab" data-tab="route">🚗 ルート案内</button>
+        <button type="button" class="tab-btn" data-action="switch-tab" data-tab="fav">⭐ お気に入り</button>
+      </nav>
+
+      <!-- タブ1：スポット検索 -->
+      <section id="tab-search" class="tab-content active">
+        <div class="field-group">
+          <label class="field-label" for="search-input">場所・駅・施設を検索</label>
+          <input id="search-input" class="text-input" type="text" value="知立駅" placeholder="例：名古屋城、東京駅、カフェ" />
+          <button type="button" class="btn-primary" data-action="do-search">🔍 この場所を検索して表示</button>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">ワンタップ周辺検索</span>
+          <div class="chip-grid">
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="コンビニ">🏪 コンビニ</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="レストラン">🍽️ レストラン</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="カフェ">☕ カフェ</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="駐車場">🅿️ 駐車場</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="ガソリンスタンド">⛽ ガソリン</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="駅">🚉 駅</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="病院">🏥 病院</button>
+            <button type="button" class="chip-btn" data-action="nearby" data-kw="スーパー">🛒 スーパー</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">最近の検索履歴</span>
+          <div id="history-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+        <button type="button" class="btn-secondary" data-action="open-google-search">↗ Googleマップ本家で開く</button>
+      </section>
+
+      <!-- タブ2：アプリ内ルート案内 -->
+      <section id="tab-route" class="tab-content">
+        <!-- 出発地 -->
+        <div class="field-group">
+          <div class="field-header">
+            <label class="field-label" for="start-input">🟢 出発地（S）</label>
+            <div class="mini-actions">
+              <button type="button" class="btn-mini" data-action="set-start-gps">📍 現在地</button>
+              <button type="button" id="pick-start-btn" class="btn-mini" data-action="pick-map" data-type="start">🗺️ 地図で指定</button>
+            </div>
+          </div>
+          <input id="start-input" class="text-input" type="text" value="知立駅" placeholder="出発地を入力" />
+          <div id="start-resolved" class="resolved-box"></div>
+        </div>
+
+        <!-- 中間地点（経由地）コンテナ -->
+        <div id="waypoint-list" class="waypoint-list"></div>
+
+        <button type="button" class="btn-add-wp" data-action="add-waypoint">➕ 中間地点（経由地）を追加</button>
+
+        <!-- 目的地 -->
+        <div class="field-group">
+          <div class="field-header">
+            <label class="field-label" for="goal-input">🔴 目的地（G）</label>
+            <div class="mini-actions">
+              <button type="button" class="btn-mini" data-action="set-goal-gps">📍 現在地</button>
+              <button type="button" id="pick-goal-btn" class="btn-mini" data-action="pick-map" data-type="goal">🗺️ 地図で指定</button>
+            </div>
+          </div>
+          <input id="goal-input" class="text-input" type="text" value="浜名湖" placeholder="目的地を入力" />
+          <div id="goal-resolved" class="resolved-box"></div>
+        </div>
+
+        <button type="button" class="btn-secondary" data-action="swap-points">⇅ 出発地と目的地（経由地順）を入れ替え</button>
+
+        <!-- 移動手段 -->
+        <div class="field-group">
+          <span class="field-label">移動手段</span>
+          <div class="mode-grid">
+            <button type="button" class="mode-btn active" data-action="set-mode" data-mode="driving">🚗<span>車</span></button>
+            <button type="button" class="mode-btn" data-action="set-mode" data-mode="foot">🚶<span>徒歩</span></button>
+            <button type="button" class="mode-btn" data-action="set-mode" data-mode="bicycle">🚲<span>自転車</span></button>
+            <button type="button" class="mode-btn" data-action="set-mode" data-mode="transit">🚃<span>電車</span></button>
+          </div>
+        </div>
+
+        <!-- 有料道路オプション（車モード用） -->
+        <div id="toll-option-box" class="field-group">
+          <span class="field-label">🛣️ 有料道路・高速道路（車ルート）</span>
+          <div class="toll-grid">
+            <button type="button" id="toll-use-btn" class="toll-btn active" data-action="set-toll" data-avoid="false">
+              <span>🛣️ 有料道路を使う</span>
+              <span style="font-size:11px; font-weight:600; opacity:0.85;">（時間優先・標準）</span>
+            </button>
+            <button type="button" id="toll-avoid-btn" class="toll-btn" data-action="set-toll" data-avoid="true">
+              <span>🚫 有料道路を使わない</span>
+              <span style="font-size:11px; font-weight:600; opacity:0.85;">（一般道優先）</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" data-action="calc-route">🧭 アプリ内でルート案内を表示</button>
+
+        <!-- ルート結果・道順一覧 -->
+        <div id="route-summary" class="route-summary">
+          <div class="summary-metrics">
+            <div>
+              <div id="metric-distance" class="metric-val">-- km</div>
+              <div class="metric-lbl">総距離</div>
+            </div>
+            <div>
+              <div id="metric-duration" class="metric-val">-- 分</div>
+              <div class="metric-lbl">所要時間目安</div>
+            </div>
+          </div>
+          <div id="toll-status-badge" class="toll-status-badge"></div>
+          <div id="route-note" style="font-size:13px; color:#1e3a8a; font-weight:700;"></div>
+          <div id="step-list" class="step-list"></div>
+        </div>
+
+        <button type="button" class="btn-secondary" data-action="open-google-route">↗ Googleマップ本家でナビ開始（経由地・有料設定反映）</button>
+      </section>
+
+      <!-- タブ3：お気に入り管理 -->
+      <section id="tab-fav" class="tab-content">
+        <div class="field-group">
+          <label class="field-label" for="fav-name">現在の場所をお気に入りに保存</label>
+          <input id="fav-name" class="text-input" type="text" placeholder="登録名（例：自宅、お気に入りの店）" />
+          <input id="fav-memo" class="text-input" type="text" placeholder="メモ（任意）" />
+          <button type="button" class="btn-primary" data-action="add-fav">⭐ お気に入りに追加</button>
+        </div>
+
+        <div id="fav-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="btn-secondary" data-action="export-fav">📤 JSON書き出し</button>
+          <button type="button" class="btn-secondary" data-action="import-fav-trigger">📥 JSON読み込み</button>
+          <input id="import-file" type="file" accept=".json" style="display:none;" />
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右（スマホでは上）：大画面地図エリア -->
+    <main class="map-section">
+      <!-- 地図エンジン・タイル切替バー -->
+      <div class="map-toolbar">
+        <div class="toolbar-group">
+          <button type="button" id="engine-leaflet" class="tool-btn active" data-action="set-engine" data-engine="leaflet">🗺️ アプリ内ルート地図</button>
+          <button type="button" id="engine-google" class="tool-btn" data-action="set-engine" data-engine="google">🌐 Googleマップ表示</button>
+        </div>
+
+        <!-- Leaflet用タイル切替 -->
+        <div id="leaflet-controls" class="toolbar-group">
+          <button type="button" class="tool-btn active" data-action="set-tile" data-tile="gsi_std">国土地理院</button>
+          <button type="button" class="tool-btn" data-action="set-tile" data-tile="gsi_pale">淡色地図</button>
+          <button type="button" class="tool-btn" data-action="set-tile" data-tile="carto">世界地図</button>
+          <button type="button" class="tool-btn" data-action="set-tile" data-tile="esri">航空写真</button>
+        </div>
+
+        <!-- Googleマップ埋め込み用コントロール -->
+        <div id="google-controls" class="toolbar-group" style="display:none;">
+          <button type="button" class="tool-btn active" data-action="set-gtype" data-gtype="m">標準</button>
+          <button type="button" class="tool-btn" data-action="set-gtype" data-gtype="k">航空写真</button>
+          <button type="button" class="tool-btn" data-action="set-gtype" data-gtype="h">ハイブリッド</button>
+          <button type="button" class="tool-btn" data-action="gzoom" data-delta="1">＋</button>
+          <button type="button" class="tool-btn" data-action="gzoom" data-delta="-1">－</button>
+        </div>
+      </div>
+
+      <!-- スマホ専用：地図高さ3段階ワンタップ切替バー -->
+      <div class="mobile-size-bar">
+        <button type="button" class="size-btn active" data-action="map-size" data-size="normal">📐 標準 (56%)</button>
+        <button type="button" class="size-btn" data-action="map-size" data-size="large">🖥️ 大画面 (76%)</button>
+        <button type="button" class="size-btn" data-action="map-size" data-size="small">🔽 小 (34%)</button>
+      </div>
+
+      <!-- 地図ビューポート -->
+      <div id="map-viewport" class="map-viewport">
+        <div id="pick-banner" class="pick-banner">📍 地図上をタップして地点を指定してください</div>
+        <div id="leaflet-map" class="active"></div>
+        <iframe id="google-frame" title="Googleマップ" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* =========================================================
+       1. JS稼働確認＆プレビュー警告バナー非表示
+       ========================================================= */
+    (function () {
+      const banner = document.getElementById('js-disabled-banner');
+      if (banner) banner.style.display = 'none';
+      const badge = document.getElementById('status-badge');
+      if (badge) {
+        badge.textContent = '🟢 v8 稼働中';
+        badge.classList.add('active');
+      }
+    })();
+
+    /* =========================================================
+       2. ローカルHTML（file://）対応セーフストレージ
+       ========================================================= */
+    const memoryStore = {};
+    const safeStorage = {
+      get(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return key in memoryStore ? memoryStore[key] : fallback;
+        }
+      },
+      set(key, value) {
+        memoryStore[key] = value;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) { /* 制限環境ではメモリ保持のみ */ }
+      }
+    };
+
+    /* =========================================================
+       3. アプリ状態管理
+       ========================================================= */
+    const state = {
+      engine: 'leaflet',       // 'leaflet' | 'google'
+      tile: 'gsi_std',         // 'gsi_std' | 'gsi_pale' | 'carto' | 'esri'
+      gType: 'm',              // 'm' | 'k' | 'h'
+      gZoom: 15,
+      currentQuery: '知立駅',
+      currentCenter: { lat: 35.0044, lon: 137.0472 },
+      travelMode: 'driving',   // 'driving' | 'foot' | 'bicycle' | 'transit'
+      avoidTolls: false,       // true: 有料道路を使わない（一般道優先）, false: 有料道路を使う
+      pickTarget: null,        // { type: 'start' | 'goal' | 'waypoint', idx?: number } | null
+      startPoint: null,        // { name, lat, lon }
+      goalPoint: null,         // { name, lat, lon }
+      startCandidates: [],
+      goalCandidates: [],
+      waypoints: [],           // [{ id, text, point: { name, lat, lon } | null, candidates: [] }]
+      history: safeStorage.get('mapnavi_history_v8', ['知立駅', '浜名湖', '名古屋駅']),
+      favorites: safeStorage.get('mapnavi_favs_v8', [
+        { name: '知立駅', memo: '出発拠点', lat: 35.0044, lon: 137.0472 },
+        { name: '浜名湖', memo: 'ドライブスポット', lat: 34.7431, lon: 137.5758 }
+      ])
+    };
+
+    let leafletMap = null;
+    let currentTileLayer = null;
+    let routeLayerGroup = null;
+    let searchMarker = null;
+
+    /* =========================================================
+       4. ユーティリティ（トースト通知・距離計算・HTMLエスケープ）
+       ========================================================= */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function invalidateMapSize() {
+      if (leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(), 120);
+        setTimeout(() => leafletMap.invalidateSize(), 320);
+      }
+    }
+
+    /* =========================================================
+       5. イベント委譲＆入力同期（スマホでの確実なタップ反応）
+       ========================================================= */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      switch (action) {
+        case 'switch-tab':
+          switchTab(btn.dataset.tab);
+          break;
+        case 'locate-me':
+          locateUser(true);
+          break;
+        case 'do-search':
+          performSearch(document.getElementById('search-input').value);
+          break;
+        case 'nearby':
+          searchNearby(btn.dataset.kw);
+          break;
+        case 'history-select':
+          document.getElementById('search-input').value = btn.dataset.kw;
+          performSearch(btn.dataset.kw);
+          break;
+        case 'open-google-search':
+          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(document.getElementById('search-input').value || state.currentQuery)}`, '_blank');
+          break;
+        case 'set-start-gps':
+          setPointFromGPS('start');
+          break;
+        case 'set-goal-gps':
+          setPointFromGPS('goal');
+          break;
+        case 'set-wp-gps':
+          setPointFromGPS('waypoint', Number(btn.dataset.idx));
+          break;
+        case 'pick-map':
+          togglePickMode({
+            type: btn.dataset.type,
+            idx: btn.dataset.idx !== undefined ? Number(btn.dataset.idx) : undefined
+          });
+          break;
+        case 'add-waypoint':
+          addWaypoint();
+          break;
+        case 'remove-waypoint':
+          removeWaypoint(Number(btn.dataset.idx));
+          break;
+        case 'move-wp-up':
+          moveWaypoint(Number(btn.dataset.idx), -1);
+          break;
+        case 'move-wp-down':
+          moveWaypoint(Number(btn.dataset.idx), 1);
+          break;
+        case 'swap-points':
+          swapStartGoal();
+          break;
+        case 'set-mode':
+          setTravelMode(btn.dataset.mode);
+          break;
+        case 'set-toll':
+          setAvoidTolls(btn.dataset.avoid === 'true');
+          break;
+        case 'calc-route':
+          calculateRoute(false);
+          break;
+        case 'open-google-route':
+          openGoogleRoute();
+          break;
+        case 'select-candidate':
+          applyCandidate(
+            btn.dataset.target,
+            Number(btn.dataset.index),
+            btn.dataset.wpidx !== undefined && btn.dataset.wpidx !== '' ? Number(btn.dataset.wpidx) : undefined
+          );
+          break;
+        case 'toggle-candidates': {
+          const id = btn.dataset.target === 'waypoint'
+            ? `wp-candidates-${btn.dataset.wpidx}`
+            : `${btn.dataset.target}-candidates`;
+          const list = document.getElementById(id);
+          if (list) list.classList.toggle('show');
+          break;
+        }
+        case 'zoom-step':
+          if (leafletMap) {
+            setMapEngine('leaflet');
+            leafletMap.setView([Number(btn.dataset.lat), Number(btn.dataset.lon)], 16);
+            scrollToMapOnMobile();
+          }
+          break;
+        case 'add-fav':
+          addFavorite();
+          break;
+        case 'fav-show':
+          showFavorite(Number(btn.dataset.index));
+          break;
+        case 'fav-route':
+          routeToFavorite(Number(btn.dataset.index));
+          break;
+        case 'fav-del':
+          deleteFavorite(Number(btn.dataset.index));
+          break;
+        case 'export-fav':
+          exportFavorites();
+          break;
+        case 'import-fav-trigger':
+          document.getElementById('import-file').click();
+          break;
+        case 'set-engine':
+          setMapEngine(btn.dataset.engine);
+          break;
+        case 'set-tile':
+          setTileLayer(btn.dataset.tile);
+          break;
+        case 'set-gtype':
+          state.gType = btn.dataset.gtype;
+          document.querySelectorAll('[data-action="set-gtype"]').forEach(b => b.classList.toggle('active', b.dataset.gtype === state.gType));
+          updateGoogleIframe();
+          break;
+        case 'gzoom':
+          state.gZoom = Math.min(20, Math.max(4, state.gZoom + Number(btn.dataset.delta)));
+          updateGoogleIframe();
+          break;
+        case 'map-size':
+          setMobileMapSize(btn.dataset.size);
+          break;
+      }
+    });
+
+    /* 入力欄を書き換えた際は古い確定座標をリセット */
+    document.getElementById('start-input').addEventListener('input', () => {
+      state.startPoint = null;
+    });
+    document.getElementById('goal-input').addEventListener('input', () => {
+      state.goalPoint = null;
+    });
+    document.addEventListener('input', (e) => {
+      if (e.target.matches('[data-wp-input]')) {
+        const idx = Number(e.target.dataset.wpInput);
+        if (state.waypoints[idx]) {
+          state.waypoints[idx].text = e.target.value;
+          state.waypoints[idx].point = null;
+        }
+      }
+    });
+
+    /* =========================================================
+       6. 中間地点（経由地）の追加・削除・並べ替え・描画
+       ========================================================= */
+    function addWaypoint(initialText = '', initialPoint = null) {
+      if (state.waypoints.length >= 5) {
+        showToast('中間地点は最大5箇所まで追加できます');
+        return;
+      }
+      state.waypoints.push({
+        id: Date.now() + Math.random(),
+        text: initialText,
+        point: initialPoint,
+        candidates: initialPoint ? [initialPoint] : []
+      });
+      renderWaypoints();
+    }
+
+    function removeWaypoint(idx) {
+      if (state.pickTarget && state.pickTarget.type === 'waypoint' && state.pickTarget.idx === idx) {
+        togglePickMode(null);
+      }
+      state.waypoints.splice(idx, 1);
+      renderWaypoints();
+      showToast('中間地点を削除しました');
+    }
+
+    function moveWaypoint(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= state.waypoints.length) return;
+      [state.waypoints[idx], state.waypoints[targetIdx]] = [state.waypoints[targetIdx], state.waypoints[idx]];
+      renderWaypoints();
+    }
+
+    function renderWaypoints() {
+      const container = document.getElementById('waypoint-list');
+      if (!container) return;
+      container.innerHTML = state.waypoints.map((wp, idx) => {
+        const isPicking = state.pickTarget && state.pickTarget.type === 'waypoint' && state.pickTarget.idx === idx;
+        return `
+          <div class="waypoint-card">
+            <div class="field-header">
+              <span class="wp-badge">🟠 経由地 ${idx + 1}</span>
+              <div class="mini-actions">
+                <button type="button" class="btn-mini" data-action="set-wp-gps" data-idx="${idx}">📍 現在地</button>
+                <button type="button" class="btn-mini ${isPicking ? 'picking' : ''}" data-action="pick-map" data-type="waypoint" data-idx="${idx}">🗺️ 地図</button>
+                ${idx > 0 ? `<button type="button" class="btn-mini" data-action="move-wp-up" data-idx="${idx}">↑</button>` : ''}
+                ${idx < state.waypoints.length - 1 ? `<button type="button" class="btn-mini" data-action="move-wp-down" data-idx="${idx}">↓</button>` : ''}
+                <button type="button" class="btn-mini danger" data-action="remove-waypoint" data-idx="${idx}">🗑️</button>
+              </div>
+            </div>
+            <input class="text-input" type="text" data-wp-input="${idx}" value="${escapeHtml(wp.text)}" placeholder="経由地 ${idx + 1} を入力（例：岡崎城、SA・道の駅）" />
+            <div id="wp-resolved-${idx}" class="resolved-box"></div>
+          </div>
+        `;
+      }).join('');
+
+      /* 確定済みの候補表示を再描画 */
+      state.waypoints.forEach((wp, idx) => {
+        if (wp.point) {
+          renderResolved('waypoint', wp.point, wp.candidates, idx);
+        }
+      });
+    }
+
+    /* =========================================================
+       7. 地図初期化（国土地理院タイル標準採用）
+       ========================================================= */
+    const TILE_CONFIGS = {
+      gsi_std: {
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+        attr: '国土地理院',
+        maxZoom: 18
+      },
+      gsi_pale: {
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+        attr: '国土地理院（淡色）',
+        maxZoom: 18
+      },
+      carto: {
+        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        attr: '&copy; CARTO',
+        maxZoom: 19
+      },
+      esri: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri',
+        maxZoom: 18
+      }
+    };
+
+    function initLeaflet() {
+      try {
+        if (typeof L === 'undefined') {
+          showToast('地図ライブラリの読み込みに失敗しました（ネット接続を確認してください）');
+          return;
+        }
+        leafletMap = L.map('leaflet-map', { zoomControl: true }).setView([35.0044, 137.0472], 14);
+        routeLayerGroup = L.layerGroup().addTo(leafletMap);
+        setTileLayer('gsi_std');
+
+        /* 地図タップ時の地点指定ハンドラ（出発地・経由地・目的地対応） */
+        leafletMap.on('click', (ev) => {
+          if (!state.pickTarget) return;
+          const { lat, lng } = ev.latlng;
+          const pt = {
+            name: `地図指定地点 (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+            lat,
+            lon: lng
+          };
+          const target = state.pickTarget;
+          if (target.type === 'start') {
+            state.startPoint = pt;
+            state.startCandidates = [pt];
+            document.getElementById('start-input').value = pt.name;
+            renderResolved('start', pt, []);
+          } else if (target.type === 'goal') {
+            state.goalPoint = pt;
+            state.goalCandidates = [pt];
+            document.getElementById('goal-input').value = pt.name;
+            renderResolved('goal', pt, []);
+          } else if (target.type === 'waypoint' && state.waypoints[target.idx]) {
+            state.waypoints[target.idx].text = pt.name;
+            state.waypoints[target.idx].point = pt;
+            state.waypoints[target.idx].candidates = [pt];
+            renderWaypoints();
+          }
+          togglePickMode(null);
+          showToast('地点を指定しました');
+        });
+      } catch (err) {
+        console.error('Leaflet init error:', err);
+      }
+    }
+
+    function setTileLayer(tileKey) {
+      state.tile = tileKey;
+      document.querySelectorAll('[data-action="set-tile"]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tile === tileKey);
+      });
+      if (!leafletMap) return;
+      const cfg = TILE_CONFIGS[tileKey] || TILE_CONFIGS.gsi_std;
+      if (currentTileLayer) leafletMap.removeLayer(currentTileLayer);
+      currentTileLayer = L.tileLayer(cfg.url, {
+        attribution: cfg.attr,
+        maxZoom: cfg.maxZoom
+      });
+      currentTileLayer.on('tileerror', () => {
+        if (state.tile !== 'carto') setTileLayer('carto');
+      });
+      currentTileLayer.addTo(leafletMap);
+    }
+
+    function setMapEngine(engine) {
+      state.engine = engine;
+      document.getElementById('engine-leaflet').classList.toggle('active', engine === 'leaflet');
+      document.getElementById('engine-google').classList.toggle('active', engine === 'google');
+      document.getElementById('leaflet-controls').style.display = engine === 'leaflet' ? 'flex' : 'none';
+      document.getElementById('google-controls').style.display = engine === 'google' ? 'flex' : 'none';
+      document.getElementById('leaflet-map').classList.toggle('active', engine === 'leaflet');
+      document.getElementById('google-frame').classList.toggle('active', engine === 'google');
+
+      if (engine === 'leaflet') {
+        invalidateMapSize();
+      } else {
+        updateGoogleIframe();
+      }
+    }
+
+    function updateGoogleIframe() {
+      const frame = document.getElementById('google-frame');
+      const q = encodeURIComponent(state.currentQuery);
+      frame.src = `https://maps.google.com/maps?q=${q}&t=${state.gType}&z=${state.gZoom}&ie=UTF8&iwloc=&output=embed`;
+    }
+
+    function setMobileMapSize(size) {
+      const vp = document.getElementById('map-viewport');
+      vp.classList.remove('size-large', 'size-small');
+      if (size === 'large') vp.classList.add('size-large');
+      if (size === 'small') vp.classList.add('size-small');
+      document.querySelectorAll('[data-action="map-size"]').forEach(b => {
+        b.classList.toggle('active', b.dataset.size === size);
+      });
+      invalidateMapSize();
+    }
+
+    function scrollToMapOnMobile() {
+      if (window.innerWidth <= 768) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /* =========================================================
+       8. マルチソース・スコアリング・ジオコーディング
+       ========================================================= */
+    async function geocodePlace(query, refPoint = null) {
+      const clean = (query || '').trim();
+      if (!clean) return [];
+
+      const coordMatch = clean.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+      if (coordMatch) {
+        return [{
+          name: `指定座標 (${Number(coordMatch[1]).toFixed(4)}, ${Number(coordMatch[2]).toFixed(4)})`,
+          lat: Number(coordMatch[1]),
+          lon: Number(coordMatch[2]),
+          score: 999
+        }];
+      }
+
+      const nomUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ja&countrycodes=jp&limit=8&q=${encodeURIComponent(clean)}`;
+      const gsiUrl = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(clean)}`;
+
+      const [nomRes, gsiRes] = await Promise.allSettled([
+        fetch(nomUrl).then(r => r.json()),
+        fetch(gsiUrl).then(r => r.json())
+      ]);
+
+      const rawCandidates = [];
+
+      if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+        nomRes.value.forEach(item => {
+          const shortName = item.name || item.display_name.split(',')[0];
+          const fullLabel = item.display_name.split(',').slice(0, 3).reverse().join(' ');
+          rawCandidates.push({
+            name: `${shortName}（${fullLabel}）`,
+            shortName,
+            lat: Number(item.lat),
+            lon: Number(item.lon),
+            importance: Number(item.importance || 0.3),
+            type: `${item.category || ''} ${item.type || ''}`
+          });
+        });
+      }
+
+      if (gsiRes.status === 'fulfilled' && Array.isArray(gsiRes.value)) {
+        gsiRes.value.slice(0, 6).forEach(feat => {
+          const title = feat.properties?.title || clean;
+          const [lon, lat] = feat.geometry?.coordinates || [0, 0];
+          if (lat && lon) {
+            rawCandidates.push({
+              name: title,
+              shortName: title,
+              lat: Number(lat),
+              lon: Number(lon),
+              importance: 0.35,
+              type: 'gsi'
+            });
+          }
+        });
+      }
+
+      const scored = rawCandidates.map(c => {
+        let score = (c.importance || 0.3) * 90;
+        if (c.shortName === clean) score += 130;
+        else if (c.name.includes(clean)) score += 55;
+
+        if (/water|lake|station|railway|city|town|park|tourism|natural/i.test(c.type)) {
+          score += 35;
+        }
+        if (/浜名/.test(c.name) && /青森/.test(c.name) && clean === '浜名湖') {
+          score -= 80;
+        }
+        if (refPoint) {
+          const dist = haversineKm(refPoint.lat, refPoint.lon, c.lat, c.lon);
+          score += Math.max(0, 25 - dist * 0.05);
+        }
+        return { ...c, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+
+      const unique = [];
+      for (const item of scored) {
+        if (!unique.some(u => Math.abs(u.lat - item.lat) < 0.003 && Math.abs(u.lon - item.lon) < 0.003)) {
+          unique.push(item);
+        }
+      }
+      return unique;
+    }
+
+    function renderResolved(target, selected, candidates, wpIdx = null) {
+      const boxId = target === 'waypoint' ? `wp-resolved-${wpIdx}` : `${target}-resolved`;
+      const listId = target === 'waypoint' ? `wp-candidates-${wpIdx}` : `${target}-candidates`;
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      if (!selected) {
+        box.classList.remove('show');
+        return;
+      }
+
+      const wpAttr = wpIdx !== null ? `data-wpidx="${wpIdx}"` : '';
+      const others = candidates && candidates.length > 1
+        ? `<button type="button" class="btn-mini" data-action="toggle-candidates" data-target="${target}" ${wpAttr}>候補を切り替え (他${candidates.length - 1}件)</button>`
+        : '';
+
+      const listHtml = candidates && candidates.length > 1
+        ? `<div id="${listId}" class="candidate-list">${candidates.map((c, idx) =>
+            `<button type="button" class="candidate-item" data-action="select-candidate" data-target="${target}" ${wpAttr} data-index="${idx}">${idx + 1}. ${escapeHtml(c.name)}</button>`
+          ).join('')}</div>`
+        : '';
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span>✅ 確定: <strong>${escapeHtml(selected.name)}</strong></span>
+          ${others}
+        </div>
+        ${listHtml}
+      `;
+      box.classList.add('show');
+    }
+
+    function applyCandidate(target, idx, wpIdx) {
+      if (target === 'start') {
+        const chosen = state.startCandidates[idx];
+        if (!chosen) return;
+        state.startPoint = chosen;
+        document.getElementById('start-input').value = chosen.name;
+        renderResolved('start', chosen, state.startCandidates);
+      } else if (target === 'goal') {
+        const chosen = state.goalCandidates[idx];
+        if (!chosen) return;
+        state.goalPoint = chosen;
+        document.getElementById('goal-input').value = chosen.name;
+        renderResolved('goal', chosen, state.goalCandidates);
+      } else if (target === 'waypoint' && state.waypoints[wpIdx]) {
+        const wp = state.waypoints[wpIdx];
+        const chosen = wp.candidates[idx];
+        if (!chosen) return;
+        wp.point = chosen;
+        wp.text = chosen.name;
+        renderWaypoints();
+      }
+      if (state.startPoint && state.goalPoint) {
+        calculateRoute(true);
+      }
+    }
+
+    /* =========================================================
+       9. タブ切替・スポット検索・周辺検索・現在地取得
+       ========================================================= */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === `tab-${tabName}`));
+      if (tabName === 'route') setMapEngine('leaflet');
+    }
+
+    async function performSearch(rawQuery) {
+      const q = (rawQuery || '').trim();
+      if (!q) {
+        showToast('検索キーワードを入力してください');
+        return;
+      }
+      state.currentQuery = q;
+      addHistory(q);
+      showToast(`「${q}」を検索中...`);
+
+      const results = await geocodePlace(q);
+      if (results.length > 0) {
+        const top = results[0];
+        state.currentCenter = { lat: top.lat, lon: top.lon };
+        document.getElementById('fav-name').value = top.shortName || q;
+
+        if (leafletMap) {
+          if (searchMarker) leafletMap.removeLayer(searchMarker);
+          searchMarker = L.marker([top.lat, top.lon]).addTo(leafletMap).bindPopup(`<b>${escapeHtml(top.name)}</b>`).openPopup();
+          leafletMap.setView([top.lat, top.lon], 15);
+        }
+        updateGoogleIframe();
+        scrollToMapOnMobile();
+        showToast(`📍 ${top.name} を表示しました`);
+      } else {
+        setMapEngine('google');
+        updateGoogleIframe();
+        scrollToMapOnMobile();
+        showToast('Googleマップ表示で検索結果を開きました');
+      }
+    }
+
+    function searchNearby(keyword) {
+      const base = document.getElementById('search-input').value.trim() || state.currentQuery;
+      const q = `${base} 周辺 ${keyword}`;
+      setMapEngine('google');
+      state.currentQuery = q;
+      updateGoogleIframe();
+      scrollToMapOnMobile();
+      showToast(`「${q}」を表示中`);
+    }
+
+    function addHistory(q) {
+      state.history = [q, ...state.history.filter(item => item !== q)].slice(0, 6);
+      safeStorage.set('mapnavi_history_v8', state.history);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const wrap = document.getElementById('history-list');
+      if (!wrap) return;
+      wrap.innerHTML = state.history.map(item =>
+        `<button type="button" class="btn-mini" data-action="history-select" data-kw="${escapeHtml(item)}">${escapeHtml(item)}</button>`
+      ).join('');
+    }
+
+    function locateUser(moveMap) {
+      if (!navigator.geolocation) {
+        showToast('この端末・ブラウザは位置情報に対応していません');
+        return;
+      }
+      showToast('現在地を取得中...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude: lat, longitude: lon } = pos.coords;
+          state.currentCenter = { lat, lon };
+          state.currentQuery = `${lat.toFixed(5)},${lon.toFixed(5)}`;
+          if (moveMap && leafletMap) {
+            setMapEngine('leaflet');
+            leafletMap.setView([lat, lon], 16);
+            if (searchMarker) leafletMap.removeLayer(searchMarker);
+            searchMarker = L.marker([lat, lon]).addTo(leafletMap).bindPopup('📍 現在地').openPopup();
+            scrollToMapOnMobile();
+          }
+          showToast('現在地を取得しました');
+        },
+        () => showToast('位置情報の許可がオフです。HTTPS環境（GitHub Pages）でブラウザ設定を確認してください'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function setPointFromGPS(targetType, wpIdx = null) {
+      if (!navigator.geolocation) {
+        showToast('位置情報に対応していません');
+        return;
+      }
+      showToast('現在地を取得中...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const pt = {
+            name: `現在地 (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`,
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude
+          };
+          if (targetType === 'start') {
+            state.startPoint = pt;
+            state.startCandidates = [pt];
+            document.getElementById('start-input').value = pt.name;
+            renderResolved('start', pt, []);
+          } else if (targetType === 'goal') {
+            state.goalPoint = pt;
+            state.goalCandidates = [pt];
+            document.getElementById('goal-input').value = pt.name;
+            renderResolved('goal', pt, []);
+          } else if (targetType === 'waypoint' && state.waypoints[wpIdx]) {
+            state.waypoints[wpIdx].text = pt.name;
+            state.waypoints[wpIdx].point = pt;
+            state.waypoints[wpIdx].candidates = [pt];
+            renderWaypoints();
+          }
+          showToast('現在地をセットしました');
+        },
+        () => showToast('現在地を取得できませんでした'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    /* =========================================================
+       10. アプリ内ルート案内（経由地＋有料道路回避・代替ルート判定）
+       ========================================================= */
+    function togglePickMode(targetObj) {
+      const sameTarget = state.pickTarget && targetObj &&
+        state.pickTarget.type === targetObj.type &&
+        state.pickTarget.idx === targetObj.idx;
+      state.pickTarget = sameTarget ? null : targetObj;
+
+      document.getElementById('pick-start-btn').classList.toggle('picking', state.pickTarget?.type === 'start');
+      document.getElementById('pick-goal-btn').classList.toggle('picking', state.pickTarget?.type === 'goal');
+      renderWaypoints();
+
+      const banner = document.getElementById('pick-banner');
+      if (state.pickTarget) {
+        setMapEngine('leaflet');
+        if (state.pickTarget.type === 'start') {
+          banner.textContent = '📍 地図をタップして【出発地】を指定';
+        } else if (state.pickTarget.type === 'goal') {
+          banner.textContent = '📍 地図をタップして【目的地】を指定';
+        } else {
+          banner.textContent = `📍 地図をタップして【経由地 ${state.pickTarget.idx + 1}】を指定`;
+        }
+        banner.classList.add('show');
+        scrollToMapOnMobile();
+      } else {
+        banner.classList.remove('show');
+      }
+    }
+
+    function swapStartGoal() {
+      const sInput = document.getElementById('start-input');
+      const gInput = document.getElementById('goal-input');
+      [sInput.value, gInput.value] = [gInput.value, sInput.value];
+      [state.startPoint, state.goalPoint] = [state.goalPoint, state.startPoint];
+      [state.startCandidates, state.goalCandidates] = [state.goalCandidates, state.startCandidates];
+      state.waypoints.reverse();
+      renderWaypoints();
+      renderResolved('start', state.startPoint, state.startCandidates);
+      renderResolved('goal', state.goalPoint, state.goalCandidates);
+      showToast('出発地・目的地（および経由地順）を入れ替えました');
+    }
+
+    function setTravelMode(mode) {
+      state.travelMode = mode;
+      document.querySelectorAll('[data-action="set-mode"]').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+      const tollBox = document.getElementById('toll-option-box');
+      if (tollBox) {
+        tollBox.style.opacity = mode === 'driving' ? '1' : '0.45';
+      }
+    }
+
+    function setAvoidTolls(avoid) {
+      state.avoidTolls = avoid;
+      const useBtn = document.getElementById('toll-use-btn');
+      const avoidBtn = document.getElementById('toll-avoid-btn');
+      useBtn.classList.toggle('active', !avoid);
+      avoidBtn.classList.toggle('active', avoid);
+      avoidBtn.classList.toggle('avoid', avoid);
+      showToast(avoid ? '🚫 有料道路を使わない（一般道優先）に設定しました' : '🛣️ 有料道路を使う（標準）に設定しました');
+    }
+
+    /* ルート内の高速道路・有料道路区間を判定するヘルパー */
+    function analyzeTollDistance(routeObj) {
+      let tollMeters = 0;
+      const legs = routeObj.legs || [];
+      for (const leg of legs) {
+        for (const st of (leg.steps || [])) {
+          const ref = String(st.ref || '');
+          const name = String(st.name || '');
+          const classes = st.intersections?.flatMap(i => i.classes || []) || [];
+          const isMotorway = classes.includes('motorway') || classes.includes('toll') ||
+            /^E\d+|自動車道|高速|有料道路|都市高速|首都高|阪神高速|名古屋高速/.test(`${ref} ${name}`);
+          if (isMotorway) {
+            tollMeters += Number(st.distance || 0);
+          }
+        }
+      }
+      return tollMeters;
+    }
+
+    async function calculateRoute(skipGeocode = false) {
+      const sText = document.getElementById('start-input').value.trim();
+      const gText = document.getElementById('goal-input').value.trim();
+      if (!sText || !gText) {
+        showToast('出発地と目的地を入力してください');
+        return;
+      }
+
+      setMapEngine('leaflet');
+      showToast('ルートを計算しています...');
+
+      /* 1. 出発地の確定 */
+      if (!skipGeocode || !state.startPoint) {
+        const sList = await geocodePlace(sText);
+        if (sList.length === 0) {
+          showToast(`出発地「${sText}」が見つかりませんでした`);
+          return;
+        }
+        state.startCandidates = sList;
+        state.startPoint = sList[0];
+        renderResolved('start', state.startPoint, sList);
+      }
+
+      /* 2. 中間地点（経由地）の確定（空欄の経由地はスキップ） */
+      let prevPoint = state.startPoint;
+      const activeWaypoints = [];
+      for (let i = 0; i < state.waypoints.length; i++) {
+        const wp = state.waypoints[i];
+        const wText = (wp.text || '').trim();
+        if (!wText) continue;
+
+        if (!skipGeocode || !wp.point) {
+          const wList = await geocodePlace(wText, prevPoint);
+          if (wList.length === 0) {
+            showToast(`経由地 ${i + 1}「${wText}」が見つかりませんでした`);
+            return;
+          }
+          wp.candidates = wList;
+          wp.point = wList[0];
+        }
+        prevPoint = wp.point;
+        activeWaypoints.push(wp);
+      }
+      renderWaypoints();
+
+      /* 3. 目的地の確定 */
+      if (!skipGeocode || !state.goalPoint) {
+        const gList = await geocodePlace(gText, prevPoint);
+        if (gList.length === 0) {
+          showToast(`目的地「${gText}」が見つかりませんでした`);
+          return;
+        }
+        state.goalCandidates = gList;
+        state.goalPoint = gList[0];
+        renderResolved('goal', state.goalPoint, gList);
+      }
+
+      const allPoints = [
+        state.startPoint,
+        ...activeWaypoints.map(w => w.point),
+        state.goalPoint
+      ];
+
+      /* 4. 電車モード時は全経由地を順に結ぶ破線＋合計直線距離 */
+      if (state.travelMode === 'transit') {
+        let totalKm = 0;
+        for (let i = 0; i < allPoints.length - 1; i++) {
+          totalKm += haversineKm(allPoints[i].lat, allPoints[i].lon, allPoints[i + 1].lat, allPoints[i + 1].lon);
+        }
+        const estMin = Math.max(10, Math.round(totalKm * 1.4 + 12 * (allPoints.length - 1)));
+        drawRouteOnMap(allPoints.map(p => [p.lat, p.lon]), true);
+        document.getElementById('metric-distance').textContent = `直線 ${totalKm.toFixed(1)} km`;
+        document.getElementById('metric-duration').textContent = `約 ${estMin} 分`;
+        const tollBadge = document.getElementById('toll-status-badge');
+        tollBadge.className = 'toll-status-badge';
+        tollBadge.textContent = `🚃 電車モード（経由地 ${activeWaypoints.length}箇所）`;
+        document.getElementById('route-note').textContent = '電車・バスの詳細な乗換案内は下の「Googleマップ本家でナビ開始」から確認できます。';
+        document.getElementById('step-list').innerHTML = '';
+        document.getElementById('route-summary').classList.add('show');
+        scrollToMapOnMobile();
+        return;
+      }
+
+      /* 5. 車・徒歩・自転車はOSRMで経由地込みの実道路ルートを取得 */
+      const profileMap = { driving: 'car', foot: 'foot', bicycle: 'bike' };
+      const prof = profileMap[state.travelMode] || 'car';
+      const coords = allPoints.map(p => `${p.lon},${p.lat}`).join(';');
+
+      const candidateUrls = [];
+      if (state.travelMode === 'driving' && state.avoidTolls) {
+        /* 有料道路回避：まず exclude=toll を試し、非対応サーバー時は alternatives=true で一般道優先ルートを選別 */
+        candidateUrls.push(
+          `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&exclude=toll`,
+          `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&exclude=toll`,
+          `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&alternatives=true`,
+          `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true&alternatives=true`
+        );
+      } else {
+        candidateUrls.push(
+          `https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`,
+          `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`
+        );
+      }
+
+      let routeData = null;
+      for (const u of candidateUrls) {
+        try {
+          const res = await fetch(u);
+          const json = await res.json();
+          if (json.code === 'Ok' && json.routes && json.routes.length > 0) {
+            if (state.travelMode === 'driving' && state.avoidTolls && json.routes.length > 1) {
+              /* 複数候補がある場合は有料・高速道路区間が最も少ないルートを選択 */
+              json.routes.sort((a, b) => analyzeTollDistance(a) - analyzeTollDistance(b));
+            }
+            routeData = json.routes[0];
+            break;
+          }
+        } catch (e) { /* 次サーバーへフォールバック */ }
+      }
+
+      if (!routeData) {
+        showToast('経路の取得に失敗しました。下の「Googleマップ本家でナビ開始」をご利用ください', 4000);
+        return;
+      }
+
+      const latLngs = routeData.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+      drawRouteOnMap(latLngs, false);
+
+      const km = (routeData.distance / 1000).toFixed(1);
+      const totalMin = Math.max(1, Math.round(routeData.duration / 60));
+      const timeLabel = totalMin >= 60
+        ? `${Math.floor(totalMin / 60)}時間${totalMin % 60}分`
+        : `${totalMin}分`;
+
+      document.getElementById('metric-distance').textContent = `${km} km`;
+      document.getElementById('metric-duration').textContent = timeLabel;
+
+      /* 有料道路ステータス表示 */
+      const tollBadge = document.getElementById('toll-status-badge');
+      const tollKm = analyzeTollDistance(routeData) / 1000;
+      if (state.travelMode !== 'driving') {
+        tollBadge.className = 'toll-status-badge';
+        tollBadge.textContent = `${state.travelMode === 'foot' ? '🚶 徒歩' : '🚲 自転車'}ルート（経由地 ${activeWaypoints.length}箇所）`;
+      } else if (state.avoidTolls) {
+        if (tollKm < 0.3) {
+          tollBadge.className = 'toll-status-badge free';
+          tollBadge.textContent = `🚫 有料道路なし（一般道優先ルート・経由地 ${activeWaypoints.length}箇所）`;
+        } else {
+          tollBadge.className = 'toll-status-badge warn';
+          tollBadge.textContent = `⚠️ 一般道優先検索（一部高速・有料区間 約${tollKm.toFixed(1)}kmを含む場合があります。確実な回避は下のGoogleマップ本家をご利用ください）`;
+        }
+      } else {
+        tollBadge.className = 'toll-status-badge';
+        tollBadge.textContent = tollKm >= 0.3
+          ? `🛣️ 有料道路を使う（高速・有料区間 約${tollKm.toFixed(1)}kmを含む）`
+          : `🛣️ 有料道路を使う（一般道が最短のため一般道ルートを表示）`;
+      }
+
+      document.getElementById('route-note').textContent = '💡 地図上の「S」「1,2...」「G」ピンをドラッグすると各地点を微調整できます。';
+
+      /* 全区間（legs）の道順ステップを統合して日本語化 */
+      const allSteps = (routeData.legs || []).flatMap((leg, legIdx) =>
+        (leg.steps || []).map(st => ({ ...st, legIdx }))
+      );
+
+      document.getElementById('step-list').innerHTML = allSteps.map((st, idx) => {
+        const text = formatManeuverJa(st, activeWaypoints);
+        const dist = st.distance >= 1000
+          ? `${(st.distance / 1000).toFixed(1)}km`
+          : `${Math.round(st.distance)}m`;
+        const [lon, lat] = st.maneuver.location;
+        return `<button type="button" class="step-item" data-action="zoom-step" data-lat="${lat}" data-lon="${lon}">
+          <span>${idx + 1}. ${escapeHtml(text)}</span>
+          <strong style="color:#1d4ed8; white-space:nowrap;">${dist}</strong>
+        </button>`;
+      }).join('');
+
+      document.getElementById('route-summary').classList.add('show');
+      scrollToMapOnMobile();
+      showToast('ルートを描画しました');
+    }
+
+    function drawRouteOnMap(latLngs, isDashed) {
+      if (!leafletMap || !routeLayerGroup) return;
+      routeLayerGroup.clearLayers();
+
+      L.polyline(latLngs, { color: '#ffffff', weight: 9, opacity: 0.9 }).addTo(routeLayerGroup);
+      const mainLine = L.polyline(latLngs, {
+        color: isDashed ? '#7c3aed' : (state.avoidTolls && state.travelMode === 'driving' ? '#059669' : '#2563eb'),
+        weight: 5,
+        opacity: 0.95,
+        dashArray: isDashed ? '10, 10' : null
+      }).addTo(routeLayerGroup);
+
+      /* 出発地 S マーカー */
+      const s = state.startPoint;
+      const startMarker = L.marker([s.lat, s.lon], {
+        draggable: true,
+        icon: L.divIcon({ className: '', html: '<div class="pin-marker pin-start">S</div>', iconSize: [32, 32], iconAnchor: [16, 16] })
+      }).addTo(routeLayerGroup);
+
+      startMarker.on('dragend', () => {
+        const p = startMarker.getLatLng();
+        state.startPoint = { name: `調整済み出発地 (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})`, lat: p.lat, lon: p.lng };
+        document.getElementById('start-input').value = state.startPoint.name;
+        renderResolved('start', state.startPoint, []);
+        calculateRoute(true);
+      });
+
+      /* 中間地点（経由地）マーカー（番号付きオレンジピン） */
+      let wpNum = 0;
+      state.waypoints.forEach((wp) => {
+        if (!wp.point) return;
+        wpNum += 1;
+        const labelNum = wpNum;
+        const wpMarker = L.marker([wp.point.lat, wp.point.lon], {
+          draggable: true,
+          icon: L.divIcon({ className: '', html: `<div class="pin-marker pin-wp">${labelNum}</div>`, iconSize: [32, 32], iconAnchor: [16, 16] })
+        }).addTo(routeLayerGroup);
+
+        wpMarker.on('dragend', () => {
+          const p = wpMarker.getLatLng();
+          wp.point = { name: `調整済み経由地${labelNum} (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})`, lat: p.lat, lon: p.lng };
+          wp.text = wp.point.name;
+          renderWaypoints();
+          calculateRoute(true);
+        });
+      });
+
+      /* 目的地 G マーカー */
+      const g = state.goalPoint;
+      const goalMarker = L.marker([g.lat, g.lon], {
+        draggable: true,
+        icon: L.divIcon({ className: '', html: '<div class="pin-marker pin-goal">G</div>', iconSize: [32, 32], iconAnchor: [16, 16] })
+      }).addTo(routeLayerGroup);
+
+      goalMarker.on('dragend', () => {
+        const p = goalMarker.getLatLng();
+        state.goalPoint = { name: `調整済み目的地 (${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})`, lat: p.lat, lon: p.lng };
+        document.getElementById('goal-input').value = state.goalPoint.name;
+        renderResolved('goal', state.goalPoint, []);
+        calculateRoute(true);
+      });
+
+      leafletMap.fitBounds(mainLine.getBounds(), { padding: [45, 45] });
+    }
+
+    function formatManeuverJa(step, activeWaypoints) {
+      const m = step.maneuver || {};
+      const modMap = {
+        left: '左折',
+        right: '右折',
+        'slight left': '斜め左方向',
+        'slight right': '斜め右方向',
+        'sharp left': '鋭角に左折',
+        'sharp right': '鋭角に右折',
+        uturn: 'Uターン',
+        straight: '直進'
+      };
+      const dir = modMap[m.modifier] || '直進';
+      const road = step.name ? `（${step.name}）` : '';
+      if (m.type === 'depart') {
+        return step.legIdx === 0 ? `出発${road}` : `経由地 ${step.legIdx} を出発${road}`;
+      }
+      if (m.type === 'arrive') {
+        if (step.legIdx < activeWaypoints.length) {
+          return `🟠 経由地 ${step.legIdx + 1}（${activeWaypoints[step.legIdx].point.name}）に到着`;
+        }
+        return '🔴 目的地周辺に到着';
+      }
+      if (m.type === 'roundabout') return `ロータリーを${dir}${road}`;
+      return `${dir}${road}`;
+    }
+
+    function openGoogleRoute() {
+      const origin = encodeURIComponent(document.getElementById('start-input').value.trim());
+      const dest = encodeURIComponent(document.getElementById('goal-input').value.trim());
+      const modeMap = { driving: 'driving', foot: 'walking', bicycle: 'bicycling', transit: 'transit' };
+      const tm = modeMap[state.travelMode] || 'driving';
+
+      const wpStrings = state.waypoints
+        .map(w => (w.text || '').trim())
+        .filter(Boolean);
+      const wpParam = wpStrings.length > 0 ? `&waypoints=${encodeURIComponent(wpStrings.join('|'))}` : '';
+      const avoidParam = (state.travelMode === 'driving' && state.avoidTolls) ? '&avoid=tolls' : '';
+
+      window.open(`https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${wpParam}&travelmode=${tm}${avoidParam}`, '_blank');
+    }
+
+    /* =========================================================
+       11. お気に入り登録・JSONバックアップ
+       ========================================================= */
+    function renderFavorites() {
+      const wrap = document.getElementById('fav-list');
+      if (!wrap) return;
+      if (state.favorites.length === 0) {
+        wrap.innerHTML = '<p style="color:#64748b; font-size:14px;">お気に入りはまだ登録されていません。</p>';
+        return;
+      }
+      wrap.innerHTML = state.favorites.map((f, idx) => `
+        <div class="fav-card">
+          <div>
+            <strong>⭐ ${escapeHtml(f.name)}</strong>
+            ${f.memo ? `<div style="font-size:13px; color:#475569;">${escapeHtml(f.memo)}</div>` : ''}
+          </div>
+          <div class="fav-actions">
+            <button type="button" class="btn-mini" style="flex:1;" data-action="fav-show" data-index="${idx}">📍 地図表示</button>
+            <button type="button" class="btn-mini" style="flex:1;" data-action="fav-route" data-index="${idx}">🧭 目的地へ</button>
+            <button type="button" class="btn-mini" style="flex:1;" data-action="fav-del" data-index="${idx}">🗑️ 削除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addFavorite() {
+      const name = document.getElementById('fav-name').value.trim() || state.currentQuery;
+      const memo = document.getElementById('fav-memo').value.trim();
+      state.favorites.unshift({
+        name,
+        memo,
+        lat: state.currentCenter.lat,
+        lon: state.currentCenter.lon
+      });
+      safeStorage.set('mapnavi_favs_v8', state.favorites);
+      document.getElementById('fav-name').value = '';
+      document.getElementById('fav-memo').value = '';
+      renderFavorites();
+      showToast(`「${name}」をお気に入りに保存しました`);
+    }
+
+    function showFavorite(idx) {
+      const f = state.favorites[idx];
+      if (!f) return;
+      document.getElementById('search-input').value = f.name;
+      if (f.lat && f.lon && leafletMap) {
+        setMapEngine('leaflet');
+        if (searchMarker) leafletMap.removeLayer(searchMarker);
+        searchMarker = L.marker([f.lat, f.lon]).addTo(leafletMap).bindPopup(`<b>${escapeHtml(f.name)}</b>`).openPopup();
+        leafletMap.setView([f.lat, f.lon], 15);
+        scrollToMapOnMobile();
+      } else {
+        performSearch(f.name);
+      }
+    }
+
+    function routeToFavorite(idx) {
+      const f = state.favorites[idx];
+      if (!f) return;
+      document.getElementById('goal-input').value = f.name;
+      state.goalPoint = f.lat && f.lon ? { name: f.name, lat: f.lat, lon: f.lon } : null;
+      switchTab('route');
+      calculateRoute(Boolean(state.goalPoint));
+    }
+
+    function deleteFavorite(idx) {
+      state.favorites.splice(idx, 1);
+      safeStorage.set('mapnavi_favs_v8', state.favorites);
+      renderFavorites();
+      showToast('削除しました');
+    }
+
+    function exportFavorites() {
+      const blob = new Blob([JSON.stringify(state.favorites, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'mapnavi_favorites.json';
+      a.click();
+    }
+
+    document.getElementById('import-file').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            state.favorites = parsed;
+            safeStorage.set('mapnavi_favs_v8', state.favorites);
+            renderFavorites();
+            showToast('お気に入りを読み込みました');
+          }
+        } catch (err) {
+          showToast('JSONファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    /* =========================================================
+       12. 初期起動処理
+       ========================================================= */
+    renderHistory();
+    renderFavorites();
+    initLeaflet();
+  </script>
+</body>
+</html>

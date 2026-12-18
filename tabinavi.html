@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TabiNavi（旅ナビ）| 全45都市（中国20・東南アジア11・欧米中東東アジア8・国内6）総合旅行ガイド</title>
+  <style>
+    /* ==========================================================================
+       1. デザインシステム＆ベース（外部CDN・外部フォント・外部画像ゼロ）
+       ========================================================================== */
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --soft: #e2e8f0;
+      --soft-blue: #eff6ff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --sub: #475569;
+      --muted: #64748b;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-light: #e0f2fe;
+      --teal: #0d9488;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --cn: #dc2626;
+      --cn-light: #fee2e2;
+      --sea: #0f766e;
+      --sea-light: #ccfbf1;
+      --jp: #059669;
+      --jp-light: #d1fae5;
+      --purple: #6366f1;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12);
+      --radius: 14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    body.modal-open { overflow: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font-family: inherit; color: inherit; touch-action: manipulation; }
+    button { cursor: pointer; border: none; background: none; }
+    .hidden { display: none !important; }
+    .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+    /* ==========================================================================
+       2. ヘッダー
+       ========================================================================== */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; min-height: 62px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 900; font-size: 1.2rem; letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--teal));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; flex-shrink: 0;
+    }
+    .brand span { color: var(--primary); }
+    .nav-links { display: none; align-items: center; gap: 4px; }
+    .nav-links a {
+      min-height: 42px; padding: 0 11px; border-radius: 99px;
+      font-size: 0.84rem; font-weight: 800; color: var(--sub);
+      display: inline-flex; align-items: center; transition: background 0.15s;
+    }
+    .nav-links a:hover { background: var(--primary-light); color: var(--primary-dark); }
+    .btn-manual-top {
+      min-height: 44px; padding: 0 14px; border-radius: 99px;
+      background: linear-gradient(135deg, #f97316, var(--accent));
+      color: #fff; font-size: 0.85rem; font-weight: 900;
+      display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.3);
+      white-space: nowrap;
+    }
+    .btn-manual-top:hover { filter: brightness(1.06); }
+    @media (min-width: 920px) { .nav-links { display: flex; } }
+
+    /* ==========================================================================
+       3. ヒーロー＆クイック検索カード
+       ========================================================================== */
+    .hero {
+      background: linear-gradient(135deg, #0369a1 0%, #0284c7 48%, #0d9488 100%);
+      color: #fff; padding: 26px 0 36px;
+    }
+    .hero-head { text-align: center; margin-bottom: 20px; }
+    .hero-badge {
+      display: inline-block; padding: 5px 14px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2); font-size: 0.78rem; font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .hero h1 { font-size: clamp(1.35rem, 3.6vw, 2.15rem); font-weight: 900; line-height: 1.25; }
+    .hero p { font-size: 0.88rem; opacity: 0.94; margin-top: 6px; }
+
+    .search-card {
+      position: relative; z-index: 10;
+      background: var(--surface); color: var(--text);
+      border-radius: 18px; padding: 18px;
+      box-shadow: var(--shadow-md); border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .search-grid {
+      display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px;
+    }
+    @media (min-width: 769px) {
+      .search-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .search-grid { grid-template-columns: 1.1fr 1.55fr 1fr 1fr 0.72fr; }
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; flex-wrap: wrap;
+    }
+    .field-label { font-size: 0.78rem; font-weight: 800; color: var(--sub); }
+    .form-ctrl {
+      width: 100%; min-height: 48px; padding: 10px 12px;
+      border-radius: 10px; border: 1.5px solid var(--border);
+      background: #f8fafc; font-size: 16px; font-weight: 700;
+      color: var(--text); appearance: auto; touch-action: manipulation;
+    }
+    .form-ctrl:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .btn-picker-trigger {
+      min-height: 36px; padding: 4px 11px; border-radius: 99px;
+      background: var(--primary-light); color: var(--primary-dark);
+      border: 1px solid #bae6fd; font-size: 0.76rem; font-weight: 900;
+    }
+    .btn-picker-trigger:hover { background: #bae6fd; }
+
+    .route-banner {
+      padding: 10px 13px; border-radius: 10px; margin-bottom: 14px;
+      font-size: 0.83rem; font-weight: 800;
+      background: var(--accent-light); color: #9a3412; border: 1px solid #fdba74;
+    }
+    .route-banner.is-cn { background: var(--cn-light); color: #991b1b; border-color: #fca5a5; }
+    .route-banner.is-sea { background: var(--sea-light); color: #115e59; border-color: #5eead4; }
+    .route-banner.is-jp { background: var(--jp-light); color: #065f46; border-color: #6ee7b7; }
+    .route-banner.is-ov { background: var(--primary-light); color: #075985; border-color: #7dd3fc; }
+
+    .booking-links {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 9px;
+    }
+    .book-link {
+      position: relative; min-height: 48px; padding: 10px 12px; border-radius: 12px;
+      color: #fff; font-size: 0.85rem; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-align: center; transition: transform 0.12s, filter 0.12s;
+    }
+    .book-link:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .bl-sky { background: #0284c7; }
+    .bl-tripf { background: #2563eb; }
+    .bl-triph { background: #0d9488; }
+    .bl-google { background: #4f46e5; }
+    .bl-rakuten { background: #e11d48; }
+    .badge-float {
+      position: absolute; top: -8px; right: 8px;
+      color: #fff; font-size: 0.66rem; font-weight: 900;
+      padding: 2px 8px; border-radius: 99px;
+      pointer-events: none;
+    }
+    .badge-cn { background: var(--cn); box-shadow: 0 2px 6px rgba(220,38,38,0.35); }
+    .badge-sea { background: var(--sea); box-shadow: 0 2px 6px rgba(15,118,110,0.35); }
+
+    .dest-copy-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px; padding: 8px 12px;
+      border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .dest-copy-info {
+      display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      font-size: 0.8rem; font-weight: 800; color: var(--sub);
+    }
+    .dest-badge-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 99px;
+      background: var(--primary-light); color: var(--primary-dark);
+      font-size: 0.8rem; font-weight: 900;
+    }
+    .btn-copy-mini {
+      min-height: 36px; padding: 4px 12px; border-radius: 99px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      color: var(--text); font-size: 0.78rem; font-weight: 900;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn-copy-mini:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+    .btn-copy-mini.is-copied { background: var(--jp-light); border-color: var(--jp); color: #065f46; }
+
+    .copy-toast {
+      position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 200; padding: 10px 18px; border-radius: 99px;
+      background: #0f172a; color: #fff; font-size: 0.84rem; font-weight: 900;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+    .copy-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ==========================================================================
+       4. セクション共通＆45都市ガイド
+       ========================================================================== */
+    .section { padding: 44px 0; }
+    .section-alt {
+      background: var(--surface);
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .sec-header {
+      display: flex; flex-wrap: wrap; align-items: flex-end;
+      justify-content: space-between; gap: 12px; margin-bottom: 18px;
+    }
+    .sec-title { font-size: clamp(1.25rem, 2.8vw, 1.7rem); font-weight: 900; }
+    .sec-desc { font-size: 0.84rem; color: var(--sub); font-weight: 700; margin-top: 3px; }
+
+    .tab-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      min-height: 44px; padding: 8px 14px; border-radius: 99px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      font-size: 0.84rem; font-weight: 800; color: var(--sub);
+    }
+    .tab-btn.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .tab-btn.is-active-cn { background: var(--cn); border-color: var(--cn); color: #fff; }
+    .tab-btn.is-active-sea { background: var(--sea); border-color: var(--sea); color: #fff; }
+    .tab-btn.is-active-jp { background: var(--jp); border-color: var(--jp); color: #fff; }
+
+    .subfilter-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 16px;
+    }
+    .subfilter-cn { background: #fef2f2; border: 1px solid #fecaca; }
+    .subfilter-sea { background: #f0fdfa; border: 1px solid #99f6e4; }
+    .sub-btn {
+      min-height: 40px; padding: 6px 12px; border-radius: 99px;
+      background: #fff; font-size: 0.8rem; font-weight: 800;
+    }
+    .subfilter-cn .sub-btn { border: 1px solid #fca5a5; color: #991b1b; }
+    .subfilter-cn .sub-btn.is-active { background: var(--cn); border-color: var(--cn); color: #fff; }
+    .subfilter-sea .sub-btn { border: 1px solid #5eead4; color: #115e59; }
+    .subfilter-sea .sub-btn.is-active { background: var(--sea); border-color: var(--sea); color: #fff; }
+
+    .city-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px;
+    }
+    .city-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+    }
+    .city-visual { position: relative; height: 112px; overflow: hidden; }
+    .city-visual svg { width: 100%; height: 100%; display: block; }
+    .city-visual-overlay {
+      position: absolute; inset: 0; padding: 12px 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.58) 100%);
+      color: #fff;
+    }
+    .city-badges { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .city-tag {
+      font-size: 0.7rem; font-weight: 900; padding: 3px 9px; border-radius: 99px;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .city-name-row { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 900; }
+    .city-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .city-catch { font-size: 0.83rem; font-weight: 700; color: var(--sub); }
+    .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat-tile {
+      background: var(--bg); border-radius: 8px; padding: 6px 4px; text-align: center;
+    }
+    .stat-tile span { display: block; font-size: 0.66rem; color: var(--muted); font-weight: 800; }
+    .stat-tile strong { display: block; font-size: 0.74rem; font-weight: 900; margin-top: 2px; }
+    .city-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+    .city-actions-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: auto; }
+    .btn-card {
+      min-height: 44px; padding: 6px 4px; border-radius: 10px;
+      font-size: 0.78rem; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    }
+    .btn-card-detail { background: var(--accent-light); color: var(--accent); }
+    .btn-card-search { background: var(--primary-light); color: var(--primary-dark); }
+    .btn-card-hotel { background: #ccfbf1; color: #0f766e; }
+
+    /* ==========================================================================
+       5. 徹底比較＆4ステップ進め方
+       ========================================================================== */
+    .cmp-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px;
+    }
+    .info-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .info-card h3 { font-size: 0.96rem; font-weight: 900; margin-bottom: 10px; }
+    .meter-row { margin-bottom: 10px; }
+    .meter-head {
+      display: flex; justify-content: space-between;
+      font-size: 0.78rem; font-weight: 800; margin-bottom: 4px;
+    }
+    .meter-track { height: 9px; border-radius: 99px; background: #dbeafe; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 99px; }
+
+    .step-badge {
+      width: 34px; height: 34px; border-radius: 10px; color: #fff; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px;
+    }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .step-list li {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 0.82rem; font-weight: 700; color: var(--sub);
+    }
+    .acc-btn {
+      width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 8px;
+      background: var(--surface); border: 1px dashed var(--border);
+      font-size: 0.78rem; font-weight: 800; color: var(--primary-dark);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .acc-body {
+      display: none; margin-top: 8px; padding: 10px; border-radius: 8px;
+      background: var(--soft-blue); font-size: 0.8rem; color: var(--sub); font-weight: 600;
+    }
+    .acc-body.is-open { display: block; }
+
+    /* ==========================================================================
+       6. 持ち物チェックリスト（4モード・SVG円形プログレスリング）
+       ========================================================================== */
+    .cl-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; box-shadow: var(--shadow-sm);
+    }
+    .cl-top {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 14px; margin-bottom: 16px;
+    }
+    .ring-wrap { display: flex; align-items: center; gap: 14px; }
+    .ring-svg { width: 68px; height: 68px; transform: rotate(-90deg); flex-shrink: 0; }
+    .ring-bg { fill: none; stroke: var(--soft); stroke-width: 7; }
+    .ring-fg {
+      fill: none; stroke: var(--primary); stroke-width: 7; stroke-linecap: round;
+      stroke-dasharray: 176; stroke-dashoffset: 176; transition: stroke-dashoffset 0.25s;
+    }
+    .cl-add-form { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .cl-add-form input { flex: 1; min-width: 210px; }
+    .cl-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 8px;
+    }
+    .cl-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg);
+    }
+    .cl-item.is-done { background: var(--jp-light); border-color: #6ee7b7; }
+    .cl-toggle {
+      flex: 1; min-height: 44px; display: flex; align-items: center; gap: 8px;
+      font-size: 0.84rem; font-weight: 800; text-align: left;
+    }
+    .cl-item.is-done .cl-text { text-decoration: line-through; color: var(--muted); }
+    .cl-box-icon {
+      width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--primary);
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #fff; color: #fff; flex-shrink: 0; font-size: 0.8rem;
+    }
+    .cl-item.is-done .cl-box-icon { background: var(--jp); border-color: var(--jp); }
+    .cl-del {
+      min-width: 38px; min-height: 38px; border-radius: 8px;
+      color: var(--muted); font-weight: 900;
+    }
+    .cl-del:hover { background: var(--cn-light); color: var(--cn); }
+
+    /* ==========================================================================
+       7. 旅行予算シミュレーター（4項目カラー積み上げ棒グラフ）
+       ========================================================================== */
+    .budget-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 860px) { .budget-grid { grid-template-columns: 1fr 1.2fr; } }
+    .budget-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .stepper-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 4px;
+    }
+    .stepper button {
+      width: 44px; height: 44px; border-radius: 8px;
+      background: var(--soft); font-size: 1.2rem; font-weight: 900;
+    }
+    .stepper span { font-size: 0.95rem; font-weight: 900; }
+    .grade-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grade-btn {
+      min-height: 44px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--surface); font-size: 0.84rem; font-weight: 900;
+    }
+    .grade-btn.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .total-banner {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; border-radius: 14px; padding: 16px;
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px;
+    }
+    .total-banner strong { font-size: 1.8rem; font-weight: 900; }
+    .stack-bar { height: 22px; border-radius: 99px; overflow: hidden; display: flex; background: var(--soft); }
+    .stack-bar div { height: 100%; transition: width 0.2s; }
+    .bd-4grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 520px) { .bd-4grid { grid-template-columns: repeat(4, 1fr); } }
+    .bd-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px;
+    }
+    .bd-box span { display: block; font-size: 0.72rem; font-weight: 800; color: var(--sub); }
+    .bd-box strong { display: block; font-size: 0.94rem; font-weight: 900; margin-top: 2px; }
+
+    /* ==========================================================================
+       8. フローティングボタン＆モーダル共通（初期 display:none 厳守）
+       ========================================================================== */
+    .fab-manual {
+      position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 45;
+      min-height: 46px; padding: 0 16px; border-radius: 99px;
+      background: linear-gradient(135deg, #f97316, var(--accent));
+      color: #fff; font-size: 0.86rem; font-weight: 900;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.42);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.65);
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-overlay.is-open { display: flex; }
+    .modal-dialog {
+      width: 100%; max-width: 780px; max-height: 90vh; background: var(--surface);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+    }
+    .modal-header {
+      background: #0f172a; color: #fff; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .modal-btn {
+      min-width: 44px; min-height: 44px; padding: 0 13px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18); color: #fff;
+      font-size: 0.85rem; font-weight: 900; white-space: nowrap;
+    }
+    .modal-body {
+      padding: 16px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch;
+    }
+
+    /* ピッカーグリッド */
+    .picker-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .picker-item {
+      min-height: 54px; padding: 8px 10px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      text-align: left; display: flex; flex-direction: column; justify-content: center;
+    }
+    .picker-item strong { font-size: 0.88rem; }
+    .picker-item span { font-size: 0.72rem; color: var(--muted); font-weight: 800; }
+    .picker-item.is-selected { border-color: var(--primary); background: var(--primary-light); }
+
+    /* 都市詳細モーダル内要素 */
+    .dm-tabs {
+      padding: 10px 14px; background: var(--bg); border-bottom: 1px solid var(--border);
+      display: flex; gap: 6px; overflow-x: auto; flex-shrink: 0;
+    }
+    .dm-tabs .tab-btn { min-height: 40px; padding: 6px 12px; font-size: 0.8rem; white-space: nowrap; }
+    .spot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .spot-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .spot-card strong { display: block; font-size: 0.9rem; margin-bottom: 4px; color: var(--primary-dark); }
+    .spot-card p { font-size: 0.8rem; color: var(--sub); font-weight: 600; }
+
+    /* ==========================================================================
+       9. 取扱説明書モーダル（PC 2カラム / スマホ 100dvh フル画面）
+       ========================================================================== */
+    .manual-overlay { padding: 0; }
+    .manual-dialog {
+      width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0;
+    }
+    .manual-mobile-nav {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 10px 12px; background: var(--bg); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .manual-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .manual-pill {
+      min-height: 42px; padding: 0 13px; border-radius: 99px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 0.8rem; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+    }
+    .manual-pill.is-active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .manual-main { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+    .manual-sidebar {
+      display: none; flex-direction: column; gap: 6px; width: 240px;
+      padding: 12px; background: var(--bg); border-right: 1px solid var(--border);
+      overflow-y: auto; flex-shrink: 0;
+    }
+    .manual-sidebar button {
+      min-height: 44px; padding: 8px 12px; border-radius: 10px;
+      font-size: 0.82rem; font-weight: 800; text-align: left; color: var(--sub);
+    }
+    .manual-sidebar button.is-active { background: var(--primary); color: #fff; }
+    .manual-footer {
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+      background: var(--bg); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .btn-nav-step {
+      min-height: 44px; padding: 0 15px; border-radius: 99px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      font-size: 0.84rem; font-weight: 900;
+    }
+    .btn-nav-step:disabled { opacity: 0.4; cursor: not-allowed; }
+    @media (min-width: 769px) {
+      .manual-overlay { padding: 18px; }
+      .manual-dialog { width: 100%; max-width: 980px; height: 86vh; max-height: 86vh; border-radius: 18px; }
+      .manual-mobile-nav { display: none; }
+      .manual-main { flex-direction: row; }
+      .manual-sidebar { display: flex; }
+    }
+
+    /* 取扱説明書ビジュアルパーツ */
+    .man-chapter { display: none; }
+    .man-chapter.is-active { display: block; }
+    .man-chapter h3 {
+      font-size: 1.18rem; font-weight: 900; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 2px solid var(--primary-light);
+    }
+    .man-icon-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin: 12px 0;
+    }
+    .man-icon-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .man-icon-card strong { display: block; font-size: 0.88rem; margin-bottom: 4px; }
+    .man-icon-card p { font-size: 0.78rem; color: var(--sub); font-weight: 600; }
+    .man-steps { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .man-step {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .man-step-num {
+      width: 26px; height: 26px; border-radius: 99px; background: var(--primary);
+      color: #fff; font-size: 0.8rem; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .man-step div { font-size: 0.84rem; color: var(--sub); font-weight: 600; }
+    .man-step strong { color: var(--text); }
+    .callout-tip {
+      margin: 12px 0; padding: 11px 13px; border-radius: 10px;
+      background: var(--primary-light); border-left: 4px solid var(--primary);
+      font-size: 0.83rem; font-weight: 700; color: #075985;
+    }
+    .callout-warn {
+      margin: 12px 0; padding: 11px 13px; border-radius: 10px;
+      background: var(--accent-light); border-left: 4px solid var(--accent);
+      font-size: 0.83rem; font-weight: 700; color: #9a3412;
+    }
+    .man-table {
+      width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.82rem;
+    }
+    .man-table th, .man-table td {
+      border: 1px solid var(--border); padding: 8px 10px; text-align: left;
+    }
+    .man-table th { background: var(--bg); font-weight: 900; }
+    .faq-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .faq-item { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .faq-q {
+      width: 100%; min-height: 46px; padding: 10px 14px; background: var(--bg);
+      font-size: 0.85rem; font-weight: 900; text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .faq-a {
+      display: none; padding: 12px 14px; background: var(--surface);
+      font-size: 0.83rem; color: var(--sub); font-weight: 600; border-top: 1px solid var(--border);
+    }
+    .faq-item.is-open .faq-a { display: block; }
+
+    .site-footer {
+      background: #0f172a; color: #cbd5e1; text-align: center;
+      padding: 28px 16px 84px; font-size: 0.8rem;
+    }
+
+    /* ==========================================================================
+       10. 印刷 / PDF出力（取扱説明書の全7章＆全FAQを展開印刷）
+       ========================================================================== */
+    @media print {
+      body.is-printing-manual > *:not(#manualModal) { display: none !important; }
+      body.is-printing-manual #manualModal {
+        display: block !important; position: static !important;
+        background: #fff !important; padding: 0 !important;
+      }
+      body.is-printing-manual .manual-dialog {
+        width: 100% !important; max-width: 100% !important;
+        height: auto !important; max-height: none !important;
+        box-shadow: none !important; border-radius: 0 !important;
+      }
+      body.is-printing-manual .modal-header {
+        background: #fff !important; color: #000 !important; border-bottom: 2px solid #000;
+      }
+      body.is-printing-manual .modal-header button,
+      body.is-printing-manual .manual-mobile-nav,
+      body.is-printing-manual .manual-sidebar,
+      body.is-printing-manual .manual-footer { display: none !important; }
+      body.is-printing-manual .manual-main { display: block !important; overflow: visible !important; }
+      body.is-printing-manual .modal-body { overflow: visible !important; padding: 12px 0 !important; }
+      body.is-printing-manual .man-chapter {
+        display: block !important; margin-bottom: 24px;
+        padding-bottom: 14px; border-bottom: 1px solid #cbd5e1; page-break-inside: avoid;
+      }
+      body.is-printing-manual .faq-a { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand"><div class="brand-icon">✈️</div>Tabi<span>Navi</span></a>
+      <nav class="nav-links" aria-label="メインナビゲーション">
+        <a href="#search-sec">🔍 検索</a>
+        <a href="#cities-sec">🗺️ 45都市ガイド</a>
+        <a href="#compare-sec">⚖️ 進め方・比較</a>
+        <a href="#checklist-sec">🎒 持ち物</a>
+        <a href="#budget-sec">💰 予算</a>
+      </nav>
+      <button type="button" class="btn-manual-top" data-action="open-manual">📖 取扱説明書</button>
+    </div>
+  </header>
+
+  <!-- ==================== ヒーロー＆クイック検索 ==================== -->
+  <section id="top" class="hero">
+    <div class="container">
+      <div class="hero-head">
+        <div class="hero-badge">🇨🇳 中国20 × 🌴 東南アジア11 × 🌍 欧米中東東アジア8 × 🇯🇵 国内6 ＝ 全45都市対応</div>
+        <h1>TabiNavi（旅ナビ）総合旅行ガイド</h1>
+        <p>行き方・見どころ・現地準備・予算試算・5大予約サイト直リンク検索がこれ1つで完結</p>
+      </div>
+
+      <div id="search-sec" class="search-card">
+        <div class="search-grid">
+          <div class="field">
+            <label class="field-label" for="origin">🛫 出発空港</label>
+            <select id="origin" class="form-ctrl">
+              <option value="NGO" selected>中部国際（NGO）</option>
+              <option value="HND">羽田（HND）</option>
+              <option value="NRT">成田（NRT）</option>
+              <option value="KIX">関西国際（KIX）</option>
+              <option value="CTS">新千歳（CTS）</option>
+              <option value="FUK">福岡（FUK）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label class="field-label" for="dest">📍 目的地（全45都市）</label>
+              <button type="button" class="btn-picker-trigger" data-action="open-picker" data-target="dest">📍 45都市からタップで選ぶ</button>
+            </div>
+            <select id="dest" class="form-ctrl">
+              <optgroup label="🇨🇳 中国（20都市）">
+                <option value="beijing">北京（華北 / PEK）</option>
+                <option value="shanghai" selected>上海（華東 / PVG）</option>
+                <option value="suzhou">蘇州（華東 / SHA）</option>
+                <option value="hangzhou">杭州（華東 / HGH）</option>
+                <option value="nanjing">南京（華東 / NKG）</option>
+                <option value="xiamen">厦門（華東 / XMN）</option>
+                <option value="qingdao">青島（華東 / TAO）</option>
+                <option value="guangzhou">広州（華南 / CAN）</option>
+                <option value="shenzhen">深セン（華南 / SZX）</option>
+                <option value="guilin">桂林（華南 / KWL）</option>
+                <option value="chongqing">重慶（西南 / CKG）</option>
+                <option value="chengdu">成都（西南 / TFU）</option>
+                <option value="guiyang">貴陽（西南 / KWE）</option>
+                <option value="kunming">昆明（西南 / KMG）</option>
+                <option value="lijiang">麗江（西南 / LJG）</option>
+                <option value="xian">西安（西北 / XIY）</option>
+                <option value="zhangjiajie">張家界（華中 / DYG）</option>
+                <option value="wuhan">武漢（華中 / WUH）</option>
+                <option value="dalian">大連（東北 / DLC）</option>
+                <option value="harbin">ハルビン（東北 / HRB）</option>
+              </optgroup>
+              <optgroup label="🌴 東南アジア（11都市）">
+                <option value="cebu">セブ島（フィリピン / CEB）</option>
+                <option value="manila">マニラ（フィリピン / MNL）</option>
+                <option value="bangkok">バンコク（タイ / BKK）</option>
+                <option value="phuket">プーケット（タイ / HKT）</option>
+                <option value="kualalumpur">クアラルンプール（マレーシア / KUL）</option>
+                <option value="penang">ペナン島（マレーシア / PEN）</option>
+                <option value="hochiminh">ホーチミン（ベトナム / SGN）</option>
+                <option value="hanoi">ハノイ（ベトナム / HAN）</option>
+                <option value="danang">ダナン（ベトナム / DAD）</option>
+                <option value="singapore">シンガポール（SIN）</option>
+                <option value="bali">バリ島（インドネシア / DPS）</option>
+              </optgroup>
+              <optgroup label="🌍 欧米・中東・東アジア（8都市）">
+                <option value="istanbul">イスタンブール（トルコ / IST）</option>
+                <option value="dubai">ドバイ（UAE / DXB）</option>
+                <option value="paris">パリ（フランス / CDG）</option>
+                <option value="london">ロンドン（イギリス / LHR）</option>
+                <option value="barcelona">バルセロナ（スペイン / BCN）</option>
+                <option value="seoul">ソウル（韓国 / ICN）</option>
+                <option value="taipei">台北（台湾 / TPE）</option>
+                <option value="honolulu">ホノルル（ハワイ / HNL）</option>
+              </optgroup>
+              <optgroup label="🇯🇵 国内（6都市）">
+                <option value="sapporo">札幌・小樽（北海道 / CTS）</option>
+                <option value="kyoto">京都（関西 / ITM・新幹線）</option>
+                <option value="naha">那覇・沖縄本島（沖縄 / OKA）</option>
+                <option value="tokyo">東京（関東 / TYO）</option>
+                <option value="fukuoka">福岡・博多（九州 / FUK）</option>
+                <option value="kanazawa">金沢（北陸 / KMQ・新幹線）</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="dep-date">📅 出発日</label>
+            <input type="date" id="dep-date" class="form-ctrl">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="ret-date">📅 帰国日</label>
+            <input type="date" id="ret-date" class="form-ctrl">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="travelers">👤 人数</label>
+            <select id="travelers" class="form-ctrl">
+              <option value="1">1名</option>
+              <option value="2" selected>2名</option>
+              <option value="3">3名</option>
+              <option value="4">4名</option>
+              <option value="5">5名</option>
+              <option value="6">6名</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="route-banner" class="route-banner is-cn">🇨🇳 上海（華東）選択中：中国旅行は航空券・ホテル・高速鉄道とも Trip.com が日本語対応で最強です。</div>
+
+        <div class="dest-copy-bar">
+          <div class="dest-copy-info">
+            <span>🏨 ホテル検索の行き先：</span>
+            <span id="search-dest-badge" class="dest-badge-pill">🏙️ 上海（ID: 2）</span>
+          </div>
+          <button type="button" id="btn-copy-main" class="btn-copy-mini" data-action="copy-city-name" data-city-name="上海">📋 都市名をコピー</button>
+        </div>
+
+        <div class="booking-links">
+          <a id="link-sky" class="book-link bl-sky" href="https://www.skyscanner.jp/" target="_blank" rel="noopener noreferrer">✈️ Skyscanner</a>
+          <a id="link-tripf" class="book-link bl-tripf" href="https://jp.trip.com/flights/" target="_blank" rel="noopener noreferrer">🛫 Trip.com 航空券<span id="badge-tripf" class="badge-float badge-cn">🇨🇳 中国最強</span></a>
+          <a id="link-triph" class="book-link bl-triph" href="https://jp.trip.com/hotels/" target="_blank" rel="noopener noreferrer">🏨 Trip.com ホテル<span id="badge-triph" class="badge-float badge-cn">🇨🇳 中国最強</span></a>
+          <a id="link-google" class="book-link bl-google" href="https://www.google.com/travel/flights" target="_blank" rel="noopener noreferrer">🌐 Googleフライト</a>
+          <a id="link-rakuten" class="book-link bl-rakuten hidden" href="https://travel.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">🏮 楽天トラベル</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 全45都市ガイド ==================== -->
+  <section id="cities-sec" class="section">
+    <div class="container">
+      <div class="sec-header">
+        <div>
+          <h2 class="sec-title">🗺️ 全45都市ガイド</h2>
+          <p class="sec-desc">中国20・東南アジア11・欧米中東東アジア8・国内6都市のアクセス・見どころ・現地準備を網羅</p>
+        </div>
+        <input type="text" id="city-search-kw" class="form-ctrl" style="max-width:320px;" placeholder="🔍 都市名・国名・見どころ・グルメで検索">
+      </div>
+
+      <div class="tab-row" id="cat-tabs">
+        <button type="button" class="tab-btn is-active" data-action="filter-cat" data-cat="all">すべて (45)</button>
+        <button type="button" class="tab-btn" data-action="filter-cat" data-cat="china">🇨🇳 中国 (20)</button>
+        <button type="button" class="tab-btn" data-action="filter-cat" data-cat="sea">🌴 東南アジア (11)</button>
+        <button type="button" class="tab-btn" data-action="filter-cat" data-cat="global">🌍 欧米・中東・東アジア (8)</button>
+        <button type="button" class="tab-btn" data-action="filter-cat" data-cat="domestic">🇯🇵 国内 (6)</button>
+      </div>
+
+      <!-- 中国7地方サブフィルター -->
+      <div id="china-region-bar" class="subfilter-bar subfilter-cn hidden">
+        <span style="font-size:0.78rem;font-weight:900;color:#991b1b;">🇨🇳 7地方：</span>
+        <button type="button" class="sub-btn is-active" data-action="filter-sub" data-sub="all">すべて</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="華北">華北</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="華東">華東</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="華南">華南</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="西南">西南</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="西北">西北</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="華中">華中</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="東北">東北</button>
+      </div>
+
+      <!-- 東南アジア国別サブフィルター -->
+      <div id="sea-country-bar" class="subfilter-bar subfilter-sea hidden">
+        <span style="font-size:0.78rem;font-weight:900;color:#115e59;">🌴 国別：</span>
+        <button type="button" class="sub-btn is-active" data-action="filter-sub" data-sub="all">すべて</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="フィリピン">フィリピン</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="タイ">タイ</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="マレーシア">マレーシア</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="ベトナム">ベトナム</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="シンガポール">シンガポール</button>
+        <button type="button" class="sub-btn" data-action="filter-sub" data-sub="インドネシア">インドネシア</button>
+      </div>
+
+      <div id="city-grid" class="city-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 徹底比較＆4ステップ進め方 ==================== -->
+  <section id="compare-sec" class="section section-alt">
+    <div class="container">
+      <div class="sec-header">
+        <div>
+          <h2 class="sec-title">⚖️ 徹底比較＆4ステップ進め方</h2>
+          <p class="sec-desc">エリアごとの特徴と、出発までの必須ステップを分かりやすく整理</p>
+        </div>
+      </div>
+
+      <div class="tab-row" id="cmp-tabs">
+        <button type="button" class="tab-btn is-active" data-action="switch-cmp" data-tab="compare">⚖️ 海外vs国内 比較メーター</button>
+        <button type="button" class="tab-btn" data-action="switch-cmp" data-tab="overseas">✈️ 海外の基本</button>
+        <button type="button" class="tab-btn" data-action="switch-cmp" data-tab="sea">🌴 東南アジアのコツ</button>
+        <button type="button" class="tab-btn" data-action="switch-cmp" data-tab="china">🇨🇳 中国旅行のコツ</button>
+        <button type="button" class="tab-btn" data-action="switch-cmp" data-tab="domestic">🚅 国内の基本</button>
+      </div>
+
+      <div id="cmp-content" class="cmp-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 持ち物チェックリスト（4モード） ==================== -->
+  <section id="checklist-sec" class="section">
+    <div class="container">
+      <div class="sec-header">
+        <div>
+          <h2 class="sec-title">🎒 持ち物チェックリスト</h2>
+          <p class="sec-desc">4モード切替・SVG進捗リング付き・チェック状態や独自アイテムは自動保存</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="tab-btn" data-action="cl-uncheck-all">☐ チェック全解除</button>
+          <button type="button" class="tab-btn" data-action="cl-reset">↺ 初期リストに戻す</button>
+        </div>
+      </div>
+
+      <div class="cl-panel">
+        <div class="cl-top">
+          <div class="tab-row" id="cl-mode-tabs" style="margin-bottom:0;">
+            <button type="button" class="tab-btn is-active" data-action="cl-mode" data-mode="overseas">✈️ 海外一般</button>
+            <button type="button" class="tab-btn" data-action="cl-mode" data-mode="sea">🌴 東南アジア</button>
+            <button type="button" class="tab-btn" data-action="cl-mode" data-mode="china">🇨🇳 中国旅行</button>
+            <button type="button" class="tab-btn" data-action="cl-mode" data-mode="domestic">🚅 国内旅行</button>
+          </div>
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="ring-bg" cx="32" cy="32" r="28"></circle>
+              <circle id="cl-ring-fg" class="ring-fg" cx="32" cy="32" r="28"></circle>
+            </svg>
+            <div>
+              <div id="cl-mode-label" style="font-size:0.8rem;font-weight:800;color:var(--sub);">✈️ 海外一般モード</div>
+              <div id="cl-pct-text" style="font-size:1.35rem;font-weight:900;color:var(--primary-dark);">0%</div>
+              <div id="cl-count-text" style="font-size:0.74rem;font-weight:800;color:var(--muted);">0 / 0 完了</div>
+            </div>
+          </div>
+        </div>
+
+        <form id="cl-add-form" class="cl-add-form">
+          <input type="text" id="cl-new-input" class="form-ctrl" placeholder="独自アイテムを追加（例：変換プラグ、虫除け、常備薬）">
+          <button type="submit" class="book-link bl-sky" style="padding:0 18px;">＋ 追加</button>
+        </form>
+
+        <div id="cl-grid" class="cl-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 45都市連動・旅行予算シミュレーター ==================== -->
+  <section id="budget-sec" class="section section-alt">
+    <div class="container">
+      <div class="sec-header">
+        <div>
+          <h2 class="sec-title">💰 旅行予算シミュレーター</h2>
+          <p class="sec-desc">全45都市の相場に連動して交通費・宿泊費・食費・観光/雑費をリアルタイム試算</p>
+        </div>
+      </div>
+
+      <div class="budget-grid">
+        <div class="budget-card">
+          <div class="field">
+            <div class="field-top">
+              <label class="field-label" for="budget-city">📍 目的地（全45都市）</label>
+              <button type="button" class="btn-picker-trigger" data-action="open-picker" data-target="budget-city">📍 一覧から選ぶ</button>
+            </div>
+            <select id="budget-city" class="form-ctrl">
+              <optgroup label="🇨🇳 中国（20都市）">
+                <option value="beijing">北京（華北 / PEK）</option>
+                <option value="shanghai" selected>上海（華東 / PVG）</option>
+                <option value="suzhou">蘇州（華東 / SHA）</option>
+                <option value="hangzhou">杭州（華東 / HGH）</option>
+                <option value="nanjing">南京（華東 / NKG）</option>
+                <option value="xiamen">厦門（華東 / XMN）</option>
+                <option value="qingdao">青島（華東 / TAO）</option>
+                <option value="guangzhou">広州（華南 / CAN）</option>
+                <option value="shenzhen">深セン（華南 / SZX）</option>
+                <option value="guilin">桂林（華南 / KWL）</option>
+                <option value="chongqing">重慶（西南 / CKG）</option>
+                <option value="chengdu">成都（西南 / TFU）</option>
+                <option value="guiyang">貴陽（西南 / KWE）</option>
+                <option value="kunming">昆明（西南 / KMG）</option>
+                <option value="lijiang">麗江（西南 / LJG）</option>
+                <option value="xian">西安（西北 / XIY）</option>
+                <option value="zhangjiajie">張家界（華中 / DYG）</option>
+                <option value="wuhan">武漢（華中 / WUH）</option>
+                <option value="dalian">大連（東北 / DLC）</option>
+                <option value="harbin">ハルビン（東北 / HRB）</option>
+              </optgroup>
+              <optgroup label="🌴 東南アジア（11都市）">
+                <option value="cebu">セブ島（フィリピン / CEB）</option>
+                <option value="manila">マニラ（フィリピン / MNL）</option>
+                <option value="bangkok">バンコク（タイ / BKK）</option>
+                <option value="phuket">プーケット（タイ / HKT）</option>
+                <option value="kualalumpur">クアラルンプール（マレーシア / KUL）</option>
+                <option value="penang">ペナン島（マレーシア / PEN）</option>
+                <option value="hochiminh">ホーチミン（ベトナム / SGN）</option>
+                <option value="hanoi">ハノイ（ベトナム / HAN）</option>
+                <option value="danang">ダナン（ベトナム / DAD）</option>
+                <option value="singapore">シンガポール（SIN）</option>
+                <option value="bali">バリ島（インドネシア / DPS）</option>
+              </optgroup>
+              <optgroup label="🌍 欧米・中東・東アジア（8都市）">
+                <option value="istanbul">イスタンブール（トルコ / IST）</option>
+                <option value="dubai">ドバイ（UAE / DXB）</option>
+                <option value="paris">パリ（フランス / CDG）</option>
+                <option value="london">ロンドン（イギリス / LHR）</option>
+                <option value="barcelona">バルセロナ（スペイン / BCN）</option>
+                <option value="seoul">ソウル（韓国 / ICN）</option>
+                <option value="taipei">台北（台湾 / TPE）</option>
+                <option value="honolulu">ホノルル（ハワイ / HNL）</option>
+              </optgroup>
+              <optgroup label="🇯🇵 国内（6都市）">
+                <option value="sapporo">札幌・小樽（北海道 / CTS）</option>
+                <option value="kyoto">京都（関西 / ITM・新幹線）</option>
+                <option value="naha">那覇・沖縄本島（沖縄 / OKA）</option>
+                <option value="tokyo">東京（関東 / TYO）</option>
+                <option value="fukuoka">福岡・博多（九州 / FUK）</option>
+                <option value="kanazawa">金沢（北陸 / KMQ・新幹線）</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="stepper-pair">
+            <div class="field">
+              <span class="field-label">🌙 泊数（1〜14泊）</span>
+              <div class="stepper">
+                <button type="button" data-action="sim-step" data-key="nights" data-delta="-1" aria-label="泊数を減らす">−</button>
+                <span id="sim-nights-val">3泊4日</span>
+                <button type="button" data-action="sim-step" data-key="nights" data-delta="1" aria-label="泊数を増やす">＋</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">👤 人数（1〜8名）</span>
+              <div class="stepper">
+                <button type="button" data-action="sim-step" data-key="people" data-delta="-1" aria-label="人数を減らす">−</button>
+                <span id="sim-people-val">2名</span>
+                <button type="button" data-action="sim-step" data-key="people" data-delta="1" aria-label="人数を増やす">＋</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">✨ 旅行グレード</span>
+            <div class="grade-row" id="sim-grade-row">
+              <button type="button" class="grade-btn" data-action="sim-grade" data-grade="budget">🎒 節約</button>
+              <button type="button" class="grade-btn is-active" data-action="sim-grade" data-grade="standard">🏨 標準</button>
+              <button type="button" class="grade-btn" data-action="sim-grade" data-grade="luxury">👑 贅沢</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="budget-card">
+          <div class="total-banner">
+            <div>
+              <div id="sim-summary-label" style="font-size:0.8rem;opacity:0.9;">推定合計予算</div>
+              <strong id="sim-total-val">¥0</strong>
+            </div>
+            <div id="sim-per-val" style="font-size:0.86rem;font-weight:800;background:rgba(255,255,255,0.2);padding:5px 12px;border-radius:99px;">1人あたり ¥0</div>
+          </div>
+
+          <div class="stack-bar" aria-label="予算内訳グラフ">
+            <div id="bar-tr" style="background:#0284c7;width:40%;"></div>
+            <div id="bar-ht" style="background:#f97316;width:30%;"></div>
+            <div id="bar-fd" style="background:#10b981;width:18%;"></div>
+            <div id="bar-ex" style="background:#8b5cf6;width:12%;"></div>
+          </div>
+
+          <div class="bd-4grid">
+            <div class="bd-box"><span>🔵 交通費</span><strong id="bd-tr">¥0</strong></div>
+            <div class="bd-box"><span>🟠 宿泊費</span><strong id="bd-ht">¥0</strong></div>
+            <div class="bd-box"><span>🟢 食費</span><strong id="bd-fd">¥0</strong></div>
+            <div class="bd-box"><span>🟣 観光/雑費</span><strong id="bd-ex">¥0</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p><strong>✈️ TabiNavi（旅ナビ）全45都市版</strong> — 料金・所要時間・ビザ・電子渡航認証等の条件は目安です。渡航前に必ず各公式サイトで最新情報をご確認ください。</p>
+  </footer>
+
+  <!-- フローティング取扱説明書ボタン -->
+  <button type="button" class="fab-manual" data-action="open-manual">📖 使い方</button>
+  <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
+
+  <!-- ==================== モーダル1：45都市タップ選択ピッカー ==================== -->
+  <div id="pickerModal" class="modal-overlay" data-action="backdrop-close" data-modal="pickerModal">
+    <div class="modal-dialog" style="max-width:680px;">
+      <div class="modal-header">
+        <strong>📍 45都市からタップで選ぶ</strong>
+        <button type="button" class="modal-btn" data-action="close-modal" data-modal="pickerModal">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="picker-kw" class="form-ctrl" placeholder="🔍 都市名・国名・地方・空港コードで絞り込み（例：セブ、バンコク、イスタンブール）" style="margin-bottom:10px;">
+        <div class="tab-row" id="picker-cat-tabs" style="margin-bottom:6px;">
+          <button type="button" class="tab-btn is-active" data-action="picker-cat" data-cat="all">すべて(45)</button>
+          <button type="button" class="tab-btn" data-action="picker-cat" data-cat="china">🇨🇳 中国(20)</button>
+          <button type="button" class="tab-btn" data-action="picker-cat" data-cat="sea">🌴 東南アジア(11)</button>
+          <button type="button" class="tab-btn" data-action="picker-cat" data-cat="global">🌍 欧米中東東アジア(8)</button>
+          <button type="button" class="tab-btn" data-action="picker-cat" data-cat="domestic">🇯🇵 国内(6)</button>
+        </div>
+        <div id="picker-grid" class="picker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル2：都市詳細（4タブ） ==================== -->
+  <div id="detailModal" class="modal-overlay" data-action="backdrop-close" data-modal="detailModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <strong id="dm-title">都市詳細</strong>
+        <button type="button" class="modal-btn" data-action="close-modal" data-modal="detailModal">✕ 閉じる</button>
+      </div>
+      <div class="dm-tabs" id="dm-tabs">
+        <button type="button" class="tab-btn is-active" data-action="dm-tab" data-tab="access">🚆 アクセス図解</button>
+        <button type="button" class="tab-btn" data-action="dm-tab" data-tab="spots">📸 見どころ4選</button>
+        <button type="button" class="tab-btn" data-action="dm-tab" data-tab="tips">🍜 グルメ＆現地準備</button>
+        <button type="button" class="tab-btn" data-action="dm-tab" data-tab="search">🔍 この都市を検索</button>
+      </div>
+      <div id="dm-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル3：ビジュアル取扱説明書（全7章・印刷/PDF対応） ==================== -->
+  <div id="manualModal" class="modal-overlay manual-overlay" data-action="backdrop-close" data-modal="manualModal">
+    <div class="modal-dialog manual-dialog">
+      <div class="modal-header">
+        <strong>📖 TabiNavi 取扱説明書（全45都市版）</strong>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="modal-btn" style="background:var(--accent);" data-action="print-manual">🖨️ 印刷 / PDF</button>
+          <button type="button" class="modal-btn" data-action="close-modal" data-modal="manualModal">✕ 閉じる</button>
+        </div>
+      </div>
+
+      <!-- スマホ用章切替バー -->
+      <div class="manual-mobile-nav">
+        <select id="man-select" class="form-ctrl" aria-label="章を選択">
+          <option value="0">第1章：TabiNavi 全体マップ（全45都市・6つの機能）</option>
+          <option value="1">第2章：航空券・ホテル検索とスマホ対応ピッカー</option>
+          <option value="2">第3章：全45都市ガイドの探し方</option>
+          <option value="3">第4章：東南アジア・イスタンブール＆中国旅行の実践ガイド</option>
+          <option value="4">第5章：4モード持ち物チェックリストと自動保存</option>
+          <option value="5">第6章：45都市連動・予算シミュレーターの活用術</option>
+          <option value="6">第7章：よくある質問（6問FAQ）＆免責事項</option>
+        </select>
+        <div class="manual-pills" id="man-pills">
+          <button type="button" class="manual-pill is-active" data-action="man-ch" data-ch="0">1.全体マップ</button>
+          <button type="button" class="manual-pill" data-action="man-ch" data-ch="1">2.検索・ピッカー</button>
+          <button type="button" class="manual-pill" data-action="man-ch" data-ch="2">3.45都市</button>
+          <button type="button" class="manual-pill" data-action="man-ch" data-ch="3">4.実践ガイド</button>
+          <button type="button" class="manual-pill" data-action="man-ch" data-ch="4">5.持ち物</button>
+          <button type="button" class="manual-pill" data-action="man-ch" data-ch="5">6.予算試算</button>
+          <button type="button" class="manual-pill" data-action="man-ch" data-ch="6">7.FAQ・印刷</button>
+        </div>
+      </div>
+
+      <div class="manual-main">
+        <!-- PC用左240px固定目次 -->
+        <aside class="manual-sidebar" id="man-sidebar">
+          <button type="button" class="is-active" data-action="man-ch" data-ch="0">1. TabiNavi 全体マップ</button>
+          <button type="button" data-action="man-ch" data-ch="1">2. 検索とスマホピッカー</button>
+          <button type="button" data-action="man-ch" data-ch="2">3. 全45都市ガイドの探し方</button>
+          <button type="button" data-action="man-ch" data-ch="3">4. 東南アジア・中東・中国</button>
+          <button type="button" data-action="man-ch" data-ch="4">5. 4モード持ち物リスト</button>
+          <button type="button" data-action="man-ch" data-ch="5">6. 45都市連動・予算試算</button>
+          <button type="button" data-action="man-ch" data-ch="6">7. FAQ・印刷・免責事項</button>
+        </aside>
+
+        <!-- 本文エリア -->
+        <div id="man-body" class="modal-body">
+          <!-- 第1章 -->
+          <section class="man-chapter is-active" data-ch="0">
+            <h3>第1章：TabiNavi 全体マップ（全45都市・6つの機能）</h3>
+            <p style="font-size:0.86rem;color:var(--sub);font-weight:600;">TabiNaviは<strong>全45都市（🇨🇳 中国20・🌴 東南アジア11・🌍 欧米中東東アジア8・🇯🇵 国内6）</strong>を網羅し、外部CDNゼロ・オフラインでも崩れない完全自己完結型の旅行総合ガイドです。</p>
+            <div class="man-icon-grid">
+              <div class="man-icon-card"><strong>🔍 1. クイック検索</strong><p>5大予約サイトへ条件付きの直リンクを自動生成。</p></div>
+              <div class="man-icon-card"><strong>🗺️ 2. 全45都市ガイド</strong><p>中国7地方・東南アジア6カ国フィルター＆4タブ詳細。</p></div>
+              <div class="man-icon-card"><strong>⚖️ 3. 進め方・比較</strong><p>比較メーター＆エリア別の4ステップ準備ガイド。</p></div>
+              <div class="man-icon-card"><strong>🎒 4. 持ち物リスト</strong><p>4モード切替・SVG進捗リング＆ブラウザ自動保存。</p></div>
+              <div class="man-icon-card"><strong>💰 5. 予算試算</strong><p>45都市相場連動の4項目カラー積み上げグラフ。</p></div>
+              <div class="man-icon-card"><strong>📖 6. 取扱説明書</strong><p>PC2カラム・スマホ全画面・全7章PDF印刷対応。</p></div>
+            </div>
+            <div class="callout-tip">💡 PCは上部ヘッダーから、スマホは縦スクロールと右下の「📖 使い方」ボタンからいつでも各機能へアクセスできます。</div>
+          </section>
+
+          <!-- 第2章 -->
+          <section class="man-chapter" data-ch="1">
+            <h3>第2章：航空券・ホテル検索とスマホ対応ピッカーの使い方</h3>
+            <div class="man-steps">
+              <div class="man-step"><span class="man-step-num">1</span><div><strong>出発空港を選択：</strong>デフォルトは<strong>中部国際（NGO）</strong>。羽田・成田・関西・新千歳・福岡へワンタップ切替できます。</div></div>
+              <div class="man-step"><span class="man-step-num">2</span><div><strong>目的地を選択（2通り）：</strong>プルダウンで直接選ぶか、<strong>「📍 45都市からタップで選ぶ」</strong>ボタンから検索＆カテゴリタブ付きピッカーで片手選択できます。</div></div>
+              <div class="man-step"><span class="man-step-num">3</span><div><strong>Trip.com ホテル検索の自動セット：</strong>全45都市の<strong>公式都市ID＋都市名＋チェックイン/アウト日＋人数</strong>を自動付与し、ホテル一覧をダイレクトに開きます。</div></div>
+            </div>
+            <table class="man-table">
+              <thead><tr><th>選択した都市タイプ</th><th>自動切替されるスマート案内・リンク</th></tr></thead>
+              <tbody>
+                <tr><td>🇨🇳 中国（20都市）</td><td>Trip.comボタンに<strong>「🇨🇳 中国最強」バッジ</strong>を自動表示</td></tr>
+                <tr><td>🌴 東南アジア（11都市）</td><td>Trip.comボタンに<strong>「🌴 アジア充実」バッジ</strong>を自動表示</td></tr>
+                <tr><td>🇯🇵 国内（6都市）</td><td><strong>「🏮 楽天トラベル」</strong>ボタンを自動追加表示</td></tr>
+                <tr><td>🚆 空港なし都市（蘇州・京都等）</td><td>最寄り空港＋高速鉄道／新幹線ルート案内バナーを自動表示</td></tr>
+              </tbody>
+            </table>
+            <div class="callout-tip">💡 <strong>スマホでTrip.comアプリが自動起動して行き先が空欄になる場合：</strong><br>① 検索バーの<strong>「📋 都市名をコピー」</strong>ボタンで1タップコピーし、アプリの検索欄に貼り付けてください。<br>② または「🏨 Trip.com ホテル」ボタンを<strong>長押し →「新しいタブで開く」</strong>を選ぶと、アプリに飛ばずブラウザ上で都市ID付きのまま確実に開けます。</div>
+          </section>
+
+          <!-- 第3章 -->
+          <section class="man-chapter" data-ch="2">
+            <h3>第3章：全45都市ガイドの探し方</h3>
+            <div class="man-steps">
+              <div class="man-step"><span class="man-step-num">1</span><div><strong>4つのカテゴリタブ：</strong>「すべて(45)」「🇨🇳 中国(20)」「🌴 東南アジア(11)」「🌍 欧米・中東・東アジア(8)」「🇯🇵 国内(6)」をワンタップ切替。</div></div>
+              <div class="man-step"><span class="man-step-num">2</span><div><strong>サブフィルター活用：</strong>「🇨🇳 中国」では<strong>7地方（華北・華東・華南・西南・西北・華中・東北）</strong>、「🌴 東南アジア」では<strong>6カ国（フィリピン・タイ・マレーシア・ベトナム・シンガポール・インドネシア）</strong>で絞り込めます。</div></div>
+              <div class="man-step"><span class="man-step-num">3</span><div><strong>キーワード検索：</strong>「セブ」「フォー」「モスク」「パンダ」「世界遺産」などの単語で全45都市を横断検索できます。</div></div>
+              <div class="man-step"><span class="man-step-num">4</span><div><strong>4タブ詳細モーダル：</strong>カードの「📖 詳細を見る」から<strong>①アクセス図解 ②見どころ4選 ③グルメ＆現地準備 ④この都市を検索</strong>を確認できます。</div></div>
+            </div>
+          </section>
+
+          <!-- 第4章 -->
+          <section class="man-chapter" data-ch="3">
+            <h3>第4章：東南アジア・イスタンブール＆中国旅行の実践ガイド</h3>
+            <div class="man-icon-grid">
+              <div class="man-icon-card"><strong>🚗 東南アジア：Grab＆入国登録</strong><p>配車はぼったくり防止に<strong>Grab</strong>必須。フィリピンは<strong>eTravel</strong>、マレーシアは<strong>MDAC</strong>を事前登録。ベトナムは45日以内ビザ免除。</p></div>
+              <div class="man-icon-card"><strong>🕌 イスタンブール：交通＆服装</strong><p>トラム・地下鉄・フェリーは<strong>イスタンブールカード</strong>1枚でOK。モスク入場時は肩・膝を覆い、女性はスカーフを持参。</p></div>
+              <div class="man-icon-card"><strong>💳 中国：Alipay＆WeChat Pay</strong><p>出発前に日本で導入し、日本のクレカ紐付け＆パスポート本人認証を完了。地下鉄QR乗車も利用可能。</p></div>
+              <div class="man-icon-card"><strong>📶 通信・防寒・虫除け対策</strong><p>中国は<strong>VPN不要ローミングeSIM</strong>、東南アジアは強い冷房対策の羽織ものと虫除けスプレーを準備。</p></div>
+            </div>
+            <div class="callout-warn">⚠️ 入国要件（ビザ免除日数・eTravel・MDAC・ESTA・UK ETA・SGアライバルカード等）は変更される場合があるため、渡航前に必ず公式情報を確認してください。</div>
+          </section>
+
+          <!-- 第5章 -->
+          <section class="man-chapter" data-ch="4">
+            <h3>第5章：4モード持ち物チェックリストと自動保存（localStorage）</h3>
+            <div class="man-steps">
+              <div class="man-step"><span class="man-step-num">1</span><div><strong>4モード切替：</strong>「✈️ 海外一般」「🌴 東南アジア」「🇨🇳 中国旅行」「🚅 国内旅行」の専用リストを切り替えられます。</div></div>
+              <div class="man-step"><span class="man-step-num">2</span><div><strong>SVG進捗リング：</strong>チェックを入れると達成率（％）と円形リングがリアルタイムに更新されます。</div></div>
+              <div class="man-step"><span class="man-step-num">3</span><div><strong>カスタム管理：</strong>独自アイテムの追加、個別削除（✕）、チェック全解除、初期リスト復元に対応しています。</div></div>
+            </div>
+            <div class="callout-warn">⚠️ チェック状態と追加アイテムはブラウザの <code>localStorage</code> に自動保存されます。シークレットモードやブラウザデータ削除を行うとリセットされるためご注意ください。</div>
+          </section>
+
+          <!-- 第6章 -->
+          <section class="man-chapter" data-ch="5">
+            <h3>第6章：45都市連動・予算シミュレーターの見方と活用術</h3>
+            <div class="man-steps">
+              <div class="man-step"><span class="man-step-num">1</span><div><strong>都市を選択：</strong>プルダウンまたは「📍 一覧から選ぶ」ピッカーから全45都市を選択。</div></div>
+              <div class="man-step"><span class="man-step-num">2</span><div><strong>条件を調整：</strong>泊数（1〜14泊）・人数（1〜8名）を「− / ＋」で増減し、グレード（🎒節約 / 🏨標準 / 👑贅沢）を選択。</div></div>
+              <div class="man-step"><span class="man-step-num">3</span><div><strong>4項目グラフで把握：</strong>合計・1人あたり金額と、<strong>🔵交通費・🟠宿泊費・🟢食費・🟣観光/雑費</strong>のカラー積み上げ棒グラフが即時更新されます。</div></div>
+            </div>
+            <div class="callout-tip">💡 2名以上は2名1室換算で宿泊費を自動計算します。繁忙期（GW・お盆・春節・年末年始）は1.3〜1.6倍程度を見込むと安心です。</div>
+          </section>
+
+          <!-- 第7章 -->
+          <section class="man-chapter" data-ch="6">
+            <h3>第7章：よくある質問（FAQ）・印刷＆PDF保存・免責事項</h3>
+            <div class="faq-list">
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q1. 予約や決済はこのサイト内で完了しますか？</span><span>＋</span></button>
+                <div class="faq-a">いいえ。TabiNaviは条件を引き継いだ直リンクを生成し、Skyscanner・Trip.com・Googleフライト・楽天トラベルの公式サイトへ安全に遷移します。</div>
+              </div>
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q2. オフラインや機内でも見られますか？</span><span>＋</span></button>
+                <div class="faq-a">はい。外部CDN・外部フォント・外部画像を一切使わない単一HTMLファイルのため、端末に保存すればオフライン環境でも45都市ガイド・持ち物・予算試算が使えます。</div>
+              </div>
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q3. 取扱説明書を紙に印刷・PDF保存する方法は？</span><span>＋</span></button>
+                <div class="faq-a">モーダル右上の「🖨️ 印刷 / PDF」ボタンを押すと、自動的に全7章と全6問のFAQを展開した印刷専用レイアウトになります。出力先で「PDFに保存」を選べばPDF化できます。</div>
+              </div>
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q4. 蘇州や京都など空港がない都市はどう検索されますか？</span><span>＋</span></button>
+                <div class="faq-a">最寄りの主要空港（蘇州は上海SHA、京都は伊丹ITM/関空）を自動設定し、検索カード内に高速鉄道や新幹線の乗り継ぎ案内バナーを表示します。</div>
+              </div>
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q5. スマホで45都市から素早く選ぶコツは？</span><span>＋</span></button>
+                <div class="faq-a">目的地欄の右上にある「📍 45都市からタップで選ぶ」ボタンを押すと、キーワード検索＆4カテゴリタブ付きの専用ピッカーが開き、片手で確実に選択できます。</div>
+              </div>
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q6. 予算シミュレーターの金額は実際の価格と同じですか？</span><span>＋</span></button>
+                <div class="faq-a">通常期の相場をもとにした目安です。航空券の残席状況・為替レート・ホテルグレードにより変動するため、最新価格はクイック検索から各予約サイトでご確認ください。</div>
+              </div>
+              <div class="faq-item">
+                <button type="button" class="faq-q" data-action="toggle-faq"><span>Q7. Trip.comホテルで行き先が空欄になったりアプリでリセットされる場合は？</span><span>＋</span></button>
+                <div class="faq-a">TabiNaviでは全45都市の公式都市ID・都市名・日程・人数をURLに自動セットしていますが、スマホにTrip.com公式アプリが入っている場合、OSの仕様でアプリ側へ切り替わる際にパラメータがリセットされることがあります。その場合は<strong>「📋 都市名をコピー」</strong>ボタンで都市名をコピーして貼り付けるか、ホテルボタンを<strong>長押ししてブラウザ（新しいタブ）で開く</strong>と確実に反映されます。</div>
+              </div>
+            </div>
+            <div class="callout-warn">⚠️ <strong>免責事項：</strong>本サイトに掲載されている所要時間・予算目安・アクセス情報・ビザ／電子渡航認証等の情報は作成時点の一般的な目安です。渡航前に必ず航空会社・予約サイト・外務省・大使館等の公式情報をご確認ください。</div>
+          </section>
+        </div>
+      </div>
+
+      <div class="manual-footer">
+        <button type="button" class="btn-nav-step" id="man-prev" data-action="man-step" data-delta="-1">← 前の章</button>
+        <span id="man-page-info" style="font-size:0.85rem;font-weight:900;">1 / 7</span>
+        <button type="button" class="btn-nav-step" id="man-next" data-action="man-step" data-delta="1">次の章 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      /* ========================================================================
+         1. 全45都市マスターデータ（中国20・東南アジア11・欧米中東東アジア8・国内6）
+         ======================================================================== */
+      var CITIES = [
+        // 🇨🇳 中国 20都市（7地方）
+        { id:'beijing', name:'北京', tripCityId:1, tripHotelName:'北京', cat:'china', sub:'華北', code:'PEK', ic:'🏯', tpl:'ancient', c1:'#991b1b', c2:'#f59e0b', time:'約3.5〜4h', budget:'8〜14万円', season:'4〜5・9〜10月', catch:'万里の長城と故宮が誇る歴史の都', acc:'首都空港(PEK)からエアポートエクスプレス約25分。大興空港(PKX)から高速地下鉄約20分。', spots:[['万里の長城（八達嶺/慕田峪）','世界遺産の壮大な城壁を歩く'],['故宮博物院','紫禁城の圧倒的スケール（要事前予約）'],['天壇公園','皇帝が豊作を祈った美しい円形建築'],['頤和園','広大な昆明湖と西太后の離宮']], food:'北京ダック、炸醤麺、羊肉しゃぶしゃぶ', tip:'Alipay・VPN不要eSIM・パスポート常時携帯が必須。', f:56000, h:14000, fd:6000, ex:3500 },
+        { id:'shanghai', name:'上海', tripCityId:2, tripHotelName:'上海', cat:'china', sub:'華東', code:'PVG', ic:'🏙️', tpl:'modern', c1:'#1d4ed8', c2:'#06b6d4', time:'約2.5〜3h', budget:'7〜13万円', season:'3〜5・10〜11月', catch:'外灘の夜景と最先端グルメの国際都市', acc:'浦東空港(PVG)からリニア8分＋地下鉄。虹橋空港(SHA)から地下鉄2号線で約25分。', spots:[['外灘（バンド）','歴史的洋館と浦東摩天楼の夜景'],['豫園','明代の名園と活気ある豫園商城'],['上海ディズニーランド','世界最大級の城と最新アトラクション'],['田子坊・新天地','おしゃれな路地裏カフェ＆雑貨巡り']], food:'南翔小籠包、上海蟹（秋）、生煎包（焼き小籠包）', tip:'地下鉄はAlipayのQR乗車が超便利。VPN不要eSIM推奨。', f:48000, h:15000, fd:6500, ex:4000 },
+        { id:'suzhou', name:'蘇州', tripCityId:14, tripHotelName:'蘇州', cat:'china', sub:'華東', code:'SHA', ic:'🛶', tpl:'water', c1:'#0f766e', c2:'#14b8a6', time:'上海＋約25分', budget:'7〜12万円', season:'3〜5・9〜11月', catch:'世界遺産の古典庭園と東洋のヴェネツィア', acc:'最寄りの上海虹橋空港/駅から高速鉄道で蘇州駅へ約25〜30分。', note:'蘇州には主要空港がありません。上海（虹橋SHA/浦東PVG）から高速鉄道で約25〜30分です。', spots:[['拙政園','中国四大名園の一つ、池泉回遊式庭園'],['平江路歴史街区','運河沿いの石畳と茶館・食べ歩き'],['七里山塘','赤提灯が水面に映る幻想的な夜景'],['虎丘','傾いた雲岩寺塔が象徴の歴史名勝']], food:'蘇州麺、松鼠桂魚、陽澄湖の上海蟹', tip:'高速鉄道はTrip.comで予約しパスポートで改札通過。', f:48000, h:12000, fd:5500, ex:3000 },
+        { id:'hangzhou', name:'杭州', tripCityId:17, tripHotelName:'杭州', cat:'china', sub:'華東', code:'HGH', ic:'🍵', tpl:'water', c1:'#047857', c2:'#34d399', time:'約3h', budget:'7〜12万円', season:'3〜5・9〜11月', catch:'世界遺産・西湖と龍井茶が香る風雅の都', acc:'杭州蕭山空港(HGH)から地下鉄で約40分。上海から高速鉄道で約45分。', spots:[['西湖遊覧','世界遺産の湖と断橋残雪・雷峰塔'],['霊隠寺','1600年以上の歴史を持つ名刹と磨崖仏'],['河坊街','伝統菓子や茶葉が並ぶ歴史商店街'],['龍井村','最高級緑茶・龍井茶の茶畑散策']], food:'東坡肉（トンポーロー）、西湖酢魚、龍井エビ炒め', tip:'西湖は広いため遊覧船や園内カートを活用。Alipay必須。', f:48000, h:13000, fd:5500, ex:3000 },
+        { id:'nanjing', name:'南京', tripCityId:12, tripHotelName:'南京', cat:'china', sub:'華東', code:'NKG', ic:'🏮', tpl:'ancient', c1:'#7c2d12', c2:'#ea580c', time:'約3.5h', budget:'7〜12万円', season:'3〜5・10〜11月', catch:'六朝の古都と夫子廟の煌びやかな夜景', acc:'南京禄口空港(NKG)から地下鉄S1号線で南京南駅へ約35分。', spots:[['夫子廟・秦淮河','提灯が輝く夜の遊覧船クルーズ'],['明孝陵','世界遺産の明代初代皇帝陵と石像路'],['中山陵','緑豊かな紫金山に建つ壮大な陵墓'],['南京博物院','中国三大博物館の一つ（要予約）']], food:'塩水鴨、鴨血粉絲湯、南京小籠包', tip:'上海から高速鉄道で約1時間15分と周遊にも最適。', f:50000, h:12000, fd:5500, ex:2800 },
+        { id:'xiamen', name:'厦門', tripCityId:25, tripHotelName:'厦門', cat:'china', sub:'華東', code:'XMN', ic:'🏝️', tpl:'beach', c1:'#0369a1', c2:'#fb923c', time:'約4h', budget:'8〜13万円', season:'3〜5・10〜12月', catch:'世界遺産コロンス島と南国気分の港町', acc:'厦門高崎空港(XMN)から市内中心部へタクシーで約20分。', spots:[['コロンス島（鼓浪嶼）','車のない洋館とピアノの島（フェリー要予約）'],['南普陀寺','五老峰の麓に建つ由緒ある仏教寺院'],['曾厝垵','海鮮屋台と雑貨店が集まる海辺の村'],['福建土楼','日帰りで行ける世界遺産の円形集合住宅']], food:'沙茶麺、牡蠣オムレツ、ピーナッツスープ', tip:'コロンス島行きフェリーは事前予約が必須。', f:56000, h:13000, fd:5500, ex:3200 },
+        { id:'qingdao', name:'青島', tripCityId:7, tripHotelName:'青島', cat:'china', sub:'華東', code:'TAO', ic:'🍺', tpl:'beach', c1:'#0284c7', c2:'#38bdf8', time:'約3h', budget:'7〜11万円', season:'5〜9月', catch:'ドイツ風街並みと青島ビールの港町', acc:'青島膠東空港(TAO)から地下鉄8号線で市内へ約50分。', spots:[['青島ビール博物館','出来たて無濾過ビールの試飲体験'],['桟橋','海に伸びる青島のシンボル回瀾閣'],['八大関風景区','赤レンガ屋根の西洋建築と並木道'],['嶗山','海に面した道教の聖地と絶景']], food:'青島生ビール、アサリ炒め、海鮮餃子', tip:'夏の青島国際ビール祭りは圧巻の盛り上がり。', f:46000, h:11000, fd:5000, ex:2800 },
+        { id:'guangzhou', name:'広州', tripCityId:32, tripHotelName:'広州', cat:'china', sub:'華南', code:'CAN', ic:'🥟', tpl:'tower', c1:'#be123c', c2:'#f43f5e', time:'約4.5h', budget:'8〜14万円', season:'10〜3月', catch:'「食は広州にあり」本場飲茶と珠江夜景', acc:'広州白雲空港(CAN)から地下鉄3号線で中心部へ約45分。', spots:[['広州タワー','高さ600mのくびれタワーと珠江ナイトクルーズ'],['沙面島','ヨーロッパ調の洋館が並ぶ静かな島'],['陳家祠','極彩色の彫刻が美しい嶺南建築の傑作'],['上下九歩行街','老舗飲茶と広東スイーツの食べ歩き']], food:'本場飲茶（朝茶）、ローストグース、腸粉', tip:'朝の老舗茶楼での「早茶」体験がおすすめ。', f:58000, h:14000, fd:6000, ex:3200 },
+        { id:'shenzhen', name:'深セン', tripCityId:30, tripHotelName:'深セン', cat:'china', sub:'華南', code:'SZX', ic:'🤖', tpl:'modern', c1:'#2563eb', c2:'#38bdf8', time:'約4.5h', budget:'8〜14万円', season:'10〜3月', catch:'中国のシリコンバレー＆最先端テック都市', acc:'深セン宝安空港(SZX)から地下鉄11号線で福田駅へ約30分。香港から高速鉄道15分。', spots:[['華強北電気街','世界最大級の電子部品・ガジェット市場'],['平安金融中心','高さ599mの展望台から大パノラマ'],['世界の窓','世界の名所ミニチュアテーマパーク'],['南頭古城','約1700年の歴史と最新カフェが融合']], food:'ココナッツチキン鍋（椰子鶏）、広東点心', tip:'香港とセット旅行が人気。完全キャッシュレス体験。', f:58000, h:15000, fd:6000, ex:3500 },
+        { id:'guilin', name:'桂林', tripCityId:33, tripHotelName:'桂林', cat:'china', sub:'華南', code:'KWL', ic:'⛰️', tpl:'mountain', c1:'#065f46', c2:'#10b981', time:'約5.5h(乗継)', budget:'9〜15万円', season:'4〜10月', catch:'水墨画そのままの奇峰と漓江下りの絶景', acc:'桂林両江空港(KWL)から市内へ車で約45分。広州から高速鉄道約2.5h。', spots:[['漓江下り','20元札の風景を巡る絶景クルーズ'],['陽朔・西街','奇峰に囲まれたリゾートタウン散策'],['象鼻山','象が水を飲む姿に見える桂林の象徴'],['龍脊棚田','山肌に広がる壮大な段々畑']], food:'桂林米粉（ビーフン）、ビール魚', tip:'漓江下りの遊覧船は事前予約が安心。', f:64000, h:11000, fd:5000, ex:3800 },
+        { id:'chongqing', name:'重慶', tripCityId:4, tripHotelName:'重慶', cat:'china', sub:'西南', code:'CKG', ic:'🌶️', tpl:'modern', c1:'#991b1b', c2:'#f97316', time:'約5h', budget:'8〜14万円', season:'3〜5・10〜11月', catch:'サイバーパンク夜景と激辛火鍋の8D都市', acc:'重慶江北空港(CKG)からモノレール・地下鉄で市内へ約45分。', spots:[['洪崖洞','崖にそびえる黄金色の伝統建築夜景'],['李子壩駅','マンションを貫通する衝撃のモノレール'],['長江ロープウェイ','大河と摩天楼を渡る空中散歩'],['磁器口古鎮','千年の歴史を持つグルメ＆土産街']], food:'重慶九宮格火鍋、重慶小麺、酸辣粉', tip:'坂と階段が多いため歩きやすい靴が必須。', f:58000, h:12000, fd:5500, ex:3000 },
+        { id:'chengdu', name:'成都', tripCityId:28, tripHotelName:'成都', cat:'china', sub:'西南', code:'TFU', ic:'🐼', tpl:'temple', c1:'#15803d', c2:'#f59e0b', time:'約5h', budget:'8〜14万円', season:'3〜6・9〜11月', catch:'パンダの聖地と三国志・本場四川グルメ', acc:'天府空港(TFU)から地下鉄18号線約45分。双流空港(CTU)から約30分。', spots:[['成都パンダ繁育研究基地','朝8〜10時の活発なパンダ観察'],['寛窄巷子','清代の街並みと茶館・食べ歩き'],['武侯祠・錦里','諸葛孔明を祀る三国志の聖地'],['九寨溝（足を伸ばして）','エメラルドの湖群（高速鉄道利用）']], food:'麻婆豆腐、担々麺、四川火鍋、串串香', tip:'パンダ基地は開園直後の朝が最も活発。', f:60000, h:12000, fd:5500, ex:3200 },
+        { id:'guiyang', name:'貴陽', tripCityId:38, tripHotelName:'貴陽', cat:'china', sub:'西南', code:'KWE', ic:'🌊', tpl:'mountain', c1:'#0f766e', c2:'#0284c7', time:'約5.5h(乗継)', budget:'8〜14万円', season:'5〜10月', catch:'涼しい避暑地と黄果樹の滝・少数民族文化', acc:'貴陽龍洞堡空港(KWE)から地下鉄2号線で中心部へ約30分。', spots:[['甲秀楼','南明河の巨石に建つ貴陽の象徴'],['黄果樹の滝','アジア最大級の大瀑布（日帰り可）'],['青岩古鎮','600年の歴史を持つ石造りの城塞古鎮'],['西江千戸苗寨','ミャオ族の伝統木造集落の夜景']], food:'酸湯魚（トマト発酵鍋）、絲娃娃、腸旺麺', tip:'夏でも涼しく避暑旅行に最適。', f:62000, h:10000, fd:5000, ex:3200 },
+        { id:'kunming', name:'昆明', tripCityId:34, tripHotelName:'昆明', cat:'china', sub:'西南', code:'KMG', ic:'🌺', tpl:'mountain', c1:'#059669', c2:'#eab308', time:'約5.5h(乗継)', budget:'9〜14万円', season:'通年(常春)', catch:'一年中花の咲く「春城」と奇岩・石林', acc:'昆明長水空港(KMG)から地下鉄6号線で市内へ約35分。', spots:[['石林風景区','世界遺産のカルスト奇岩群'],['滇池','広大な高原の湖と冬のユリカモメ'],['翠湖公園','市民の憩いの場と周辺カフェ'],['雲南民族村','25の少数民族文化を一度に体験']], food:'過橋米線、キノコ鍋、プーアル茶', tip:'標高1,900mのため紫外線対策と羽織もの持参。', f:64000, h:11000, fd:5000, ex:3200 },
+        { id:'lijiang', name:'麗江', tripCityId:37, tripHotelName:'麗江', cat:'china', sub:'西南', code:'LJG', ic:'🏔️', tpl:'mountain', c1:'#1e3a8a', c2:'#0ea5e9', time:'昆明＋約3.5h', budget:'10〜16万円', season:'4〜6・9〜11月', catch:'世界遺産の麗江古城と玉龍雪山の絶景', acc:'麗江三義空港(LJG)から車で約40分。昆明から高速鉄道約3.5h。', note:'日本直行便はありません。昆明(KMG)や成都経由、または昆明から高速鉄道約3.5時間です。', spots:[['麗江古城','水路と石畳が美しい世界遺産の街'],['玉龍雪山','標高4,500m超へロープウェイで登頂'],['藍月谷','雪解け水が織りなす青い絶景湖'],['束河古鎮','静かで風情ある茶馬古道の宿場町']], food:'ヤク肉鍋、ナシ族焼き魚、鮮花餅', tip:'標高2,400m超のため初日は高山病対策でゆっくり行動。', f:72000, h:12000, fd:5500, ex:4200 },
+        { id:'xian', name:'西安', tripCityId:10, tripHotelName:'西安', cat:'china', sub:'西北', code:'XIY', ic:'🗿', tpl:'ancient', c1:'#9a3412', c2:'#d97706', time:'約4.5h', budget:'8〜14万円', season:'3〜5・9〜11月', catch:'兵馬俑とシルクロード起点・長安の栄華', acc:'西安咸陽空港(XIY)から地下鉄経由で市内中心部へ約50分。', spots:[['秦始皇帝陵・兵馬俑','数千体の等身大陶俑（要事前予約）'],['大唐不夜城','唐代を再現した圧巻のネオン街'],['西安城壁','全長13.7kmの城壁サイクリング'],['回民街','イスラム文化香る屋台グルメ通り']], food:'ビャンビャン麺、肉夾饃、羊肉泡饃', tip:'兵馬俑は事前予約推奨。夜の城壁・大唐不夜城は必見。', f:58000, h:12000, fd:5500, ex:3500 },
+        { id:'zhangjiajie', name:'張家界', tripCityId:27, tripHotelName:'張家界', cat:'china', sub:'華中', code:'DYG', ic:'🌲', tpl:'mountain', c1:'#15803d', c2:'#0ea5e9', time:'約6h(乗継)', budget:'9〜15万円', season:'4〜10月', catch:'映画『アバター』モデルの天空の奇峰群', acc:'張家界荷花空港(DYG)から武陵源へ車で約50分。長沙から高速鉄道約2h。', spots:[['武陵源（国家森林公園）','3,000本以上の石柱が林立する絶景'],['天門山','世界最長級のロープウェイと天門洞'],['百龍エレベーター','断崖絶壁を登る世界最高屋外昇降機'],['張家界大峡谷ガラス橋','地上300mのスリル満点ガラス橋']], food:'三下鍋（土家族鍋）、燻製肉', tip:'広大なため2〜3泊かけて巡るのがベスト。', f:68000, h:12000, fd:5500, ex:5000 },
+        { id:'wuhan', name:'武漢', tripCityId:477, tripHotelName:'武漢', cat:'china', sub:'華中', code:'WUH', ic:'🌸', tpl:'tower', c1:'#b45309', c2:'#f59e0b', time:'約4h', budget:'7〜12万円', season:'3〜5・10〜11月', catch:'長江を見下ろす黄鶴楼と桜・朝ごはんの街', acc:'武漢天河空港(WUH)から地下鉄2号線で中心部へ約45分。', spots:[['黄鶴楼','江南三大名楼の一つ、長江の大パノラマ'],['東湖風景区','桜の名所として名高い広大な湖'],['湖北省博物館','越王勾践剣など国宝級の展示'],['長江ナイトクルーズ','両岸のライトアップショーを鑑賞']], food:'熱乾麺（濃厚ゴマダレ麺）、豆皮、武昌魚', tip:'3月下旬の桜シーズンは中国屈指の美しさ。', f:52000, h:11000, fd:5000, ex:2800 },
+        { id:'dalian', name:'大連', tripCityId:6, tripHotelName:'大連', cat:'china', sub:'東北', code:'DLC', ic:'🚃', tpl:'beach', c1:'#0369a1', c2:'#06b6d4', time:'約2.5〜3h', budget:'6〜11万円', season:'5〜10月', catch:'日本に最も近い海辺の街とレトロ路面電車', acc:'大連周水子空港(DLC)から地下鉄2号線で中心部へ約25分。', spots:[['星海広場','アジア最大級の海辺広場と大橋夜景'],['中山広場・ロシア風情街','歴史的な西洋建築が並ぶ街歩き'],['201系統レトロ路面電車','1930年代の木造車両に乗車体験'],['東方水城','ヴェネツィア風の運河リゾート']], food:'大連海鮮（ウニ・アワビ）、焼き餃子', tip:'日本語が通じる店も多く初めての中国旅にも安心。', f:44000, h:11000, fd:5000, ex:2500 },
+        { id:'harbin', name:'ハルビン', tripCityId:5, tripHotelName:'ハルビン', cat:'china', sub:'東北', code:'HRB', ic:'❄️', tpl:'snow', c1:'#1e40af', c2:'#60a5fa', time:'約3.5h', budget:'8〜14万円', season:'12〜2月(氷祭り)', catch:'東洋のモスクワと世界最大級の氷雪大世界', acc:'ハルビン太平空港(HRB)から空港バスで中央大街へ約50分。', spots:[['ハルビン氷雪大世界','巨大な氷の城が輝く世界最大級の氷祭り'],['聖ソフィア大聖堂','極東最大のロシア正教会ビザンチン建築'],['中央大街','100年以上の石畳とロシア風建築街'],['太陽島雪博覧会','圧巻の巨大雪像アート群']], food:'鍋包肉（サクサク酢豚）、ロシア料理、馬迭爾アイス', tip:'冬は氷点下20℃以下。完全防寒具とカイロ必須。', f:54000, h:13000, fd:5500, ex:3800 },
+
+        // 🌴 東南アジア 11都市（国別サブフィルター対応）
+        { id:'cebu', name:'セブ島', tripCityId:1239, tripHotelName:'セブ', cat:'sea', sub:'フィリピン', code:'CEB', ic:'🏝️', tpl:'beach', c1:'#0284c7', c2:'#06b6d4', time:'約4.5〜5h', budget:'8〜14万円', season:'12〜5月(乾季)', catch:'ジンベエザメと透明な海が広がる南国リゾート', acc:'マクタン・セブ国際空港(CEB)からマクタン島リゾートへGrabで約15〜30分。', spots:[['オスロブ','ジンベエザメと一緒に泳げる大定番ツアー'],['アイランドホッピング','ナルスアン島など透明度抜群のサンゴ海'],['カワサン滝','エメラルドグリーンの秘境滝＆キャニオニング'],['サントニーニョ教会','フィリピン最古のカトリック教会とマゼランクロス']], food:'レチョン（豚丸焼き）、シシグ、ハロハロ、マンゴーシェイク', tip:'入国72時間前までにeTravel登録必須。配車はGrab、虫除け＆冷房対策の羽織もの持参。', f:56000, h:14000, fd:5500, ex:4500 },
+        { id:'manila', name:'マニラ', tripCityId:364, tripHotelName:'マニラ', cat:'sea', sub:'フィリピン', code:'MNL', ic:'🌇', tpl:'modern', c1:'#0369a1', c2:'#f97316', time:'約4.5h', budget:'7〜13万円', season:'12〜5月(乾季)', catch:'歴史地区イントラムロスと巨大モール・世界三大夕日', acc:'ニノイ・アキノ国際空港(MNL)からマカティ/BGCへGrabで約30〜50分（渋滞注意）。', spots:[['イントラムロス','スペイン統治時代の城壁都市とサン・アグスティン教会'],['マニラ湾のサンセット','世界三大夕日に数えられる圧巻の夕景'],['BGC（ボニファシオ）','洗練された最新ダイニング＆ストリートアート街'],['SMモール・オブ・アジア','アジア最大級の巨大ショッピングモール']], food:'アドボ、シニガンスープ、ジョリビー、ハロハロ', tip:'eTravel事前登録必須。移動は必ずGrabを利用し、夜間の人通りの少ない道は避ける。', f:50000, h:13000, fd:5500, ex:3500 },
+        { id:'bangkok', name:'バンコク', tripCityId:359, tripHotelName:'バンコク', cat:'sea', sub:'タイ', code:'BKK', ic:'🛕', tpl:'temple', c1:'#d97706', c2:'#7c3aed', time:'約6〜6.5h', budget:'8〜15万円', season:'11〜2月(乾季)', catch:'黄金の三大寺院・ルーフトップバー・屋台天国', acc:'スワンナプーム空港(BKK)からエアポートレールリンク約26分。ドンムアン空港からSRT約20分。', spots:[['ワット・アルン＆ワット・ポー','チャオプラヤー川沿いの荘厳な寺院群'],['アイコンサイアム','屋内水上マーケット併設の最新モール'],['チャトゥチャック市場','週末限定の巨大マーケット'],['ルーフトップバー','地上60階から望む極上の夜景']], food:'パッタイ、カオマンガイ、トムヤムクン、マンゴー餅米', tip:'寺院は肩・膝の露出NG。BTS/MRTと配車アプリGrabを活用。虫除け＆冷房対策を。', f:65000, h:12000, fd:5500, ex:3800 },
+        { id:'phuket', name:'プーケット', tripCityId:725, tripHotelName:'プーケット', cat:'sea', sub:'タイ', code:'HKT', ic:'🌊', tpl:'beach', c1:'#0d9488', c2:'#0ea5e9', time:'約7.5h(乗継)', budget:'10〜17万円', season:'11〜4月(乾季)', catch:'ピピ島クルーズとパトンビーチの楽園リゾート', acc:'プーケット国際空港(HKT)からパトンビーチへスマートバスまたはGrabで約60分。', spots:[['ピピ島スピードボート','マヤベイなど息を呑むエメラルドの海'],['オールドタウン','カラフルなシノ・ポルトガル建築とカフェ巡り'],['パトンビーチ＆バングラ通り','ビーチアクティビティと活気あるナイトライフ'],['プロンテープ岬','アンダマン海に沈む島随一のサンセット']], food:'プーパッポンカリー、トムカーガイ、タイ式ロティ', tip:'移動はGrab/Boltが安心。日差しが強いため高SPF日焼け止めと虫除け必須。', f:76000, h:15000, fd:6000, ex:4500 },
+        { id:'kualalumpur', name:'クアラルンプール', tripCityId:315, tripHotelName:'クアラルンプール', cat:'sea', sub:'マレーシア', code:'KUL', ic:'🏙️', tpl:'tower', c1:'#0284c7', c2:'#10b981', time:'約7h', budget:'9〜15万円', season:'5〜9月(通年◎)', catch:'ツインタワーと多民族グルメ・高級ホテルが格安', acc:'KLIA空港(KUL)からKLIAエクスプレスでKLセントラル駅へ最速28分。', spots:[['ペトロナスツインタワー','高さ452mの象徴タワーと噴水ショー'],['バトゥ洞窟','272段のカラフル階段と巨大黄金像'],['ピンクモスク（プトラジャヤ）','湖畔に佇むバラ色の美しいモスク'],['アロー通り屋台街','マレー・中華・インドの絶品ローカル飯']], food:'ナシレマ、バクテー、サテー、カヤトースト', tip:'入国3日前までにMDAC（デジタル入国カード）登録必須。配車はGrabが激安で快適。', f:68000, h:12000, fd:5500, ex:3500 },
+        { id:'penang', name:'ペナン島', tripCityId:324, tripHotelName:'ペナン', cat:'sea', sub:'マレーシア', code:'PEN', ic:'🎨', tpl:'ancient', c1:'#0f766e', c2:'#f59e0b', time:'約8h(乗継)', budget:'9〜15万円', season:'12〜4月', catch:'世界遺産ジョージタウンの壁画アートと美食の島', acc:'ペナン国際空港(PEN)からジョージタウン中心部へGrabで約30〜40分。', spots:[['ジョージタウン壁画巡り','自転車の壁画などフォトジェニックな世界遺産街'],['ペナンヒル','ケーブルカーで登る島と海峡の大パノラマ'],['ブルーマンション','藍色の歴史的豪邸とプラナカン文化'],['ガーニードライブ屋台','マレーシア随一のB級グルメ天国']], food:'アッサムラクサ、チャークイティオ、チェンドル', tip:'MDAC事前登録必須。日中は暑いため朝夕の散策とGrab移動がおすすめ。', f:74000, h:11000, fd:5000, ex:3200 },
+        { id:'hochiminh', name:'ホーチミン', tripCityId:301, tripHotelName:'ホーチミン', cat:'sea', sub:'ベトナム', code:'SGN', ic:'🍜', tpl:'modern', c1:'#dc2626', c2:'#f59e0b', time:'約6h', budget:'7〜13万円', season:'12〜4月(乾季)', catch:'フランス統治建築・ベトナムコーヒー・活気ある雑貨天国', acc:'タンソンニャット国際空港(SGN)から1区中心部へGrabで約25〜40分。', spots:[['ベンタイン市場＆ドンコイ通り','お土産雑貨とアオザイ・カフェ巡り'],['サイゴン中央郵便局＆ピンク教会','フランスコロニアル様式の美しい名建築'],['メコン川クルーズ','ジャングルを手漕ぎボートで進む日帰り体験'],['ブイビエン通り','熱気あふれる夜のバックパッカー街']], food:'フォー、バインミー、生春巻き、ベトナム練乳コーヒー', tip:'日本人は45日以内ビザ免除。移動はGrab一択、バイク横断時はゆっくり一定速度で。', f:58000, h:10000, fd:4500, ex:3200 },
+        { id:'hanoi', name:'ハノイ', tripCityId:286, tripHotelName:'ハノイ', cat:'sea', sub:'ベトナム', code:'HAN', ic:'⛵', tpl:'water', c1:'#047857', c2:'#f59e0b', time:'約5.5h', budget:'7〜13万円', season:'10〜11・3〜4月', catch:'千年の古都・旧市街と世界遺産ハロン湾の玄関口', acc:'ノイバイ国際空港(HAN)から旧市街へGrabまたは86番バスで約45〜60分。', spots:[['ハロン湾クルーズ','数千の奇岩が浮かぶ世界遺産の絶景海'],['ハノイ旧市街＆ホアンキエム湖','歴史ある路地と水上人形劇鑑賞'],['トレインストリート','線路スレスレのカフェで列車通過を体験'],['タンロン遺跡＆文廟','ベトナム最古の大学と世界遺産遺跡']], food:'ブンチャー、フォー・ボー、エッグコーヒー', tip:'45日以内ビザ免除。冬（12〜2月）は冷えるため上着が必要。Grab必須。', f:56000, h:10000, fd:4500, ex:3500 },
+        { id:'danang', name:'ダナン', tripCityId:1356, tripHotelName:'ダナン', cat:'sea', sub:'ベトナム', code:'DAD', ic:'🏮', tpl:'beach', c1:'#0284c7', c2:'#f59e0b', time:'約5.5h', budget:'8〜14万円', season:'3〜8月(乾季)', catch:'美ビーチ・幻想的なランタンの街ホイアンへ30分', acc:'ダナン国際空港(DAD)から市内・ミーケービーチへGrabで約10〜15分。', spots:[['ホイアン旧市街（世界遺産）','無数のランタンが灯る幻想的な夜景と灯籠流し'],['バーナーヒルズ（神の手）','巨大な手が支えるゴールデンブリッジ'],['ミーケービーチ','白砂が続くベトナム屈指のビーチリゾート'],['ドラゴンブリッジ','週末夜21時の火と水を吹く大迫力ショー']], food:'ミークアン、ホワイトローズ、バインセオ、海鮮BBQ', tip:'45日以内ビザ免除。ダナン〜ホイアン間はGrabで約40分・往復チャーターも格安。', f:60000, h:12000, fd:4800, ex:3500 },
+        { id:'singapore', name:'シンガポール', tripCityId:73, tripHotelName:'シンガポール', cat:'sea', sub:'シンガポール', code:'SIN', ic:'🦁', tpl:'modern', c1:'#0284c7', c2:'#10b981', time:'約7h', budget:'13〜22万円', season:'3〜9月', catch:'近未来の庭園都市と多民族グルメの楽園', acc:'チャンギ空港(SIN)からMRT約30分、Grab/タクシー約20分。', spots:[['マリーナベイ・サンズ','屋上展望台＆夜の光と水のショー'],['ガーデンズ・バイ・ザ・ベイ','巨大スーパーツリーと近未来植物園'],['セントーサ島','USSやビーチが集まるリゾート島'],['ホーカーズ（屋台街）','ミシュラン掲載の格安絶品ローカル飯']], food:'海南チキンライス、チリクラブ、ラクサ、カヤトースト', tip:'SGアライバルカード事前登録必須。MRTはクレカタッチ決済可。冷房が非常に強い。', f:82000, h:24000, fd:9500, ex:6000 },
+        { id:'bali', name:'バリ島', tripCityId:723, tripHotelName:'バリ島', cat:'sea', sub:'インドネシア', code:'DPS', ic:'🌺', tpl:'beach', c1:'#0f766e', c2:'#ea580c', time:'約7.5h', budget:'10〜17万円', season:'4〜10月(乾季)', catch:'ウブドの棚田・ウルワツ寺院・極上スパの神々の島', acc:'ングラ・ライ国際空港(DPS)からクタ/スミニャックへGrabで約25〜45分。', spots:[['ウブド＆テガララン棚田','緑豊かなライステラスと神秘の森'],['ウルワツ寺院','断崖絶壁の夕日と大迫力のケチャックダンス'],['タナロット寺院','海に浮かぶ神秘の夕日スポット'],['スミニャック＆ビーチクラブ','おしゃれカフェ・雑貨と極上バリニーズスパ']], food:'ナシゴレン、ミーゴレン、バビグリン、サテ', tip:'VOA（到着ビザ）＆バリ観光税をオンライン事前取得するとスムーズ。水道水は飲用不可。', f:76000, h:14000, fd:5500, ex:4200 },
+
+        // 🌍 欧米・中東・東アジア 8都市
+        { id:'istanbul', name:'イスタンブール', tripCityId:532, tripHotelName:'イスタンブール', cat:'global', sub:'トルコ', code:'IST', ic:'🕌', tpl:'ancient', c1:'#b91c1c', c2:'#0284c7', time:'約13h', budget:'18〜30万円', season:'4〜5・9〜10月', catch:'アジアとヨーロッパが交差する魅惑の古都', acc:'イスタンブール空港(IST)から地下鉄M11号線またはHavaist空港バスで約45〜60分。', spots:[['ブルーモスク＆アヤソフィア','世界遺産の壮麗なドームと青のイズニックタイル'],['グランドバザール','4,000軒以上が並ぶ迷宮のような巨大市場'],['ボスポラス海峡クルーズ','欧州側とアジア側の宮殿を望む絶景船旅'],['トプカプ宮殿＆地下宮殿','オスマン帝国の栄華とメデューサの柱']], food:'ケバブ、サバサンド、バクラヴァ、トルコアイス＆チャイ', tip:'交通はイスタンブールカード1枚でOK。モスクは肩・膝露出NG、女性はスカーフ必携。', f:135000, h:20000, fd:8500, ex:5500 },
+        { id:'dubai', name:'ドバイ', tripCityId:220, tripHotelName:'ドバイ', cat:'global', sub:'UAE', code:'DXB', ic:'🌆', tpl:'tower', c1:'#b45309', c2:'#1d4ed8', time:'約11h', budget:'19〜34万円', season:'11〜3月', catch:'世界一の高層ビルと砂漠サファリの近未来都市', acc:'ドバイ国際空港(DXB)からドバイメトロ・レッドラインでダウンタウンへ約25分。', spots:[['ブルジュ・ハリファ','高さ828m世界一の展望台とドバイファウンテン'],['砂漠サファリ','4WD砂丘ドライブ＆ラクダ乗り・星空ディナー'],['ドバイモール＆未来博物館','世界最大級モールと近未来アート建築'],['オールドドバイ（スーク）','木造船アブラで渡る黄金＆スパイス市場']], food:'シャワルマ、フムス、デーツ、ラクダミルクチョコ', tip:'メトロはノルカード利用。夏は45℃超のため屋内移動中心、冷房対策の羽織もの必須。', f:140000, h:26000, fd:10500, ex:6500 },
+        { id:'paris', name:'パリ', tripCityId:192, tripHotelName:'パリ', cat:'global', sub:'フランス', code:'CDG', ic:'🗼', tpl:'tower', c1:'#1e3a8a', c2:'#ec4899', time:'約14h', budget:'22〜38万円', season:'4〜6・9〜10月', catch:'芸術・美食・街歩きが輝く花の都', acc:'CDG空港からRER B線でパリ北駅へ約35分、ロワシーバスで約60分。', spots:[['エッフェル塔＆セーヌ川','パリの象徴と夕暮れのクルーズ'],['ルーヴル美術館','モナ・リザなど世界的名画（要事前予約）'],['モンマルトルの丘','サクレ・クール寺院と芸術家の街'],['ヴェルサイユ宮殿','鏡の回廊と壮麗なフランス式庭園']], food:'クロワッサン、ビストロ料理、ガレット、マカロン', tip:'スリ対策を徹底。Navigo Easyで移動快適。', f:165000, h:28000, fd:12000, ex:7000 },
+        { id:'london', name:'ロンドン', tripCityId:338, tripHotelName:'ロンドン', cat:'global', sub:'イギリス', code:'LHR', ic:'🎡', tpl:'tower', c1:'#1e40af', c2:'#dc2626', time:'約14h', budget:'23〜39万円', season:'5〜9月', catch:'王室文化・ミュージカル・無料博物館の都', acc:'ヒースロー空港(LHR)からエリザベス線約35分、エクスプレス15分。', spots:[['大英博物館','ロゼッタストーンなど入館無料の至宝'],['ビッグ・ベン＆ウェストミンスター','テムズ川沿いの英国象徴建築'],['タワーブリッジ＆ロンドン塔','歴史ある跳ね橋と王冠の宝石'],['ウエストエンド','本場ミュージカル鑑賞＆ソーホー散策']], food:'フィッシュ＆チップス、アフタヌーンティー、パブ飯', tip:'UK ETA事前取得を確認。地下鉄はクレカタッチ決済OK。', f:170000, h:30000, fd:12000, ex:7000 },
+        { id:'barcelona', name:'バルセロナ', tripCityId:707, tripHotelName:'バルセロナ', cat:'global', sub:'スペイン', code:'BCN', ic:'⛪', tpl:'ancient', c1:'#c2410c', c2:'#0284c7', time:'約15h(乗継)', budget:'21〜36万円', season:'4〜6・9〜10月', catch:'ガウディ建築と地中海グルメが躍る芸術の街', acc:'エル・プラット空港(BCN)からアエロブスでカタルーニャ広場へ約35分。', spots:[['サグラダ・ファミリア','ガウディ最高傑作の聖堂（数週間前予約必須）'],['グエル公園','モザイクタイルが輝く丘の上の世界遺産'],['カサ・バトリョ＆ミラ','曲線美あふれるガウディの邸宅建築'],['ボケリア市場＆ゴシック地区','生ハム・タパス食べ歩きと中世の路地']], food:'パエリア、生ハム（ハモン）、タパス、バスクチーズケーキ', tip:'サグラダ・ファミリアは事前予約必須。ランブラス通り周辺のスリ対策を徹底。', f:160000, h:25000, fd:10500, ex:6500 },
+        { id:'seoul', name:'ソウル', tripCityId:274, tripHotelName:'ソウル', cat:'global', sub:'韓国', code:'ICN', ic:'🛍️', tpl:'modern', c1:'#2563eb', c2:'#f43f5e', time:'約2〜2.5h', budget:'6〜11万円', season:'4〜5・9〜11月', catch:'グルメ・コスメ・最新トレンドの弾丸旅', acc:'仁川空港(ICN)からA’REX直通でソウル駅へ43分。金浦空港から約25分。', spots:[['明洞・聖水洞（ソンス）','最新コスメ＆トレンドカフェ巡り'],['景福宮＆北村韓屋村','韓服レンタルで歴史宮殿を散策'],['広蔵市場','屋台グルメ（ユッケ・ピンデトック）'],['Nソウルタワー','南山から一望するソウル大夜景']], food:'サムギョプサル、カンジャンケジャン、タッカンマリ', tip:'WOWPASSまたはクレカ必須。地図はNaver Mapを使用。', f:38000, h:13000, fd:6500, ex:3500 },
+        { id:'taipei', name:'台北', tripCityId:617, tripHotelName:'台北', cat:'global', sub:'台湾', code:'TPE', ic:'🧋', tpl:'temple', c1:'#0d9488', c2:'#f59e0b', time:'約3〜3.5h', budget:'7〜13万円', season:'10〜4月', catch:'夜市グルメ・九份・親日で安心の王道アジア', acc:'桃園空港(TPE)から空港MRT直達車で台北駅へ約35分。', spots:[['九份','赤提灯が灯るノスタルジックな山間の街'],['台北101','地上382m展望台と信義エリアショッピング'],['士林夜市・饒河街夜市','台湾ローカル屋台の食べ歩き天国'],['龍山寺・迪化街','パワースポットと乾物・台湾茶の問屋街']], food:'小籠包、魯肉飯、牛肉麺、マンゴーかき氷', tip:'悠遊カード(EasyCard)を空港で買うと移動が超快適。', f:48000, h:14000, fd:6000, ex:3200 },
+        { id:'honolulu', name:'ホノルル', tripCityId:757, tripHotelName:'ホノルル', cat:'global', sub:'ハワイ', code:'HNL', ic:'🌺', tpl:'beach', c1:'#0ea5e9', c2:'#f59e0b', time:'約7〜8h', budget:'18〜32万円', season:'4〜10月(通年◎)', catch:'ワイキキの青い海とダイヤモンドヘッドの楽園', acc:'ホノルル空港(HNL)からワイキキへシャトル・Uberで約25〜35分。', spots:[['ワイキキビーチ','青い海とサンセットの王道リゾート'],['ダイヤモンドヘッド','朝の爽快ハイキング（要事前予約）'],['アラモアナセンター','ハワイ最大級のショッピングモール'],['カイルアビーチ','全米No.1に輝いた白砂の絶景海']], food:'ロコモコ、ポケボウル、ガーリックシュリンプ、パンケーキ', tip:'米国ESTA事前申請必須。レストランはチップ15〜20%。', f:135000, h:32000, fd:11500, ex:6500 },
+
+        // 🇯🇵 国内 6都市
+        { id:'sapporo', name:'札幌・小樽', tripCityId:641, tripHotelName:'札幌', cat:'domestic', sub:'北海道', code:'CTS', ic:'🦀', tpl:'snow', c1:'#0284c7', c2:'#6366f1', time:'約1.5h', budget:'5〜9万円', season:'6〜8・2月', catch:'極上グルメ・大自然・小樽運河の北の都', acc:'新千歳空港(CTS)からJR快速エアポートで札幌駅37分、小樽約75分。', spots:[['大通公園＆テレビ塔','雪まつりやビアガーデンの中心地'],['小樽運河','ガス灯と石造り倉庫のロマンチック散策'],['藻岩山ロープウェイ','日本新三大夜景に選ばれた絶景'],['二条市場・すすきの','朝は海鮮丼、夜はジンギスカン＆〆パフェ']], food:'海鮮丼、ジンギスカン、スープカレー、味噌ラーメン', tip:'冬は滑り止め靴必須。新千歳空港グルメも充実。', f:32000, h:13000, fd:7000, ex:3500 },
+        { id:'kyoto', name:'京都', tripCityId:734, tripHotelName:'京都', cat:'domestic', sub:'関西', code:'ITM', ic:'⛩️', tpl:'temple', c1:'#b91c1c', c2:'#f97316', time:'新幹線35分〜2h', budget:'4〜8万円', season:'3〜4・11月', catch:'千年の古都・世界遺産と四季の美', acc:'東海道新幹線で京都駅直結。伊丹空港(ITM)からバス50分、関空(KIX)から特急はるか75分。', note:'京都には空港がありません。新幹線で京都駅直結、または伊丹(ITM)/関空(KIX)からバス・鉄道利用です。', spots:[['清水寺＆二年坂・三年坂','清水の舞台と風情ある石畳の町家'],['伏見稲荷大社','朱色の千本鳥居が続く圧巻の参道'],['嵐山・渡月橋＆竹林','保津川と竹林の小径の癒やし散策'],['金閣寺・祇園','黄金の舎利殿と夕暮れの花見小路']], food:'京懐石、おばんざい、抹茶スイーツ、湯豆腐', tip:'バスは混雑するため地下鉄・JR・私鉄軸の移動がおすすめ。', f:22000, h:15000, fd:6500, ex:3200 },
+        { id:'naha', name:'那覇・沖縄本島', tripCityId:717, tripHotelName:'那覇', cat:'domestic', sub:'沖縄', code:'OKA', ic:'🏖️', tpl:'beach', c1:'#06b6d4', c2:'#0284c7', time:'約2.5h', budget:'6〜11万円', season:'4〜6・10〜11月', catch:'美ら海・首里城・南国グルメの癒やし旅', acc:'那覇空港(OKA)からゆいレールで国際通り約13分。北部はレンタカー利用。', spots:[['沖縄美ら海水族館','巨大水槽を泳ぐジンベエザメの迫力'],['国際通り・牧志公設市場','お土産と沖縄ローカルグルメの聖地'],['首里城公園・瀬長島','琉球王国の歴史と海辺の白亜テラス'],['古宇利島','エメラルドの海を渡る絶景ドライブ橋']], food:'沖縄そば、タコライス、海ぶどう、アグー豚しゃぶしゃぶ', tip:'レンタカーは航空券と同時に早め予約が必須。', f:36000, h:15000, fd:6500, ex:4000 },
+        { id:'tokyo', name:'東京', tripCityId:228, tripHotelName:'東京', cat:'domestic', sub:'関東', code:'TYO', ic:'🗼', tpl:'modern', c1:'#1d4ed8', c2:'#8b5cf6', time:'新幹線1.5h/空路1h', budget:'5〜9万円', season:'通年(春・秋◎)', catch:'伝統の浅草から最先端トレンドまで全部入り', acc:'羽田空港(HND)から都心約20〜30分。新幹線で東京駅直結。', spots:[['浅草寺＆東京スカイツリー','雷門・仲見世通りと下町パノラマ'],['渋谷スカイ＆表参道','地上229mの屋上展望と最新カルチャー'],['銀座・丸の内','洗練されたショッピング＆名店グルメ'],['豊洲・お台場','豊洲市場グルメとベイエリア夜景']], food:'江戸前寿司、もんじゃ焼き、最新ラーメン、スイーツ', tip:'モバイルSuica/PASMOで移動・決済が快適。', f:24000, h:17000, fd:7500, ex:3800 },
+        { id:'fukuoka', name:'福岡・博多', tripCityId:248, tripHotelName:'福岡', cat:'domestic', sub:'九州', code:'FUK', ic:'🍜', tpl:'water', c1:'#0284c7', c2:'#ea580c', time:'約1.5h', budget:'5〜8万円', season:'3〜5・10〜11月', catch:'空港から5分！屋台と美食のコンパクトシティ', acc:'福岡空港(FUK)から地下鉄空港線で博多駅へ5分、天神へ11分。', spots:[['中洲・天神の屋台','夜の川沿いでラーメン＆焼き鳥体験'],['太宰府天満宮','学問の神様と参道の梅ヶ枝餅'],['糸島エリア','海辺のおしゃれカフェと夫婦岩'],['門司港レトロ','明治〜大正の洋館と焼きカレー']], food:'博多とんこつラーメン、もつ鍋、水炊き、明太子', tip:'屋台用に現金も少し用意しておくと安心。', f:28000, h:12000, fd:6500, ex:2800 },
+        { id:'kanazawa', name:'金沢', tripCityId:1387, tripHotelName:'金沢', cat:'domestic', sub:'北陸', code:'KMQ', ic:'🍁', tpl:'temple', c1:'#b45309', c2:'#0f766e', time:'新幹線/特急2.5h', budget:'4〜8万円', season:'4月・11〜2月', catch:'兼六園・ひがし茶屋街・北陸の極上海鮮', acc:'北陸新幹線で金沢駅直結。小松空港(KMQ)から連絡バス約40分。', note:'金沢は北陸新幹線で金沢駅直結が便利。空路は小松空港(KMQ)から連絡バス約40分です。', spots:[['兼六園','日本三名園の四季折々の美（冬の雪吊り）'],['ひがし茶屋街','紅殻格子の町家と金箔スイーツ巡り'],['金沢21世紀美術館','「スイミング・プール」など現代アート'],['近江町市場','北陸の鮮魚が集まる市民の台所']], food:'のどぐろ炙り丼、金沢おでん、加能ガニ、金箔ソフト', tip:'雨や雪が多いため折りたたみ傘を常備。', f:24000, h:13000, fd:6500, ex:3000 }
+      ];
+
+      /* ========================================================================
+         2. 8種類の軽量インラインSVG景観テンプレート
+         ======================================================================== */
+      function buildCitySvg(c) {
+        var shapes = {
+          modern: '<rect x="18" y="42" width="24" height="70" fill="rgba(255,255,255,0.22)"/><rect x="50" y="24" width="28" height="88" fill="rgba(255,255,255,0.28)"/><rect x="86" y="48" width="22" height="64" fill="rgba(255,255,255,0.2)"/><rect x="210" y="34" width="32" height="78" fill="rgba(255,255,255,0.24)"/><rect x="250" y="54" width="24" height="58" fill="rgba(255,255,255,0.18)"/>',
+          ancient: '<path d="M16 90 L60 56 L104 90 Z" fill="rgba(255,255,255,0.24)"/><rect x="28" y="88" width="64" height="24" fill="rgba(255,255,255,0.2)"/><path d="M170 84 L225 46 L280 84 Z" fill="rgba(255,255,255,0.26)"/><rect x="188" y="82" width="74" height="30" fill="rgba(255,255,255,0.2)"/>',
+          mountain: '<path d="M0 112 L55 44 L110 112 Z" fill="rgba(255,255,255,0.2)"/><path d="M75 112 L150 28 L225 112 Z" fill="rgba(255,255,255,0.28)"/><path d="M180 112 L250 48 L300 112 Z" fill="rgba(255,255,255,0.22)"/>',
+          water: '<circle cx="240" cy="34" r="18" fill="rgba(255,255,255,0.28)"/><path d="M0 84 Q40 72 80 84 T160 84 T240 84 T320 84 L320 112 L0 112 Z" fill="rgba(255,255,255,0.24)"/><path d="M0 96 Q45 86 90 96 T180 96 T270 96 L320 112 L0 112 Z" fill="rgba(255,255,255,0.18)"/>',
+          tower: '<path d="M140 16 L154 112 L126 112 Z" fill="rgba(255,255,255,0.3)"/><circle cx="140" cy="48" r="10" fill="rgba(255,255,255,0.28)"/><rect x="30" y="64" width="30" height="48" fill="rgba(255,255,255,0.18)"/><rect x="220" y="56" width="34" height="56" fill="rgba(255,255,255,0.2)"/>',
+          temple: '<path d="M80 62 Q140 36 200 62 L190 70 Q140 52 90 70 Z" fill="rgba(255,255,255,0.3)"/><rect x="106" y="70" width="12" height="42" fill="rgba(255,255,255,0.24)"/><rect x="162" y="70" width="12" height="42" fill="rgba(255,255,255,0.24)"/><rect x="96" y="76" width="88" height="8" fill="rgba(255,255,255,0.22)"/>',
+          beach: '<circle cx="245" cy="32" r="20" fill="rgba(255,255,255,0.32)"/><path d="M0 82 Q75 68 150 82 T300 82 L300 112 L0 112 Z" fill="rgba(255,255,255,0.26)"/><path d="M0 98 Q80 90 160 98 T300 98 L300 112 L0 112 Z" fill="rgba(255,255,255,0.2)"/>',
+          snow: '<path d="M0 112 L70 36 L140 112 Z" fill="rgba(255,255,255,0.28)"/><path d="M120 112 L210 26 L300 112 Z" fill="rgba(255,255,255,0.24)"/><circle cx="50" cy="24" r="3" fill="#fff" opacity="0.7"/><circle cx="110" cy="18" r="2.5" fill="#fff" opacity="0.7"/><circle cx="250" cy="22" r="3" fill="#fff" opacity="0.7"/>'
+        };
+        var gid = 'g_' + c.id;
+        return '<svg viewBox="0 0 300 112" preserveAspectRatio="none" aria-hidden="true">' +
+          '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="' + c.c1 + '"/><stop offset="100%" stop-color="' + c.c2 + '"/>' +
+          '</linearGradient></defs>' +
+          '<rect width="300" height="112" fill="url(#' + gid + ')"/>' +
+          (shapes[c.tpl] || shapes.modern) +
+        '</svg>';
+      }
+
+      /* ========================================================================
+         3. 持ち物初期データ（4モード）＆アプリ状態
+         ======================================================================== */
+      var DEFAULT_CL = {
+        overseas: [
+          { t:'パスポート（残存6ヶ月以上）', d:false }, { t:'航空券Eチケット・ホテル予約控え', d:false },
+          { t:'クレジットカード2枚（VISA/Master）', d:false }, { t:'海外eSIM / ポケットWi-Fi', d:false },
+          { t:'モバイルバッテリー（機内持込）', d:false }, { t:'マルチ変換プラグ', d:false },
+          { t:'海外旅行保険・常備薬', d:false }, { t:'スカーフ/羽織もの（モスク・冷房対策）', d:false }
+        ],
+        sea: [
+          { t:'パスポート＆電子入国登録（eTravel/MDAC等）', d:false }, { t:'配車アプリ Grab（クレカ登録済）', d:false },
+          { t:'東南アジア対応eSIM・モバイルバッテリー', d:false }, { t:'虫除けスプレー・日焼け止め・サングラス', d:false },
+          { t:'薄手の羽織もの（強い冷房＆寺院対策）', d:false }, { t:'胃腸薬・ウェットティッシュ・除菌ジェル', d:false },
+          { t:'サンダル・水着・防水スマホケース', d:false }, { t:'折りたたみ傘（スコール対策）', d:false }
+        ],
+        china: [
+          { t:'パスポート（現地でも常時携帯）', d:false }, { t:'Alipay（クレカ紐付＆本人認証済）', d:false },
+          { t:'WeChat Pay（サブ決済用）', d:false }, { t:'VPN不要の中国ローミングeSIM', d:false },
+          { t:'高徳地図（Amap）＆翻訳アプリ', d:false }, { t:'ポケットティッシュ＆除菌シート', d:false },
+          { t:'モバイルバッテリー（容量明記のもの）', d:false }, { t:'胃腸薬・念のための現金（人民元）', d:false }
+        ],
+        domestic: [
+          { t:'スマホ・充電器・モバイルバッテリー', d:false }, { t:'交通系IC（モバイルSuica等）', d:false },
+          { t:'現金・クレジットカード・運転免許証', d:false }, { t:'マイナ保険証（健康保険証）', d:false },
+          { t:'着替え・常備薬・コンタクト用品', d:false }, { t:'折りたたみ傘・エコバッグ', d:false }
+        ]
+      };
+
+      var state = {
+        cat: 'all', sub: 'all', kw: '',
+        cmpTab: 'compare',
+        clMode: 'overseas', clData: null,
+        simNights: 3, simPeople: 2, simGrade: 'standard',
+        pickerTarget: 'dest', pickerCat: 'all', pickerKw: '',
+        dmId: 'shanghai', dmTab: 'access',
+        manCh: 0
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+      function getCity(id) {
+        for (var i = 0; i < CITIES.length; i++) { if (CITIES[i].id === id) return CITIES[i]; }
+        return CITIES[0];
+      }
+      function fmtIso(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function fmtSky(iso) { return iso ? iso.replace(/-/g, '').slice(2) : ''; }
+      function fmtYen(n) { return '¥' + Math.round(n).toLocaleString('ja-JP'); }
+      function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      /* Trip.com ホテル検索URL生成（公式数値都市ID＋検索用都市名＋日程＋人数） */
+      function buildTripHotelUrl(city, checkin, checkout, adults) {
+        var encName = encodeURIComponent(city.tripHotelName || city.name);
+        return 'https://jp.trip.com/hotels/list?city=' + city.tripCityId +
+          '&cityName=' + encName +
+          '&searchWord=' + encName +
+          '&searchType=CT&checkin=' + checkin +
+          '&checkout=' + checkout +
+          '&crn=1&adult=' + adults +
+          '&children=0&locale=ja-JP&curr=JPY';
+      }
+
+      /* クリップボードコピー（execCommandフォールバック対応）＋トースト表示 */
+      var toastTimer = null;
+      function copyTextWithFeedback(text, btnEl) {
+        var copied = false;
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) { copied = false; }
+
+        if (btnEl) {
+          var orig = btnEl.getAttribute('data-orig-label') || '📋 都市名をコピー';
+          btnEl.setAttribute('data-orig-label', orig);
+          btnEl.textContent = copied ? 'コピー済 ✓' : 'コピー完了';
+          btnEl.classList.add('is-copied');
+          setTimeout(function () {
+            btnEl.textContent = orig;
+            btnEl.classList.remove('is-copied');
+          }, 1800);
+        }
+        var toast = $('copy-toast');
+        if (toast) {
+          toast.textContent = '📋 「' + text + '」をコピーしました';
+          toast.classList.add('is-show');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 2200);
+        }
+      }
+
+      function buildBookingUrls(city) {
+        var dep = ($('origin') && $('origin').value) || 'NGO';
+        var d1 = ($('dep-date') && $('dep-date').value) || '';
+        var d2 = ($('ret-date') && $('ret-date').value) || '';
+        var g = ($('travelers') && $('travelers').value) || '2';
+        var code = city.code;
+        return {
+          sky: 'https://www.skyscanner.jp/transport/flights/' + dep.toLowerCase() + '/' + code.toLowerCase() + '/' + fmtSky(d1) + '/' + fmtSky(d2) + '/?adults=' + g,
+          tripF: 'https://jp.trip.com/flights/' + dep.toLowerCase() + '-to-' + code.toLowerCase() + '/tickets-' + dep.toLowerCase() + '-' + code.toLowerCase() + '?dcity=' + dep + '&acity=' + code + '&ddate=' + d1 + '&rdate=' + d2 + '&adult=' + g + '&triptype=rt',
+          tripH: buildTripHotelUrl(city, d1, d2, g),
+          google: 'https://www.google.com/travel/flights?q=Flights+to+' + code + '+from+' + dep + '+on+' + d1 + '+through+' + d2,
+          rakuten: 'https://search.travel.rakuten.co.jp/ds/undated/search?f_keyword=' + encodeURIComponent(city.name)
+        };
+      }
+
+      /* ========================================================================
+         4. クイック検索リアルタイム更新（直リンク＆スマート案内）
+         ======================================================================== */
+      function updateSearchLinks() {
+        try {
+          var city = getCity($('dest').value);
+          var urls = buildBookingUrls(city);
+          $('link-sky').href = urls.sky;
+          $('link-tripf').href = urls.tripF;
+          $('link-triph').href = urls.tripH;
+          $('link-google').href = urls.google;
+          $('link-rakuten').href = urls.rakuten;
+
+          var badgeEl = $('search-dest-badge');
+          if (badgeEl) badgeEl.textContent = city.ic + ' ' + city.tripHotelName + '（ID: ' + city.tripCityId + '）';
+          var copyBtn = $('btn-copy-main');
+          if (copyBtn) copyBtn.setAttribute('data-city-name', city.tripHotelName);
+
+          var isCn = city.cat === 'china';
+          var isSea = city.cat === 'sea';
+          var isJp = city.cat === 'domestic';
+
+          var bf = $('badge-tripf'), bh = $('badge-triph');
+          if (isCn) {
+            bf.textContent = bh.textContent = '🇨🇳 中国最強';
+            bf.className = bh.className = 'badge-float badge-cn';
+          } else if (isSea) {
+            bf.textContent = bh.textContent = '🌴 アジア充実';
+            bf.className = bh.className = 'badge-float badge-sea';
+          } else {
+            bf.className = bh.className = 'badge-float hidden';
+          }
+
+          $('link-rakuten').classList.toggle('hidden', !isJp);
+
+          var banner = $('route-banner');
+          banner.className = 'route-banner ' + (city.note ? '' : isCn ? 'is-cn' : isSea ? 'is-sea' : isJp ? 'is-jp' : 'is-ov');
+          if (city.note) {
+            banner.textContent = '🚆 ' + city.note + (isCn ? '（Trip.comで航空券・高速鉄道を一括手配可能）' : '');
+          } else if (isCn) {
+            banner.textContent = '🇨🇳 ' + city.name + '（' + city.sub + '）選択中：中国旅行は航空券・ホテル・高速鉄道とも Trip.com が最強です。';
+          } else if (isSea) {
+            banner.textContent = '🌴 ' + city.name + '（' + city.sub + '）選択中：東南アジアのホテル・LCC比較は Trip.com と Skyscanner の併用がおすすめです。';
+          } else if (isJp) {
+            banner.textContent = '🇯🇵 ' + city.name + '選択中：楽天トラベルやSkyscannerで国内プランを比較できます。';
+          } else {
+            banner.textContent = '🌍 ' + city.name + '（' + city.sub + '）選択中：選択条件を反映して各公式サイトで最新料金を検索できます。';
+          }
+        } catch (err) { console.error(err); }
+      }
+
+      /* ========================================================================
+         5. 全45都市ガイド描画＆都市詳細モーダル（4タブ）
+         ======================================================================== */
+      function renderCities() {
+        try {
+          var kw = state.kw.trim().toLowerCase();
+          var html = '';
+          for (var i = 0; i < CITIES.length; i++) {
+            var c = CITIES[i];
+            if (state.cat !== 'all' && c.cat !== state.cat) continue;
+            if ((state.cat === 'china' || state.cat === 'sea') && state.sub !== 'all' && c.sub !== state.sub) continue;
+            var spotStr = c.spots.map(function (s) { return s[0] + s[1]; }).join('');
+            if (kw && (c.name + c.sub + c.catch + c.food + c.tip + spotStr).toLowerCase().indexOf(kw) === -1) continue;
+            var u = buildBookingUrls(c);
+            var catIcon = c.cat === 'china' ? '🇨🇳 ' : c.cat === 'sea' ? '🌴 ' : c.cat === 'domestic' ? '🇯🇵 ' : '🌍 ';
+            html += '<article class="city-card">' +
+              '<div class="city-visual">' + buildCitySvg(c) +
+                '<div class="city-visual-overlay">' +
+                  '<div class="city-badges"><span class="city-tag">' + catIcon + c.sub + '</span><span class="city-tag">' + c.code + '</span></div>' +
+                  '<div class="city-name-row"><span>' + c.ic + '</span><span>' + c.name + '</span></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="city-body">' +
+                '<p class="city-catch">' + c.catch + '</p>' +
+                '<div class="stat-tiles">' +
+                  '<div class="stat-tile"><span>✈️ 所要</span><strong>' + c.time + '</strong></div>' +
+                  '<div class="stat-tile"><span>💴 予算目安</span><strong>' + c.budget + '</strong></div>' +
+                  '<div class="stat-tile"><span>🌸 季節</span><strong>' + c.season + '</strong></div>' +
+                '<div class="city-actions-3">' +
+                  '<button type="button" class="btn-card btn-card-detail" data-action="open-detail" data-id="' + c.id + '">📖 詳細</button>' +
+                  '<a class="btn-card btn-card-search" href="' + (c.cat === 'china' ? u.tripF : u.sky) + '" target="_blank" rel="noopener noreferrer">✈️ 航空券</a>' +
+                  '<a class="btn-card btn-card-hotel" href="' + u.tripH + '" target="_blank" rel="noopener noreferrer">🏨 ホテル</a>' +
+                '</div>' +
+              '</div>' +
+            '</article>';
+          }
+          $('city-grid').innerHTML = html || '<p style="grid-column:1/-1;text-align:center;padding:28px;font-weight:800;color:var(--muted);">該当する都市が見つかりません。</p>';
+          $('china-region-bar').classList.toggle('hidden', state.cat !== 'china');
+          $('sea-country-bar').classList.toggle('hidden', state.cat !== 'sea');
+        } catch (err) { console.error(err); }
+      }
+
+      function renderDetailModal() {
+        try {
+          var c = getCity(state.dmId);
+          $('dm-title').textContent = c.ic + ' ' + c.name + '（' + c.sub + ' / ' + c.code + '）';
+          var tabs = $('dm-tabs').querySelectorAll('button');
+          for (var i = 0; i < tabs.length; i++) {
+            tabs[i].classList.toggle('is-active', tabs[i].getAttribute('data-tab') === state.dmTab);
+          }
+          var body = $('dm-body');
+          if (state.dmTab === 'access') {
+            body.innerHTML =
+              '<div class="info-card" style="margin-bottom:12px;"><h3>🚆 空港・鉄道アクセス図解</h3><p style="font-size:0.88rem;font-weight:700;color:var(--sub);">' + c.acc + '</p></div>' +
+              (c.note ? '<div class="route-banner" style="margin-bottom:12px;">🚆 ' + c.note + '</div>' : '') +
+              '<div class="stat-tiles">' +
+                '<div class="stat-tile"><span>✈️ 所要時間</span><strong>' + c.time + '</strong></div>' +
+                '<div class="stat-tile"><span>💴 3泊4日目安</span><strong>' + c.budget + '</strong></div>' +
+                '<div class="stat-tile"><span>🌸 ベスト季節</span><strong>' + c.season + '</strong></div>' +
+              '</div>';
+          } else if (state.dmTab === 'spots') {
+            var spHtml = '<div class="spot-grid">';
+            for (var s = 0; s < c.spots.length; s++) {
+              spHtml += '<div class="spot-card"><strong>' + (s + 1) + '. ' + c.spots[s][0] + '</strong><p>' + c.spots[s][1] + '</p></div>';
+            }
+            spHtml += '</div>';
+            body.innerHTML = spHtml;
+          } else if (state.dmTab === 'tips') {
+            body.innerHTML =
+              '<div class="info-card" style="margin-bottom:12px;"><h3>🍜 外せない現地グルメ</h3><p style="font-size:0.88rem;font-weight:700;color:var(--sub);">' + c.food + '</p></div>' +
+              '<div class="route-banner ' + (c.cat === 'china' ? 'is-cn' : c.cat === 'sea' ? 'is-sea' : 'is-ov') + '">💡 現地準備・実践メモ：' + c.tip + '</div>';
+          } else {
+            var u = buildBookingUrls(c);
+            body.innerHTML =
+              '<p style="font-size:0.86rem;font-weight:800;margin-bottom:10px;">現在の検索条件で「' + c.name + '」を外部予約サイトで検索します：</p>' +
+              '<div class="dest-copy-bar">' +
+                '<div class="dest-copy-info"><span>🏨 Trip.com 行き先：</span><span class="dest-badge-pill">' + c.ic + ' ' + c.tripHotelName + '（ID: ' + c.tripCityId + '）</span></div>' +
+                '<button type="button" class="btn-copy-mini" data-action="copy-city-name" data-city-name="' + escHtml(c.tripHotelName) + '">📋 都市名をコピー</button>' +
+              '</div>' +
+              '<div class="booking-links" style="margin-bottom:14px;">' +
+                '<a class="book-link bl-sky" href="' + u.sky + '" target="_blank" rel="noopener noreferrer">✈️ Skyscanner</a>' +
+                '<a class="book-link bl-tripf" href="' + u.tripF + '" target="_blank" rel="noopener noreferrer">🛫 Trip.com 航空券</a>' +
+                '<a class="book-link bl-triph" href="' + u.tripH + '" target="_blank" rel="noopener noreferrer">🏨 Trip.com ホテル</a>' +
+                '<a class="book-link bl-google" href="' + u.google + '" target="_blank" rel="noopener noreferrer">🌐 Googleフライト</a>' +
+                (c.cat === 'domestic' ? '<a class="book-link bl-rakuten" href="' + u.rakuten + '" target="_blank" rel="noopener noreferrer">🏮 楽天トラベル</a>' : '') +
+              '</div>' +
+              '<button type="button" class="btn-card btn-card-search" style="width:100%;" data-action="apply-to-search" data-id="' + c.id + '">🔝 上部のクイック検索にセットする</button>';
+          }
+        } catch (err) { console.error(err); }
+      }
+
+      /* ========================================================================
+         6. 徹底比較＆4ステップ進め方（5タブ）
+         ======================================================================== */
+      function renderCompare() {
+        try {
+          var el = $('cmp-content');
+          if (state.cmpTab === 'compare') {
+            el.innerHTML =
+              '<div class="info-card"><h3>🗓️ 準備期間の目安</h3>' +
+                '<div class="meter-row"><div class="meter-head"><span>🇯🇵 国内</span><span>1週間〜1ヶ月前</span></div><div class="meter-track"><div class="meter-fill" style="width:28%;background:#059669;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🌴 東南アジア</span><span>1〜2ヶ月前</span></div><div class="meter-track"><div class="meter-fill" style="width:58%;background:#0f766e;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🇨🇳 中国</span><span>1〜2ヶ月前</span></div><div class="meter-track"><div class="meter-fill" style="width:72%;background:#dc2626;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🌍 欧米・中東</span><span>2〜3ヶ月前</span></div><div class="meter-track"><div class="meter-fill" style="width:94%;background:#0284c7;"></div></div></div></div>' +
+              '<div class="info-card"><h3>💴 3泊4日の予算目安</h3>' +
+                '<div class="meter-row"><div class="meter-head"><span>🇯🇵 国内</span><span>4〜11万円</span></div><div class="meter-track"><div class="meter-fill" style="width:30%;background:#059669;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🌴 東南アジア</span><span>7〜17万円</span></div><div class="meter-track"><div class="meter-fill" style="width:52%;background:#0f766e;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🇨🇳 中国</span><span>7〜16万円</span></div><div class="meter-track"><div class="meter-fill" style="width:50%;background:#dc2626;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🌍 欧米・中東</span><span>18〜39万円</span></div><div class="meter-track"><div class="meter-fill" style="width:92%;background:#0284c7;"></div></div></div></div>' +
+              '<div class="info-card"><h3>📱 事前アプリ・登録重要度</h3>' +
+                '<div class="meter-row"><div class="meter-head"><span>🇯🇵 国内</span><span>低（Suica等）</span></div><div class="meter-track"><div class="meter-fill" style="width:35%;background:#059669;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🌍 欧米・中東</span><span>中（ESTA/ETA等）</span></div><div class="meter-track"><div class="meter-fill" style="width:72%;background:#0284c7;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🌴 東南アジア</span><span>高（Grab/入国登録）</span></div><div class="meter-track"><div class="meter-fill" style="width:86%;background:#0f766e;"></div></div></div>' +
+                '<div class="meter-row"><div class="meter-head"><span>🇨🇳 中国</span><span>必須（Alipay/eSIM）</span></div><div class="meter-track"><div class="meter-fill" style="width:98%;background:#dc2626;"></div></div></div></div>';
+          } else {
+            var data = {
+              overseas: [
+                ['1', '#0284c7', 'パスポート＆航空券', ['残存6ヶ月以上を確認', 'Skyscannerで最安日比較', 'ESTA/UK ETA等を確認'], '航空券は出発2〜3ヶ月前が狙い目。パスポートの氏名スペル間違いに注意。'],
+                ['2', '#0284c7', '通信・保険・決済', ['海外eSIMを事前購入', 'クレカ2枚(VISA/Master)', '海外旅行保険を確認'], 'クレカ付帯保険は「利用付帯（空港までの交通費決済等）」の条件を事前確認。'],
+                ['3', '#0284c7', '人気施設の事前予約', ['美術館・聖堂を予約', 'GoogleマップをDL', 'Eチケットをスマホ保存'], 'サグラダ・ファミリアやルーヴル美術館は数週間前の事前予約が必須。'],
+                ['4', '#0284c7', '空港到着＆出国', ['出発2.5〜3時間前に到着', '液体物100ml以下ルール', 'バッテリーは機内持込'], 'オンラインチェックインを24時間前に済ませると待ち時間を大幅短縮。']
+              ],
+              sea: [
+                ['1', '#0f766e', '電子入国登録＆ビザ', ['比:eTravel / 馬:MDAC', '星:SGアライバルカード', '越:45日以内ビザ免除'], '出発72時間前までにスマホで電子入国登録を済ませQRコードを保存しておくとスムーズ。'],
+                ['2', '#0f766e', '配車アプリ Grab導入', ['日本でSMS認証まで完了', '日本のクレカを紐付け', '空港からの移動に活用'], '東南アジア全域でぼったくり防止に最強。目的地をアプリ入力でき言葉の壁もなし。'],
+                ['3', '#0f766e', '気候・衛生・服装対策', ['虫除け＆高SPF日焼け止め', '冷房対策の薄手羽織もの', '寺院は肩・膝の露出NG'], '南国でも商業施設や電車内は極寒レベルに冷房が強いため長袖カーディガンが必須。'],
+                ['4', '#0f766e', '通信・両替・グルメ', ['アジア周遊eSIMを準備', '屋台用に少額現金を両替', '水道水は飲まずミネラル水'], '高級ホテルが日本の半額以下で泊まれる都市も多く、Trip.comでの比較がおすすめ。']
+              ],
+              china: [
+                ['1', '#dc2626', 'ビザ確認＆Trip.com', ['最新ビザ免除条件を確認', '宿・航空券はTrip.com', '高速鉄道も事前予約'], '中国国内ホテルは外国人宿泊可（外賓対応）の宿をTrip.comで選ぶと確実。'],
+                ['2', '#dc2626', 'Alipay＆WeChat Pay', ['日本でアプリ導入＆認証', '日本のクレカを紐付け', '地下鉄QR乗車を設定'], '現金が使えない店も多いため、AlipayとWeChat Payの2本立てが最も安心。'],
+                ['3', '#dc2626', 'VPN不要eSIM＆地図', ['香港/中国ローミングeSIM', '高徳地図(Amap)を導入', '故宮・兵馬俑を事前予約'], 'ローミングeSIMなら特別なVPN設定なしでLINE・Google・Instagramが使えます。'],
+                ['4', '#dc2626', '現地での快適ルール', ['パスポート常時携帯', '地下鉄は毎回手荷物検査', 'ポケットティッシュ常備'], '公衆トイレに紙がない場合があるため、ポケットティッシュを常に持ち歩くと安心。']
+              ],
+              domestic: [
+                ['1', '#059669', '交通＋宿の早割予約', ['航空券早割・新幹線パック', '楽天トラベルで立地確認', '沖縄北海道はレンタカー'], 'レンタカーは連休や夏休みは数ヶ月前に満車になるため、航空券と同時手配が鉄則。'],
+                ['2', '#059669', 'グルメ＆体験予約', ['人気居酒屋・名店を予約', '前売り電子チケット購入', '現地の天気と服装確認'], '京都の懐石や札幌の有名ジンギスカン店は1〜2週間前の予約が安心。'],
+                ['3', '#059669', 'ICカード＆身軽準備', ['モバイルSuicaチャージ', '充電器・折りたたみ傘', '荷物預け時間を確認'], '主要駅のコインロッカーは午前中に埋まるため、ホテル事前預けが便利。'],
+                ['4', '#059669', 'ゆとり移動＆満喫', ['空路60分前・新幹線20分前', 'ご当地グルメを満喫', '帰りの混雑時間に注意'], '空港お土産ショップのレジは出発30分前に混み合うため早めの購入を。']
+              ]
+            }[state.cmpTab];
+            var html = '';
+            for (var i = 0; i < data.length; i++) {
+              var s = data[i];
+              html += '<div class="info-card">' +
+                '<div class="step-badge" style="background:' + s[1] + ';">' + s[0] + '</div>' +
+                '<h3>' + s[2] + '</h3>' +
+                '<ul class="step-list">' + s[3].map(function (x) { return '<li>✓ ' + x + '</li>'; }).join('') + '</ul>' +
+                '<button type="button" class="acc-btn" data-action="toggle-acc"><span>💡 詳細を見る</span><span>＋</span></button>' +
+                '<div class="acc-body">' + s[4] + '</div>' +
+              '</div>';
+            }
+            el.innerHTML = html;
+          }
+        } catch (err) { console.error(err); }
+      }
+
+      /* ========================================================================
+         7. 持ち物チェックリスト（4モード・localStorage自動保存・SVGリング）
+         ======================================================================== */
+      function loadChecklist() {
+        try {
+          var raw = localStorage.getItem('tabinavi_checklist_v5');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.overseas && parsed.sea && parsed.china && parsed.domestic) return parsed;
+          }
+        } catch (err) {}
+        return JSON.parse(JSON.stringify(DEFAULT_CL));
+      }
+      function saveChecklist() {
+        try { localStorage.setItem('tabinavi_checklist_v5', JSON.stringify(state.clData)); } catch (err) {}
+      }
+      function renderChecklist() {
+        try {
+          var list = state.clData[state.clMode] || [];
+          var done = 0;
+          for (var i = 0; i < list.length; i++) { if (list[i].d) done++; }
+          var pct = list.length ? Math.round((done / list.length) * 100) : 0;
+          var labels = { overseas: '✈️ 海外一般モード', sea: '🌴 東南アジアモード', china: '🇨🇳 中国旅行モード', domestic: '🚅 国内旅行モード' };
+          $('cl-mode-label').textContent = labels[state.clMode];
+          $('cl-pct-text').textContent = pct + '%';
+          $('cl-count-text').textContent = done + ' / ' + list.length + ' 完了';
+          $('cl-ring-fg').style.strokeDashoffset = String(176 - (176 * pct / 100));
+
+          var html = '';
+          for (var j = 0; j < list.length; j++) {
+            var it = list[j];
+            html += '<div class="cl-item' + (it.d ? ' is-done' : '') + '">' +
+              '<button type="button" class="cl-toggle" data-action="cl-toggle" data-idx="' + j + '">' +
+                '<span class="cl-box-icon">' + (it.d ? '✓' : '') + '</span>' +
+                '<span class="cl-text">' + escHtml(it.t) + '</span>' +
+              '</button>' +
+              '<button type="button" class="cl-del" data-action="cl-delete" data-idx="' + j + '" aria-label="削除">✕</button>' +
+            '</div>';
+          }
+          $('cl-grid').innerHTML = html;
+        } catch (err) { console.error(err); }
+      }
+
+      /* ========================================================================
+         8. 45都市連動・旅行予算シミュレーター
+         ======================================================================== */
+      function renderBudget() {
+        try {
+          var c = getCity($('budget-city').value);
+          var mult = state.simGrade === 'budget' ? 0.78 : state.simGrade === 'luxury' ? 1.55 : 1.0;
+          var fMult = state.simGrade === 'budget' ? 0.85 : state.simGrade === 'luxury' ? 1.32 : 1.0;
+          var days = state.simNights + 1;
+          var rooms = Math.ceil(state.simPeople / 2);
+
+          var tr = Math.round(c.f * state.simPeople * fMult);
+          var ht = Math.round(c.h * state.simNights * rooms * mult);
+          var fd = Math.round(c.fd * days * state.simPeople * mult);
+          var ex = Math.round(c.ex * days * state.simPeople * mult);
+          var tot = tr + ht + fd + ex;
+
+          $('sim-nights-val').textContent = state.simNights + '泊' + days + '日';
+          $('sim-people-val').textContent = state.simPeople + '名';
+          $('sim-summary-label').textContent = c.name + '（' + state.simNights + '泊' + days + '日・' + state.simPeople + '名）推定合計';
+          $('sim-total-val').textContent = fmtYen(tot);
+          $('sim-per-val').textContent = '1人あたり ' + fmtYen(tot / state.simPeople);
+
+          $('bd-tr').textContent = fmtYen(tr);
+          $('bd-ht').textContent = fmtYen(ht);
+          $('bd-fd').textContent = fmtYen(fd);
+          $('bd-ex').textContent = fmtYen(ex);
+
+          $('bar-tr').style.width = (tr / tot * 100) + '%';
+          $('bar-ht').style.width = (ht / tot * 100) + '%';
+          $('bar-fd').style.width = (fd / tot * 100) + '%';
+          $('bar-ex').style.width = (ex / tot * 100) + '%';
+        } catch (err) { console.error(err); }
+      }
+
+      /* ========================================================================
+         9. 45都市ピッカー＆取扱説明書モーダル制御
+         ======================================================================== */
+      function renderPicker() {
+        try {
+          var curVal = $(state.pickerTarget).value;
+          var kw = state.pickerKw.trim().toLowerCase();
+          var html = '';
+          for (var i = 0; i < CITIES.length; i++) {
+            var c = CITIES[i];
+            if (state.pickerCat !== 'all' && c.cat !== state.pickerCat) continue;
+            if (kw && (c.name + c.sub + c.code).toLowerCase().indexOf(kw) === -1) continue;
+            html += '<button type="button" class="picker-item' + (c.id === curVal ? ' is-selected' : '') + '" data-action="pick-city" data-id="' + c.id + '">' +
+              '<strong>' + c.ic + ' ' + c.name + '</strong><span>' + c.sub + ' / ' + c.code + '</span></button>';
+          }
+          $('picker-grid').innerHTML = html || '<p style="grid-column:1/-1;text-align:center;padding:18px;font-weight:800;color:var(--muted);">一致する都市がありません</p>';
+        } catch (err) { console.error(err); }
+      }
+
+      function setManualChapter(ch) {
+        try {
+          state.manCh = Math.max(0, Math.min(6, Number(ch) || 0));
+          var chapters = $('man-body').querySelectorAll('.man-chapter');
+          var sideBtns = $('man-sidebar').querySelectorAll('button');
+          var pillBtns = $('man-pills').querySelectorAll('button');
+          for (var i = 0; i < chapters.length; i++) {
+            chapters[i].classList.toggle('is-active', i === state.manCh);
+            if (sideBtns[i]) sideBtns[i].classList.toggle('is-active', i === state.manCh);
+            if (pillBtns[i]) pillBtns[i].classList.toggle('is-active', i === state.manCh);
+          }
+          $('man-select').value = String(state.manCh);
+          $('man-page-info').textContent = (state.manCh + 1) + ' / 7';
+          $('man-prev').disabled = state.manCh === 0;
+          $('man-next').disabled = state.manCh === 6;
+          $('man-body').scrollTop = 0;
+        } catch (err) { console.error(err); }
+      }
+
+      function openModal(id) {
+        $(id).classList.add('is-open');
+        document.body.classList.add('modal-open');
+      }
+      function closeModal(id) {
+        $(id).classList.remove('is-open');
+        if (!document.querySelector('.modal-overlay.is-open')) {
+          document.body.classList.remove('modal-open');
+        }
+      }
+
+      /* ========================================================================
+         10. 初期セットアップ（try-catch保護）
+         ======================================================================== */
+      try {
+        var d1 = new Date(); d1.setDate(d1.getDate() + 30);
+        var d2 = new Date(d1); d2.setDate(d2.getDate() + 3);
+        $('dep-date').value = fmtIso(d1);
+        $('ret-date').value = fmtIso(d2);
+
+        state.clData = loadChecklist();
+        updateSearchLinks();
+        renderCities();
+        renderCompare();
+        renderChecklist();
+        renderBudget();
+      } catch (err) { console.error('Init error:', err); }
+
+      /* ========================================================================
+         11. 統一イベント委譲＆フォームリスナー（インラインonclickゼロ）
+         ======================================================================== */
+      document.addEventListener('click', function (e) {
+        try {
+          var el = e.target.closest('[data-action]');
+          if (!el) return;
+          var act = el.getAttribute('data-action');
+
+          if (act === 'backdrop-close') {
+            if (e.target === el) closeModal(el.getAttribute('data-modal'));
+          } else if (act === 'close-modal') {
+            closeModal(el.getAttribute('data-modal'));
+          } else if (act === 'open-manual') {
+            setManualChapter(0); openModal('manualModal');
+          } else if (act === 'man-ch') {
+            setManualChapter(el.getAttribute('data-ch'));
+          } else if (act === 'man-step') {
+            setManualChapter(state.manCh + Number(el.getAttribute('data-delta')));
+          } else if (act === 'print-manual') {
+            document.body.classList.add('is-printing-manual');
+            window.print();
+            setTimeout(function () { document.body.classList.remove('is-printing-manual'); }, 500);
+          } else if (act === 'toggle-faq') {
+            var item = el.closest('.faq-item');
+            if (item) {
+              var opened = item.classList.toggle('is-open');
+              var sp = el.querySelectorAll('span')[1];
+              if (sp) sp.textContent = opened ? '−' : '＋';
+            }
+          } else if (act === 'open-picker') {
+            state.pickerTarget = el.getAttribute('data-target') || 'dest';
+            state.pickerCat = 'all'; state.pickerKw = '';
+            $('picker-kw').value = '';
+            var pTabs = $('picker-cat-tabs').querySelectorAll('button');
+            for (var p = 0; p < pTabs.length; p++) pTabs[p].classList.toggle('is-active', p === 0);
+            renderPicker(); openModal('pickerModal');
+          } else if (act === 'picker-cat') {
+            state.pickerCat = el.getAttribute('data-cat');
+            var pBtns = $('picker-cat-tabs').querySelectorAll('button');
+            for (var pb = 0; pb < pBtns.length; pb++) pBtns[pb].classList.toggle('is-active', pBtns[pb] === el);
+            renderPicker();
+          } else if (act === 'pick-city') {
+            var cid = el.getAttribute('data-id');
+            $(state.pickerTarget).value = cid;
+            if (state.pickerTarget === 'dest') updateSearchLinks();
+            else renderBudget();
+            closeModal('pickerModal');
+          } else if (act === 'filter-cat') {
+            state.cat = el.getAttribute('data-cat'); state.sub = 'all';
+            var cBtns = $('cat-tabs').querySelectorAll('button');
+            for (var cb = 0; cb < cBtns.length; cb++) {
+              cBtns[cb].className = 'tab-btn';
+              if (cBtns[cb] === el) {
+                cBtns[cb].classList.add(state.cat === 'china' ? 'is-active-cn' : state.cat === 'sea' ? 'is-active-sea' : state.cat === 'domestic' ? 'is-active-jp' : 'is-active');
+              }
+            }
+            var sBtns = document.querySelectorAll('.subfilter-bar .sub-btn');
+            for (var sb = 0; sb < sBtns.length; sb++) sBtns[sb].classList.toggle('is-active', sBtns[sb].getAttribute('data-sub') === 'all');
+            renderCities();
+          } else if (act === 'filter-sub') {
+            state.sub = el.getAttribute('data-sub');
+            var parentBar = el.closest('.subfilter-bar');
+            if (parentBar) {
+              var barBtns = parentBar.querySelectorAll('.sub-btn');
+              for (var bb = 0; bb < barBtns.length; bb++) barBtns[bb].classList.toggle('is-active', barBtns[bb] === el);
+            }
+            renderCities();
+          } else if (act === 'open-detail') {
+            state.dmId = el.getAttribute('data-id'); state.dmTab = 'access';
+            renderDetailModal(); openModal('detailModal');
+          } else if (act === 'dm-tab') {
+            state.dmTab = el.getAttribute('data-tab');
+            renderDetailModal();
+          } else if (act === 'apply-to-search') {
+            $('dest').value = el.getAttribute('data-id');
+            updateSearchLinks(); closeModal('detailModal');
+            $('search-sec').scrollIntoView({ behavior: 'smooth' });
+          } else if (act === 'switch-cmp') {
+            state.cmpTab = el.getAttribute('data-tab');
+            var mBtns = $('cmp-tabs').querySelectorAll('button');
+            for (var mb = 0; mb < mBtns.length; mb++) {
+              mBtns[mb].className = 'tab-btn';
+              if (mBtns[mb] === el) {
+                mBtns[mb].classList.add(state.cmpTab === 'china' ? 'is-active-cn' : state.cmpTab === 'sea' ? 'is-active-sea' : state.cmpTab === 'domestic' ? 'is-active-jp' : 'is-active');
+              }
+            }
+            renderCompare();
+          } else if (act === 'toggle-acc') {
+            var body = el.nextElementSibling;
+            if (body) {
+              var isOpen = body.classList.toggle('is-open');
+              var s = el.querySelectorAll('span')[1];
+              if (s) s.textContent = isOpen ? '−' : '＋';
+            }
+          } else if (act === 'cl-mode') {
+            state.clMode = el.getAttribute('data-mode');
+            var clBtns = $('cl-mode-tabs').querySelectorAll('button');
+            for (var cl = 0; cl < clBtns.length; cl++) {
+              clBtns[cl].className = 'tab-btn';
+              if (clBtns[cl] === el) {
+                clBtns[cl].classList.add(state.clMode === 'china' ? 'is-active-cn' : state.clMode === 'sea' ? 'is-active-sea' : state.clMode === 'domestic' ? 'is-active-jp' : 'is-active');
+              }
+            }
+            renderChecklist();
+          } else if (act === 'cl-toggle') {
+            var idx = Number(el.getAttribute('data-idx'));
+            if (state.clData[state.clMode][idx]) {
+              state.clData[state.clMode][idx].d = !state.clData[state.clMode][idx].d;
+              saveChecklist(); renderChecklist();
+            }
+          } else if (act === 'cl-delete') {
+            state.clData[state.clMode].splice(Number(el.getAttribute('data-idx')), 1);
+            saveChecklist(); renderChecklist();
+          } else if (act === 'cl-uncheck-all') {
+            var list = state.clData[state.clMode];
+            for (var u = 0; u < list.length; u++) list[u].d = false;
+            saveChecklist(); renderChecklist();
+          } else if (act === 'cl-reset') {
+            state.clData[state.clMode] = JSON.parse(JSON.stringify(DEFAULT_CL[state.clMode]));
+            saveChecklist(); renderChecklist();
+          } else if (act === 'sim-step') {
+            var delta = Number(el.getAttribute('data-delta'));
+            if (el.getAttribute('data-key') === 'nights') state.simNights = Math.max(1, Math.min(14, state.simNights + delta));
+            else state.simPeople = Math.max(1, Math.min(8, state.simPeople + delta));
+            renderBudget();
+          } else if (act === 'sim-grade') {
+            state.simGrade = el.getAttribute('data-grade');
+            var gBtns = $('sim-grade-row').querySelectorAll('button');
+            for (var g = 0; g < gBtns.length; g++) gBtns[g].classList.toggle('is-active', gBtns[g] === el);
+            renderBudget();
+          } else if (act === 'copy-city-name') {
+            var cname = el.getAttribute('data-city-name') || '';
+            if (cname) copyTextWithFeedback(cname, el);
+          }
+        } catch (err) { console.error(err); }
+      });
+
+      document.addEventListener('change', function (e) {
+        var id = e.target.id;
+        if (id === 'origin' || id === 'dest' || id === 'dep-date' || id === 'ret-date' || id === 'travelers') {
+          updateSearchLinks();
+          renderCities();
+        } else if (id === 'budget-city') {
+          renderBudget();
+        } else if (id === 'man-select') {
+          setManualChapter(e.target.value);
+        }
+      });
+
+      $('city-search-kw').addEventListener('input', function (e) { state.kw = e.target.value; renderCities(); });
+      $('picker-kw').addEventListener('input', function (e) { state.pickerKw = e.target.value; renderPicker(); });
+      $('cl-add-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = $('cl-new-input').value.trim();
+        if (!val) return;
+        state.clData[state.clMode].push({ t: val, d: false });
+        $('cl-new-input').value = '';
+        saveChecklist(); renderChecklist();
+      });
+
+      window.addEventListener('afterprint', function () {
+        document.body.classList.remove('is-printing-manual');
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          var opens = document.querySelectorAll('.modal-overlay.is-open');
+          for (var i = 0; i < opens.length; i++) closeModal(opens[i].id);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
