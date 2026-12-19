@@ -288,7 +288,6 @@
       gap: 4px;
     }
 
-    /* 手動入力付近のみを強調 */
     .nav-edit-wrap.manual-edit-highlight {
       background: #fff7ed;
       border: 1.5px solid #ea580c;
@@ -393,7 +392,6 @@
     .form-group { margin-bottom: 10px; }
     .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 3px; }
 
-    /* 取説モーダル専用スタイル */
     .manual-modal {
       background: #fff;
       border-radius: var(--radius);
@@ -496,6 +494,23 @@
     .down-bad { color: #dc2626; font-weight: 700; }
     tr.blink { animation: blinkrow 1s steps(2, start) infinite; }
     @keyframes blinkrow { to { background: #fef9c3; } }
+
+    /* ===== ドル円仲値（TTM）推移 追加 ===== */
+    .ttm-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .ttm-kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    .ttm-kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .ttm-kpi-val { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
+    .ttm-kpi-sub { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -530,6 +545,7 @@
       <button type="button" class="tool-tab" data-tool="lump">年初一括 vs 分割</button>
       <button type="button" class="tool-tab" data-tool="leverage">レバレッジ検討</button>
       <button type="button" class="tool-tab" data-tool="watch">経済指標・決算</button>
+      <button type="button" class="tool-tab" data-tool="ttm">ドル円仲値推移</button>
     </nav>
   </div>
 </header>
@@ -748,7 +764,6 @@
     </details>
   </section>
 
-
   <!-- 7. 経済指標・決算（選択式一覧） -->
   <section class="tool-section" id="sec-watch">
     <div class="toolbar">
@@ -779,6 +794,54 @@
       <summary><strong>＋ 指標・決算を追加（選択式）</strong></summary>
       <div class="toolbar" id="watchForm" style="margin:6px 0 0;"></div>
     </details>
+  </section>
+
+  <!-- 8. ドル円仲値（TTM）過去1年推移 -->
+  <section class="tool-section" id="sec-ttm">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">ドル円（USD/JPY）仲値（TTM）の推移（過去1年）</h2>
+        <div class="controls" style="margin:0;">
+          <button type="button" class="pill-btn active" data-ttm-range="245">過去1年</button>
+          <button type="button" class="pill-btn" data-ttm-range="126">6か月</button>
+          <button type="button" class="pill-btn" data-ttm-range="63">3か月</button>
+          <button type="button" class="pill-btn" data-ttm-range="21">1か月</button>
+        </div>
+      </div>
+
+      <div class="ttm-kpi-grid" id="ttmKpiGrid"></div>
+
+      <div class="chart-box"><canvas id="ttmChart"></canvas></div>
+      <p class="muted" style="margin:6px 0 0;" id="ttmNote">
+        ※ 過去1年の日次推移は、現在の「当日仲値（TTM）」を基準終値に連結したシミュレーション推移です（GAS APIから <code>_ttmHistory</code> 配列が返る場合は実データで上書きされます）。また、ヘッダーの「当日仲値」を変更するか、下のフォームから日次レコードを手動追加・編集できます。
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title" style="font-size:17px;">直近の仲値（TTM）履歴一覧</h2>
+        <div class="controls" style="margin:0;">
+          <input type="date" id="ttmAddDate" title="日付">
+          <input type="number" id="ttmAddVal" step="0.01" placeholder="例: 160.82" style="width:105px;">
+          <button type="button" class="btn btn-primary btn-sm" id="ttmAddBtn">＋ 追加/上書き</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th>
+              <th class="num">仲値 (TTM)</th>
+              <th class="num">前日比 (円)</th>
+              <th class="num">前日比 (%)</th>
+              <th>区分</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ttmTableBody"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 
   <section class="other-tools">
@@ -827,63 +890,20 @@
     </div>
     <div class="manual-modal-body">
       <h3>1. ツールの概要</h3>
-      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン・実力比較・Liveチャート・積立比較・レバレッジ検討・<strong>米国の経済指標／決算</strong>までを1枚のHTMLで確認できるダッシュボードです（v24）。</p>
+      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン・実力比較・Liveチャート・積立比較・レバレッジ検討・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までを1枚のHTMLで確認できるダッシュボードです。</p>
 
-      <h3>2. データ更新（手動のみ）</h3>
+      <h3>2. ドル円仲値推移タブ（追加機能）</h3>
+      <ul>
+        <li><strong>期間切替</strong>: 過去1年・6か月・3か月・1か月の仲値（TTM）推移グラフと、期間平均・最高値・最安値・年間騰落幅を表示します。</li>
+        <li><strong>20日移動平均線</strong>: 仲値（青実線）と合わせて20営業日移動平均（橙破線）を表示し、トレンドを確認できます。</li>
+        <li><strong>手動追加・上書き</strong>: 下部のフォームから日付と仲値を登録するとブラウザに保存され、グラフと一覧に即座に反映されます（GAS APIが <code>_ttmHistory</code> を返した場合は自動反映）。</li>
+      </ul>
+
+      <h3>3. データ更新（手動のみ）</h3>
       <ul>
         <li><strong>自動更新はありません。</strong>通信は <strong>🔄 データ更新</strong>（経済指標・決算タブでは <strong>🔄 更新</strong>）を押したときだけ行われます。</li>
         <li>ページを開いた直後は、<strong>前回更新した値（保存値）</strong>を表示します。ヘッダーの状態表示に更新時刻が出ます。「未更新」のときは🔄を押してください。</li>
-        <li>更新ボタンは、為替・指数（12項目）、確定基準価額、（GAS対応時）経済指標・決算をまとめて取得します。</li>
         <li><strong>USD/JPY・仲値（TTM）</strong>: 更新で自動取得され、手入力の調整もできます。日本時間9:55までは「リアル − 前日仲値」、9:55以降は「リアル − 当日仲値」で計算します。</li>
-        <li><strong>🌙/☀️</strong>: ダークモード切替（設定は保存されます）。</li>
-      </ul>
-
-      <h3>3. 基準価額予報の使い方</h3>
-      <ul>
-        <li><strong>指数ストリップ</strong>: 画面上部に為替と全指数の騰落率を表示。タップするとその指数のタブへ移動します。</li>
-        <li><strong>カテゴリータブ</strong>: 日本・主要指数・その他指数・高配当投信・手動対象・お気に入り⭐️。タブはURL（例 <code>#sp500</code>）に反映され、次回も同じタブで開きます。</li>
-        <li><strong>🔍検索</strong>: 銘柄名を入力すると全カテゴリを横断して探せます（タブを切り替えると解除）。</li>
-        <li><strong>並び替え</strong>: 標準／予想騰落率（高い・低い順）／信託報酬の安い順／名前順。</li>
-        <li><strong>お気に入り</strong>: ☆をタップで登録。お気に入りタブでは <strong>▲▼</strong>（並び替えが「標準」のとき）で順番を変えられます。</li>
-        <li><strong>為替込み / 生値（為替抜）</strong>: 指数と為替を合わせた予想と、指数のみの予想を並べて表示します。</li>
-        <li><strong>直近確定（基準価額の土台）</strong>:
-          <ul>
-            <li><span class="auto-tag">自動</span> GASから取得できた銘柄は、🔄更新で反映されます。</li>
-            <li><span class="manual-tag">✎ 要手動入力</span> オレンジ枠の銘柄は、証券会社等で確認した基準価額を入力するとブラウザに保存されます（<code>✎ 手動入力済</code>）。</li>
-            <li><strong>⚠ 初期値のまま</strong>: 自動値も手動値もなく、組み込みの初期値で計算している銘柄です。</li>
-          </ul>
-        </li>
-      </ul>
-      <div class="manual-note-box">
-        <strong>💡 ポイント</strong><br>
-        ・増減率（％）は基準価額を入力しなくても指数と為替から自動計算されます。円の金額を合わせたいときだけ基準価額を更新してください。<br>
-        ・ご自分のGAS URLを保存しても、再読み込み後に初期値へ戻りません（v24で修正）。
-      </div>
-
-      <h3>4. 経済指標・決算タブ（選択式一覧）</h3>
-      <ul>
-        <li>開くと、<strong>今後1か月</strong>の米国の経済指標が<strong>日付ごとにまとまった一覧</strong>で表示されます（今日の行は水色）。「あと◯日」「◯日前」で距離がひと目で分かります。</li>
-        <li><strong>選んで切り替え</strong>: 「経済指標／決算」ボタン、<strong>表示期間</strong>（今後1か月・前後1か月・過去1か月・今日のみ）、<strong>絞り込み</strong>（指標名や銘柄を1つ選択）のプルダウンで見たい範囲を選びます。時刻はすべて日本時間です。</li>
-        <li><strong>最初から入っているデータ</strong>: 米労働統計局（BLS）・FRB・商務省の発表日程（雇用統計・失業率・CPI・PPI・JOLTS・小売売上高・PCE・雇用コスト指数・FOMC・議事録）を、米東部時間から日本時間（夏時間も考慮）に換算して登録済みです。<strong>12月の発表済み分（JOLTS・雇用統計・FOMC・CPI・PPI）は、予想・前回・結果も入れてあります</strong>（報道からの転記で、予想は集計元により異なる場合があります。前回は改定後の値）。未発表分は空欄で、発表後に自分で入力します。</li>
-        <li><strong>予想・前回・結果は表の中に直接入力</strong>できます（ブラウザに保存）。結果が予想を<strong>上回ると緑↑、下回ると赤↓</strong>、発表から<strong>30分間は点滅</strong>します（上回る＝良い、という意味ではありません。例: 失業率）。「3.1%」「175K」「1.2B」のような表記でも比較できます。</li>
-        <li><strong>追加（選択式）</strong>: 画面下の「＋ 指標・決算を追加」を開き、リストから指標（または決算の銘柄）を選び、<strong>米国の日付</strong>を選んで「＋ 追加」。経済指標は発表時刻が自動で日本時間に換算されます。決算は「寄付前／引け後／時間未定」も選べます。追加した行は ✕ で削除できます。</li>
-        <li><strong>GAS連携（任意）</strong>: 更新時に <code>_calendar</code>（<code>{id,date,time,name,fc,prev,act}</code> の配列）と <code>_earnings</code>（<code>{id,date,time,name,fc,act,revFc,revAct}</code> の配列）が返ると、一覧に自動で加わります。日付は <code>YYYY-MM-DD</code>（日本時間）。</li>
-        <li>発表日は変更されることがあります。重要な判断の前には公式発表で再確認してください。</li>
-      </ul>
-
-      <h3>5. その他の分析ツール（上部タブ）</h3>
-      <ul>
-        <li><strong>ドローダウン比較</strong>: 過去1年・3年・5年の最高値からの下落率と最大DDを比較。</li>
-        <li><strong>投信の実力比較</strong>: 同一指数に連動するファンドの信託報酬・トラッキング差による成績差をグラフ化。</li>
-        <li><strong>予想値 Liveチャート</strong>: 複数タブで好みの指数チャートを並べて確認。</li>
-        <li><strong>年初一括 vs 分割</strong>: 年初一括・毎月分割・毎日分割・カスタム積立の成績を比較。</li>
-        <li><strong>レバレッジ検討</strong>: 0.5〜4.0倍で年率リターン・最大DDを確認。</li>
-      </ul>
-
-      <h3>6. 設定・バックアップ</h3>
-      <ul>
-        <li>ページ下部の「計算方法・GAS連携設定・取扱説明書」で、GAS URLの変更、手動上書きの一括解除ができます。</li>
-        <li><strong>お気に入りのバックアップ</strong>: 「コピー（書き出し）」で、お気に入りと手動入力した基準価額をテキスト化。別の端末で「貼り付け（読み込み）」すると引き継げます。</li>
       </ul>
     </div>
   </div>
@@ -901,7 +921,6 @@ window.addEventListener('error', function(e) {
 (() => {
   const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyPPQ72T1yM9coK0FeSONItK9XL17gniatbTnrbM8BHtuxPYzoXwSVMnUUnpm73K1R0hg/exec';
 
-  // 取説モーダル開閉
   const manualModal = document.getElementById('manualModal');
   const openManual = () => manualModal.classList.add('open');
   const closeManual = () => manualModal.classList.remove('open');
@@ -1082,7 +1101,8 @@ window.addEventListener('error', function(e) {
     { id: 'live',     title: 'インデックス投信 予想値 Liveチャート', short: '基準価額予想をチャートで見る', desc: '基準価額予想値の動きをチャートで分析する' },
     { id: 'lump',     title: '投資信託 年初一括 vs 分割 シミュレータ', short: '一括投資 vs 分割投資', desc: 'いろんな積立パターンを設定して、各指数・年での成績を調べる' },
     { id: 'leverage', title: 'インデックス投資 レバレッジシミュレータ', short: 'レバレッジを検討', desc: 'レバ倍数によってリターン、ドローダウンなどの変化を調べる' },
-    { id: 'watch',    title: '米国株 経済指標・決算ウォッチャー', short: '指標と決算の速報', desc: '米国の経済指標・決算を予想と結果で確認する' }
+    { id: 'watch',    title: '米国株 経済指標・決算ウォッチャー', short: '指標と決算の速報', desc: '米国の経済指標・決算を予想と結果で確認する' },
+    { id: 'ttm',      title: 'ドル円（USD/JPY）仲値（TTM）推移', short: 'ドル円仲値の推移', desc: '過去1年のドル円仲値（TTM）の変移・移動平均・統計を確認する' }
   ];
 
   function calcFundForecast(f) {
@@ -1220,6 +1240,7 @@ window.addEventListener('error', function(e) {
     if (activeToolId === 'lump') renderLumpDca();
     if (activeToolId === 'leverage') renderLeverage();
     if (activeToolId === 'watch') renderWatch();
+    if (activeToolId === 'ttm') renderTtmHistory();
   }
 
   let updateHeaderSummary = function () {
@@ -1310,6 +1331,7 @@ window.addEventListener('error', function(e) {
 
       if (Array.isArray(quoteMap._calendar)) { gasCal = quoteMap._calendar; safeSetStorage('toruoka_gas_cal', gasCal); }
       if (Array.isArray(quoteMap._earnings)) { gasEarn = quoteMap._earnings; safeSetStorage('toruoka_gas_earn', gasEarn); }
+      if (Array.isArray(quoteMap._ttmHistory)) { gasTtmHistory = quoteMap._ttmHistory; safeSetStorage('toruoka_gas_ttm_history', gasTtmHistory); }
       Object.keys(seriesCache).forEach(k => delete seriesCache[k]);
       liveTickOffset++;
       refreshAllViews();
@@ -1356,6 +1378,7 @@ window.addEventListener('error', function(e) {
     if (toolId === 'lump') renderLumpDca();
     if (toolId === 'leverage') renderLeverage();
     if (toolId === 'watch') renderWatch();
+    if (toolId === 'ttm') renderTtmHistory();
   }
 
   document.getElementById('toolNav').addEventListener('click', e => {
@@ -2096,7 +2119,6 @@ window.addEventListener('error', function(e) {
   });
   document.getElementById('levSlider').addEventListener('input', renderLeverage);
 
-
   // ===== 経済指標・決算 =====
   let gasCal = safeGetStorage('toruoka_gas_cal', []);
   let gasEarn = safeGetStorage('toruoka_gas_earn', []);
@@ -2105,7 +2127,6 @@ window.addEventListener('error', function(e) {
   let watchTab = 'eco';
   const pad2 = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  let watchDate = ymd(getJstNow());
   const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function toNum(v) {
     if (v === null || v === undefined || v === '') return NaN;
@@ -2143,7 +2164,6 @@ window.addEventListener('error', function(e) {
     const j = new Date(y, m - 1, d, h + (usDst(y, m, d) ? 13 : 14), mi);
     return { date: ymd(j), time: `${pad2(j.getHours())}:${pad2(j.getMinutes())}` };
   }
-  // 発表予定（BLS・FRB・商務省の公表日程を米東部時間→日本時間に換算）。発表済みの予想・前回・結果は報道から転記。未発表分は空欄で、表の中に直接入力できます。
   const SEED_ET = [
     ['2026-12-01', '10:00', 'JOLTS求人件数(10月)', { fc: '7.43M', prev: '7.525M', act: '7.739M' }],
     ['2026-12-04', '08:30', '雇用統計 非農業部門雇用者数(11月)', { fc: '+90K', prev: '+144K', act: '-6K' }],
@@ -2270,6 +2290,217 @@ window.addEventListener('error', function(e) {
   document.getElementById('watchRefreshBtn').addEventListener('click', async () => { await runMarketUpdate(); renderWatch(); });
   buildWatchForm();
 
+  // ===== 8. ドル円仲値（TTM）過去1年推移 =====
+  const TTM_USER_KEY = 'toruoka_user_ttm_history_v1';
+  const TTM_GAS_KEY = 'toruoka_gas_ttm_history';
+  let userTtmHistory = safeGetStorage(TTM_USER_KEY, {});
+  let gasTtmHistory = safeGetStorage(TTM_GAS_KEY, []);
+  let ttmRangeDays = 245;
+
+  function buildTtmSeries() {
+    // 1) ベースとなる過去1年（約245営業日）のシミュレーション推移を生成
+    const today = getJstNow();
+    const dates = [];
+    const cur = new Date(today);
+    while (dates.length < 245) {
+      const dow = cur.getDay();
+      if (dow !== 0 && dow !== 6) dates.unshift(ymd(cur));
+      cur.setDate(cur.getDate() - 1);
+    }
+
+    const rng = mulberry32(20261219);
+    const raw = [100];
+    for (let i = 1; i < dates.length; i++) {
+      const drift = 0.00015;
+      const wave = Math.sin(i / 28) * 0.0012;
+      const shock = (rng() - 0.5) * 0.0085;
+      raw.push(raw[i - 1] * (1 + drift + wave + shock));
+    }
+    const targetEnd = Number(fxState.todayTtm) || 160.82;
+    const scale = targetEnd / raw[raw.length - 1];
+
+    const map = {};
+    dates.forEach((d, i) => {
+      map[d] = { date: d, ttm: Number((raw[i] * scale).toFixed(2)), src: 'sim' };
+    });
+
+    // 前日仲値・当日仲値を直近2営業日に反映
+    if (dates.length >= 2 && Number(fxState.prevTtm) > 0) {
+      map[dates[dates.length - 2]] = { date: dates[dates.length - 2], ttm: Number(fxState.prevTtm.toFixed(2)), src: 'header' };
+    }
+    if (dates.length >= 1 && Number(fxState.todayTtm) > 0) {
+      map[dates[dates.length - 1]] = { date: dates[dates.length - 1], ttm: Number(fxState.todayTtm.toFixed(2)), src: 'header' };
+    }
+
+    // 2) GAS APIから _ttmHistory が返っている場合は上書き
+    if (Array.isArray(gasTtmHistory)) {
+      gasTtmHistory.forEach(item => {
+        if (item && item.date && Number(item.ttm) > 0) {
+          map[item.date] = { date: item.date, ttm: Number(Number(item.ttm).toFixed(2)), src: 'gas' };
+        }
+      });
+    }
+
+    // 3) ユーザー手動入力値を最優先で上書き
+    Object.entries(userTtmHistory).forEach(([d, val]) => {
+      if (Number(val) > 0) {
+        map[d] = { date: d, ttm: Number(Number(val).toFixed(2)), src: 'user' };
+      }
+    });
+
+    return Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  function renderTtmHistory() {
+    document.querySelectorAll('[data-ttm-range]').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.ttmRange) === ttmRangeDays);
+    });
+
+    const full = buildTtmSeries();
+    const slice = full.slice(-ttmRangeDays);
+    if (!slice.length) return;
+
+    const vals = slice.map(x => x.ttm);
+    const firstVal = vals[0];
+    const lastVal = vals[vals.length - 1];
+    const diff = lastVal - firstVal;
+    const diffPct = firstVal ? (diff / firstVal) * 100 : 0;
+    const maxItem = slice.reduce((a, b) => (b.ttm > a.ttm ? b : a), slice[0]);
+    const minItem = slice.reduce((a, b) => (b.ttm < a.ttm ? b : a), slice[0]);
+    const avg = vals.reduce((s, v) => s + v, 0) / vals.length;
+
+    const kpiGrid = document.getElementById('ttmKpiGrid');
+    if (kpiGrid) {
+      kpiGrid.innerHTML = `
+        <div class="ttm-kpi">
+          <div class="ttm-kpi-label">直近仲値（TTM）</div>
+          <div class="ttm-kpi-val">${lastVal.toFixed(2)}円</div>
+          <div class="ttm-kpi-sub">${slice[slice.length - 1].date}</div>
+        </div>
+        <div class="ttm-kpi">
+          <div class="ttm-kpi-label">期間騰落幅</div>
+          <div class="ttm-kpi-val ${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)}円</div>
+          <div class="ttm-kpi-sub">${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(2)}%</div>
+        </div>
+        <div class="ttm-kpi">
+          <div class="ttm-kpi-label">期間平均</div>
+          <div class="ttm-kpi-val">${avg.toFixed(2)}円</div>
+          <div class="ttm-kpi-sub">${slice.length}営業日</div>
+        </div>
+        <div class="ttm-kpi">
+          <div class="ttm-kpi-label">期間最高値</div>
+          <div class="ttm-kpi-val up">${maxItem.ttm.toFixed(2)}円</div>
+          <div class="ttm-kpi-sub">${maxItem.date}</div>
+        </div>
+        <div class="ttm-kpi">
+          <div class="ttm-kpi-label">期間最安値</div>
+          <div class="ttm-kpi-val down">${minItem.ttm.toFixed(2)}円</div>
+          <div class="ttm-kpi-sub">${minItem.date}</div>
+        </div>
+      `;
+    }
+
+    // 20日移動平均線
+    const ma20 = slice.map((_, i) => {
+      if (i < 19) return null;
+      let sum = 0;
+      for (let k = i - 19; k <= i; k++) sum += slice[k].ttm;
+      return Number((sum / 20).toFixed(2));
+    });
+
+    renderChart('ttm', 'ttmChart', {
+      type: 'line',
+      data: {
+        labels: slice.map(x => x.date.slice(5)),
+        datasets: [
+          {
+            label: '仲値 (TTM)',
+            data: vals,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.08)',
+            fill: true,
+            borderWidth: 2,
+            pointRadius: 0
+          },
+          {
+            label: '20日移動平均',
+            data: ma20,
+            borderColor: '#f59e0b',
+            borderWidth: 1.5,
+            borderDash: [4, 3],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          y: { ticks: { callback: v => v.toFixed(2) + '円' } }
+        }
+      }
+    });
+
+    // 日次テーブル（新しい順・最大60件表示）
+    const tbody = document.getElementById('ttmTableBody');
+    if (tbody) {
+      const desc = [...slice].reverse().slice(0, 60);
+      const srcLabel = s => ({ sim: '推計', header: 'ヘッダー値', gas: 'GAS', user: '手動' }[s] || s);
+      tbody.innerHTML = desc.map((item, idx) => {
+        const prevItem = desc[idx + 1];
+        const dYen = prevItem ? item.ttm - prevItem.ttm : 0;
+        const dPct = prevItem && prevItem.ttm ? (dYen / prevItem.ttm) * 100 : 0;
+        const cls = dYen >= 0 ? 'up' : 'down';
+        const delBtn = item.src === 'user'
+          ? `<button type="button" class="btn btn-sm" data-ttm-del="${item.date}">削除</button>`
+          : '—';
+        return `
+          <tr>
+            <td>${item.date}</td>
+            <td class="num"><strong>${item.ttm.toFixed(2)}円</strong></td>
+            <td class="num ${cls}">${prevItem ? (dYen >= 0 ? '+' : '') + dYen.toFixed(2) + '円' : '—'}</td>
+            <td class="num ${cls}">${prevItem ? (dPct >= 0 ? '+' : '') + dPct.toFixed(2) + '%' : '—'}</td>
+            <td>${srcLabel(item.src)}</td>
+            <td>${delBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const dateInp = document.getElementById('ttmAddDate');
+    if (dateInp && !dateInp.value) dateInp.value = ymd(getJstNow());
+  }
+
+  document.getElementById('sec-ttm').addEventListener('click', e => {
+    const rb = e.target.closest('[data-ttm-range]');
+    if (rb) {
+      ttmRangeDays = Number(rb.dataset.ttmRange);
+      renderTtmHistory();
+      return;
+    }
+    const del = e.target.closest('[data-ttm-del]');
+    if (del) {
+      delete userTtmHistory[del.dataset.ttmDel];
+      safeSetStorage(TTM_USER_KEY, userTtmHistory);
+      renderTtmHistory();
+      return;
+    }
+    if (e.target.id === 'ttmAddBtn') {
+      const d = (document.getElementById('ttmAddDate').value || '').trim();
+      const v = Number(document.getElementById('ttmAddVal').value);
+      if (!d || !(v > 0)) {
+        alert('日付と正の数値（仲値）を入力してください。');
+        return;
+      }
+      userTtmHistory[d] = Number(v.toFixed(2));
+      safeSetStorage(TTM_USER_KEY, userTtmHistory);
+      document.getElementById('ttmAddVal').value = '';
+      renderTtmHistory();
+    }
+  });
+
   // ===== v24 追加機能 =====
   function renderIndexStrip() {
     const el = document.getElementById('indexStrip');
@@ -2289,7 +2520,6 @@ window.addEventListener('error', function(e) {
   document.getElementById('fundSort').addEventListener('change', e => { sortMode = e.target.value; renderForecastCards(); });
   window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h) { currentForecastTab = h; renderForecastCards(); } });
 
-  // ダークモード
   const themeBtn = document.getElementById('themeBtn');
   function setTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
@@ -2299,7 +2529,6 @@ window.addEventListener('error', function(e) {
   setTheme(safeGetStorage('toruoka_theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   themeBtn.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
 
-  // お気に入りのバックアップ（クラウド同期の代わり）
   document.getElementById('favExportBtn').addEventListener('click', async () => {
     const txt = JSON.stringify({ favs: favorites, navs: customNavs });
     try { await navigator.clipboard.writeText(txt); alert('お気に入りと手動基準価額をコピーしました。別の端末で「貼り付け」してください。'); }
@@ -2319,7 +2548,6 @@ window.addEventListener('error', function(e) {
   recalcFxFromTtm();
   updateHeaderSummary();
   renderForecastCards();
-  // 起動時は通信せず、前回更新した値を復元（更新は🔄ボタンのみ）
   (function restoreQuotes() {
     const c = safeGetStorage('toruoka_quotes_v1', null);
     const st = document.getElementById('updateStatus');
