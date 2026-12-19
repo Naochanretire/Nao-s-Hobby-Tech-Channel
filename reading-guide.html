@@ -1,0 +1,3043 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web読み物＆青空文庫 総合ポータル</title>
+
+  <!-- Google Fonts: Noto Serif JP（明朝体）＆ Noto Sans JP（ゴシック体） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind カスタムテーマ（和モダン・書斎カラーパレット） -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            washi: '#F9F7F2',       // 生成り背景
+            washiDark: '#EFECE4',   // 少し濃い生成り
+            sumi: '#2B2B2B',        // 墨色テキスト
+            sumiLight: '#5C5A56',   // 薄い墨色
+            ai: '#2D4B73',          // 藍（メインアクセント）
+            aiLight: '#EBF0F6',     // 淡い藍
+            enji: '#9E3B33',        // 臙脂（お気に入り・強調）
+            enjiLight: '#F9ECEB',   // 淡い臙脂
+            matcha: '#4A6B53',      // 抹茶（読了・訪問済み）
+            matchaLight: '#ECF3EE', // 淡い抹茶
+            kitsune: '#A67C37',     // 金茶（時間・ユーモア系アクセント）
+            kitsuneLight: '#F9F3E6' // 淡い金茶
+          },
+          fontFamily: {
+            serif: ['"Noto Serif JP"', '"Hiragino Mincho ProN"', '"Yu Mincho"', 'serif'],
+            sans: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"Meiryo"', 'sans-serif'],
+          },
+          boxShadow: {
+            'book': '0 3px 16px -2px rgba(43, 43, 43, 0.06), 0 1px 4px -1px rgba(43, 43, 43, 0.04)',
+            'book-hover': '0 10px 26px -4px rgba(43, 43, 43, 0.10), 0 4px 10px -2px rgba(43, 43, 43, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 和紙のような落ち着いた背景トーン */
+    body {
+      background-color: #F9F7F2;
+      color: #2B2B2B;
+      background-image: radial-gradient(rgba(43, 43, 43, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+
+    /* スクロールバーの調整 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFECE4;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C5BFB3;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A49D90;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* モーダル＆トーストアニメーション */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: fadeInScale 0.22s ease-out forwards;
+    }
+
+    @keyframes slideUpToast {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .animate-toast {
+      animation: slideUpToast 0.24s ease-out forwards;
+    }
+
+    /* =====================================================================
+       青空文庫ダイレクトリーダー専用スタイル
+       ===================================================================== */
+    /* 配色テーマ */
+    .reader-theme-washi {
+      background-color: #F7F4EC;
+      color: #262523;
+    }
+    .reader-theme-white {
+      background-color: #FFFFFF;
+      color: #1F1F1F;
+    }
+    .reader-theme-sepia {
+      background-color: #EFE5D1;
+      color: #3B2E22;
+    }
+    .reader-theme-dark {
+      background-color: #1C1D20;
+      color: #DFDCD4;
+    }
+
+    /* 縦書き / 横書き モード */
+    .reader-body-vertical {
+      writing-mode: vertical-rl;
+      -webkit-writing-mode: vertical-rl;
+      text-orientation: mixed;
+      height: 100%;
+      padding: 2.2rem 2.5rem 2.2rem 3.5rem;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .reader-body-horizontal {
+      writing-mode: horizontal-tb;
+      -webkit-writing-mode: horizontal-tb;
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: 2.2rem 1.5rem 5rem 1.5rem;
+    }
+
+    /* 文字サイズ */
+    .reader-size-sm { font-size: 0.95rem; }
+    .reader-size-md { font-size: 1.125rem; }
+    .reader-size-lg { font-size: 1.3rem; }
+    .reader-size-xl { font-size: 1.5rem; }
+
+    /* 行間 */
+    .reader-leading-normal { line-height: 1.95; letter-spacing: 0.04em; }
+    .reader-leading-wide   { line-height: 2.35; letter-spacing: 0.06em; }
+
+    /* ルビ表示 ON / OFF */
+    .reader-ruby-off rt,
+    .reader-ruby-off rp {
+      display: none !important;
+    }
+    .reader-content rt {
+      font-size: 0.56em;
+      opacity: 0.85;
+      font-weight: 400;
+    }
+
+    /* 本文内の見出し・段落・傍点・罫線スタイル */
+    .reader-content .reader-book-header {
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid currentColor;
+      opacity: 0.92;
+    }
+    .reader-body-vertical .reader-book-header {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      margin-left: 2.8rem;
+      padding-left: 1.6rem;
+      border-left: 1px solid currentColor;
+    }
+    .reader-content h1.book-title {
+      font-size: 1.55em;
+      font-weight: 700;
+      margin-bottom: 0.5em;
+    }
+    .reader-content p.book-author {
+      font-size: 1.0em;
+      opacity: 0.8;
+    }
+    .reader-content h2,
+    .reader-content h3,
+    .reader-content h4,
+    .reader-content .o-midashi,
+    .reader-content .naka-midashi,
+    .reader-content .ko-midashi {
+      font-weight: 700;
+      margin: 1.4em 0 0.8em;
+    }
+    .reader-body-vertical .reader-content h2,
+    .reader-body-vertical .reader-content h3,
+    .reader-body-vertical .reader-content h4,
+    .reader-body-vertical .reader-content .o-midashi,
+    .reader-body-vertical .reader-content .naka-midashi,
+    .reader-body-vertical .reader-content .ko-midashi {
+      margin: 0 1.4em 0 0.8em;
+    }
+    .reader-content .sesame_dot,
+    .reader-content em.sesame_dot {
+      font-style: normal;
+      text-emphasis: filled sesame;
+      -webkit-text-emphasis: filled sesame;
+    }
+    .reader-content .notes {
+      font-size: 0.78em;
+      opacity: 0.65;
+    }
+    .reader-content p {
+      margin-bottom: 0.35em;
+    }
+    .reader-body-vertical .reader-content p {
+      margin-bottom: 0;
+      margin-left: 0.25em;
+    }
+  
+    /* 使い方ガイド：章タブの状態 */
+    .howto-tab { color: #5C5A56; border-color: transparent; transition: color .15s, border-color .15s, background-color .15s; }
+    .howto-tab:hover { color: #2D4B73; background-color: #EBF0F6; }
+    .howto-tab[aria-selected="true"] { color: #2D4B73; border-color: #2D4B73; font-weight: 700; }
+    #howto-body details > summary::-webkit-details-marker { display: none; }
+    #howto-body code, #howto-body kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-ai/20 selection:text-ai">
+
+  <!-- ヘッダーエリア -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 pb-3.5">
+        <!-- タイトル・ブランド -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-ai text-washi flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wide text-sumi leading-snug">
+              Web読み物＆青空文庫 総合ポータル
+            </h1>
+            <p class="text-xs text-sumiLight mt-0.5">
+              厳選17サイト × 10分名作短編8作品 × 青空文庫ダイレクトリーダー内蔵
+            </p>
+          </div>
+        </div>
+
+        <!-- アクションボタン群 -->
+        <div class="flex items-center gap-2.5 self-start md:self-auto">
+          <button id="btn-open-howto" type="button" aria-haspopup="dialog" aria-controls="modal-howto"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-aiLight text-ai border border-ai/25 text-xs sm:text-sm font-bold hover:bg-ai/10 active:scale-[0.98] transition-all cursor-pointer">
+            <span aria-hidden="true" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-ai text-white text-[11px] font-bold leading-none">?</span><span>使い方ガイド</span>
+          </button>
+
+          <button id="btn-info-refresh" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-matchaLight text-matcha border border-matcha/25 text-xs sm:text-sm font-medium hover:bg-matcha/10 active:scale-[0.98] transition-all cursor-pointer">
+            <span aria-hidden="true">↻</span><span>情報更新</span>
+          </button>
+
+          <button id="btn-random-pick" type="button"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-enji text-white text-xs sm:text-sm font-medium shadow-sm hover:bg-enji/90 active:scale-[0.98] transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+            </svg>
+            <span>今日の1本を提案</span>
+          </button>
+
+          <button id="btn-open-backup" type="button" title="バックアップ・復元"
+            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white text-sumi border border-stone-300/80 text-xs sm:text-sm font-medium hover:bg-washiDark active:scale-[0.98] transition-all cursor-pointer">
+            <span aria-hidden="true">💾</span><span class="hidden sm:inline">保存/復元</span>
+          </button>
+
+          <button id="btn-open-add" type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-washiDark text-sumi border border-stone-300/80 text-xs sm:text-sm font-medium hover:bg-stone-200/70 active:scale-[0.98] transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>追加登録</span>
+          </button>
+        </div>
+      </div>
+      <p id="info-refresh-status" class="text-[11px] text-sumiLight pb-2" role="status" aria-live="polite">掲載情報はこのHTMLに収録された内容です。情報更新で表示を再読み込みできます。</p>
+
+      <!-- 6つのメインタブナビゲーション -->
+      <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-t border-stone-100" aria-label="メインナビゲーション">
+        <button data-tab="all" type="button"
+          class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5">
+          <span>すべて</span>
+          <span id="badge-all-count" class="text-[11px] px-2 py-0.5 rounded-full bg-stone-200/80 text-sumiLight">25</span>
+        </button>
+        <button data-tab="sites" type="button"
+          class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5">
+          <span>Web読み物サイト</span>
+          <span id="badge-sites-count" class="text-[11px] px-2 py-0.5 rounded-full bg-stone-200/80 text-sumiLight">17</span>
+        </button>
+        <button data-tab="stories" type="button"
+          class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5">
+          <span>青空文庫 10分短編</span>
+          <span id="badge-stories-count" class="text-[11px] px-2 py-0.5 rounded-full bg-stone-200/80 text-sumiLight">8</span>
+        </button>
+        <button data-tab="aozora-search" type="button"
+          class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5">
+          <span>📖 青空文庫を探す・直接読む</span>
+        </button>
+        <button data-tab="saved" type="button"
+          class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5">
+          <span>お気に入り・読了管理</span>
+          <span id="badge-saved-count" class="text-[11px] px-2 py-0.5 rounded-full bg-enjiLight text-enji font-semibold">0</span>
+        </button>
+        <button data-tab="guide" type="button"
+          class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5">
+          <span>読み方ガイド</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- 進捗プログレスバー（サイトチェック済み・短編読了の両方を表示） -->
+    <section id="progress-dashboard" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-book flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-aiLight text-ai flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+              </svg>
+            </span>
+            <h2 class="font-serif text-sm sm:text-base font-bold text-sumi">Web読み物サイト チェック進捗</h2>
+          </div>
+          <span id="site-progress-text" class="text-xs font-medium text-sumiLight">0 / 17 サイト（0%）</span>
+        </div>
+        <div class="w-full h-2.5 bg-washiDark rounded-full overflow-hidden">
+          <div id="site-progress-bar" class="h-full bg-ai rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-book flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-matchaLight text-matcha flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </span>
+            <h2 class="font-serif text-sm sm:text-base font-bold text-sumi">青空文庫 10分短編 読了進捗</h2>
+          </div>
+          <span id="story-progress-text" class="text-xs font-medium text-sumiLight">0 / 8 作品（0%）</span>
+        </div>
+        <div class="w-full h-2.5 bg-washiDark rounded-full overflow-hidden">
+          <div id="story-progress-bar" class="h-full bg-matcha rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 検索＆フィルターパネル（一覧系タブで表示） -->
+    <section id="filter-panel" class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-book space-y-4">
+      <div class="flex flex-col md:flex-row gap-3 md:items-center justify-between">
+        <div class="relative flex-1 max-w-xl">
+          <svg class="w-4 h-4 text-sumiLight absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="サイト名・作品名・著者・キーワードで横断検索..."
+            class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-washi border border-stone-200 text-sm text-sumi placeholder-sumiLight/70 focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai transition-all">
+          <button id="btn-clear-search" type="button" aria-label="検索をクリア"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-sumiLight hover:text-sumi p-1 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between md:justify-end gap-3 text-xs sm:text-sm text-sumiLight font-medium">
+          <span>表示中：<strong id="visible-count" class="text-sumi font-bold">25</strong> 件</span>
+        </div>
+      </div>
+
+      <!-- カテゴリ／ジャンル絞り込みチップ -->
+      <div id="genre-filters" class="flex flex-wrap items-center gap-2"></div>
+
+      <!-- 短編の読了目安時間フィルター -->
+      <div id="time-filter-row" class="pt-3 border-t border-stone-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-sumiLight mr-1">短編の読了目安：</span>
+        <button data-time="all" type="button" class="time-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">すべて</button>
+        <button data-time="5" type="button" class="time-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">約5分</button>
+        <button data-time="7" type="button" class="time-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">約7分</button>
+        <button data-time="10" type="button" class="time-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">約10分</button>
+      </div>
+    </section>
+
+    <!-- コンテンツ表示エリア（セクション分け一覧） -->
+    <section id="content-area" class="space-y-10"></section>
+
+    <!-- 該当なし時のエンプティステート -->
+    <section id="empty-state" class="hidden py-16 text-center bg-white rounded-2xl border border-stone-200/80 shadow-book">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-washiDark text-sumiLight flex items-center justify-center mb-4">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+      </div>
+      <h3 id="empty-title" class="font-serif text-lg font-bold text-sumi">該当する項目が見つかりませんでした</h3>
+      <p id="empty-desc" class="text-sm text-sumiLight mt-1.5 max-w-md mx-auto px-4">
+        検索キーワードや絞り込み条件を変更してみてください。
+      </p>
+      <button id="btn-reset-filters" type="button"
+        class="mt-5 px-4 py-2.5 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 transition-colors cursor-pointer">
+        絞り込みをリセット
+      </button>
+    </section>
+
+    <!-- 専用タブ4：青空文庫を探す・直接読む -->
+    <section id="aozora-search-section" class="hidden space-y-6">
+      <!-- Aozora API 蔵書検索カード -->
+      <div class="bg-white rounded-2xl p-5 sm:p-7 border border-stone-200/80 shadow-book space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-aiLight text-ai text-xs font-bold mb-2">
+              📖 青空文庫ダイレクト検索
+            </span>
+            <h2 class="font-serif text-lg sm:text-xl font-bold text-sumi">
+              8作品以外の青空文庫図書も検索して今すぐ直接読む
+            </h2>
+            <p class="text-xs sm:text-sm text-sumiLight mt-1">
+              作品名や著者名で青空文庫の蔵書を検索し、そのまま縦書き・横書きの内蔵リーダーで開けます。
+            </p>
+          </div>
+        </div>
+
+        <form id="form-aozora-search" class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-sumiLight absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input id="aozora-query-input" type="text" placeholder="作品名または著者名（例：走れメロス、芥川龍之介、銀河鉄道の夜）"
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-washi border border-stone-200 text-sm text-sumi focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai">
+          </div>
+          <button type="submit"
+            class="px-6 py-3 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 active:scale-[0.98] transition-all cursor-pointer shrink-0 shadow-sm">
+            蔵書を検索
+          </button>
+        </form>
+
+        <!-- ワンクリック人気候補チップ -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-sumiLight">定番名作から探す：</span>
+          <button type="button" data-q="走れメロス" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">走れメロス</button>
+          <button type="button" data-q="羅生門" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">羅生門</button>
+          <button type="button" data-q="銀河鉄道の夜" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">銀河鉄道の夜</button>
+          <button type="button" data-q="蜘蛛の糸" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">蜘蛛の糸</button>
+          <button type="button" data-q="ごん狐" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">ごん狐</button>
+          <button type="button" data-q="山月記" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">山月記</button>
+          <button type="button" data-q="人間失格" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">人間失格</button>
+          <button type="button" data-q="夏目漱石" class="aozora-chip px-3 py-1.5 rounded-xl bg-washi border border-stone-200 text-xs font-medium text-sumi hover:bg-aiLight hover:text-ai hover:border-ai/30 transition-colors cursor-pointer">夏目漱石</button>
+        </div>
+
+        <!-- 検索ステータス＆結果グリッド -->
+        <div id="aozora-search-status" class="hidden text-xs text-sumiLight pt-2"></div>
+        <div id="aozora-search-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- URL直接読み込み＆ローカルファイル/テキスト貼り付け（2カラム） -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 青空文庫URLから直接読む -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200/80 shadow-book flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-matchaLight text-matcha text-xs font-bold">
+              🔗 URLダイレクト読込
+            </span>
+            <h3 class="font-serif text-lg font-bold text-sumi">青空文庫のURLを貼って直接読む</h3>
+            <p class="text-xs text-sumiLight leading-relaxed">
+              <code class="px-1.5 py-0.5 rounded bg-washiDark text-sumi">https://www.aozora.gr.jp/cards/.../files/...html</code> や図書カードURL（<code class="px-1.5 py-0.5 rounded bg-washiDark text-sumi">cardXXXX.html</code>）を貼り付けると、公式GitHubミラー経由で自動デコードして開きます。
+            </p>
+          </div>
+          <form id="form-aozora-url" class="space-y-3">
+            <input id="aozora-url-input" type="url" required placeholder="https://www.aozora.gr.jp/cards/000035/files/1567_14913.html"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-washi border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-matcha/30 focus:border-matcha">
+            <button type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-matcha text-white text-sm font-medium hover:bg-matcha/90 transition-colors cursor-pointer">
+              📖 このURLをリーダーで開く
+            </button>
+          </form>
+        </div>
+
+        <!-- ローカルファイル読込 / 青空記法テキスト貼り付け -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200/80 shadow-book space-y-4">
+          <div class="space-y-1.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-kitsuneLight text-kitsune text-xs font-bold">
+              📄 ファイル・テキスト読込
+            </span>
+            <h3 class="font-serif text-lg font-bold text-sumi">手元のファイルや本文をリーダーで読む</h3>
+            <p class="text-xs text-sumiLight leading-relaxed">
+              青空文庫の <code>.txt</code> / <code>.html</code> ファイル（Shift_JIS・UTF-8自動判別）のドロップや、青空記法（<code>｜漢字《かんじ》</code>）の貼り付けに対応しています。
+            </p>
+          </div>
+
+          <!-- ドラッグ＆ドロップエリア -->
+          <div id="drop-zone"
+            class="border-2 border-dashed border-stone-300 rounded-xl p-4 text-center bg-washi/70 hover:bg-aiLight/40 hover:border-ai/50 transition-colors cursor-pointer">
+            <input id="local-file-input" type="file" accept=".txt,.html,.htm" class="hidden">
+            <p class="text-xs sm:text-sm font-medium text-sumi">ここに .txt / .html ファイルをドロップ</p>
+            <p class="text-[11px] text-sumiLight mt-1">またはクリックしてファイルを選択</p>
+          </div>
+
+          <!-- テキスト直接貼り付け -->
+          <div class="space-y-2">
+            <textarea id="paste-text-input" rows="3" placeholder="またはここに本文を貼り付け（例：｜吾輩《わがはい》は猫である。名前はまだ無い。）"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-washi border border-stone-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai resize-none"></textarea>
+            <button id="btn-read-pasted" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-sumi text-washi text-sm font-medium hover:bg-sumi/90 transition-colors cursor-pointer">
+              📖 貼り付けた本文をリーダーで読む
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 専用タブ6：読み方ガイド -->
+    <section id="guide-section" class="hidden space-y-6">
+      <!-- 内蔵ダイレクトリーダーの使い方 -->
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200/80 shadow-book space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-aiLight text-ai text-xs font-bold">
+          <span>✨ 内蔵「青空文庫ダイレクトリーダー」の使い方</span>
+        </div>
+        <h2 class="font-serif text-xl sm:text-2xl font-bold text-sumi leading-snug">
+          このポータル内で、そのまま本物の文庫本のように読めます
+        </h2>
+        <p class="text-sm sm:text-base text-sumiLight leading-relaxed">
+          各短編カードの<strong>「📖 今すぐ直接読む」</strong>ボタン、または<strong>「青空文庫を探す・直接読む」</strong>タブから作品を選ぶと、公式GitHubミラー経由で本文（Shift_JIS）を自動取得し、ルビ付きの美しいレイアウトでそのまま閲覧できます。
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+          <div class="p-4 rounded-xl bg-washi border border-stone-200/70 space-y-1.5">
+            <div class="text-xs font-bold text-ai">縦書き・横書き切替</div>
+            <p class="text-xs text-sumiLight leading-relaxed">ワンクリックで縦書き・横書きを切替。PCで縦書きを読む際はマウスホイール上下で自然に横スクロールできます。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-washi border border-stone-200/70 space-y-1.5">
+            <div class="text-xs font-bold text-ai">4つの配色＆文字調整</div>
+            <p class="text-xs text-sumiLight leading-relaxed">生成り・白紙・セピア・夜間ダークの4配色と、4段階の文字サイズ・行間・ルビ表示ON/OFFを好みに調整できます。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-washi border border-stone-200/70 space-y-1.5">
+            <div class="text-xs font-bold text-ai">自動しおり＆進捗バー</div>
+            <p class="text-xs text-sumiLight leading-relaxed">スクロール位置を作品ごとに自動保存。次回開いたときに前回の続きからすぐに読み始められます。</p>
+          </div>
+          <div class="p-4 rounded-xl bg-washi border border-stone-200/70 space-y-1.5">
+            <div class="text-xs font-bold text-ai">読了マークを即時反映</div>
+            <p class="text-xs text-sumiLight leading-relaxed">リーダー上部の「★ お気に入り」「✓ 読了」ボタンから記録でき、ポータルの進捗バーにすぐ反映されます。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 外部のおすすめ縦書きビューア2選 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <article class="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-book flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-aiLight text-ai border border-ai/15">外部ビューア・定番</span>
+              <span class="text-xs text-sumiLight">PC・スマホ両対応</span>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-sumi">青空 in Browsers</h3>
+            <p class="text-sm text-sumiLight leading-relaxed">
+              ブラウザ上でそのまま縦書き表示ができる定番の外部Webビューア。サイト内の検索窓から作品名や著者名を入力するだけで、紙の本をめくるような感覚でスイスイ読めます。
+            </p>
+          </div>
+          <a href="https://aozora.binb.jp/" target="_blank" rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 transition-colors">
+            <span>青空 in Browsers を開く</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+        </article>
+
+        <article class="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-book flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-matchaLight text-matcha border border-matcha/15">外部ビューア・高機能</span>
+              <span class="text-xs text-sumiLight">自分好みに調整</span>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-sumi">Air草紙（エアぞうし）</h3>
+            <p class="text-sm text-sumiLight leading-relaxed">
+              文字サイズ、行間、余白、背景色を細かくカスタマイズできる高機能なWeb縦書きリーダー。図書カードURLや作品名からスムーズに読み込めます。
+            </p>
+          </div>
+          <a href="https://www.satokazzz.com/airzoshi/" target="_blank" rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-matcha text-white text-sm font-medium hover:bg-matcha/90 transition-colors">
+            <span>Air草紙（エアぞうし）を開く</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          </a>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- フッター -->
+  <footer class="mt-auto border-t border-stone-200/80 bg-white/70 py-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-sumiLight">
+      <p class="font-serif font-medium text-sumi">Web読み物＆青空文庫 総合ポータル</p>
+      <p>お気に入り・読了状態・読書設定・しおり位置はブラウザに自動保存されます。</p>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       フルスクリーン内蔵「青空文庫ダイレクトリーダー」モーダル
+       ========================================================================= -->
+  <div id="modal-reader" class="hidden fixed inset-0 z-50 flex flex-col bg-washi transition-colors duration-200">
+    <!-- リーダー上部バー -->
+    <div id="reader-topbar" class="shrink-0 border-b border-stone-300/60 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 bg-white/90 backdrop-blur-md text-sumi z-20">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-reader-close" type="button" title="リーダーを閉じる (Esc)"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-washiDark hover:bg-stone-200 text-sumi text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          <span class="hidden sm:inline">一覧へ戻る</span>
+        </button>
+        <div class="min-w-0">
+          <h2 id="reader-header-title" class="font-serif text-sm sm:text-base font-bold truncate">読み込み中...</h2>
+          <p id="reader-header-author" class="text-[11px] opacity-70 truncate"></p>
+        </div>
+      </div>
+
+      <!-- 右側コントロール：お気に入り・読了・設定トグル -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-reader-fav" type="button" title="お気に入り登録"
+          class="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer">
+          <span id="reader-fav-icon">☆</span>
+          <span class="hidden md:inline">お気に入り</span>
+        </button>
+        <button id="btn-reader-check" type="button" title="読了にする"
+          class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer">
+          <span>✓</span>
+          <span id="reader-check-label">読了にする</span>
+        </button>
+        <button id="btn-reader-writing-quick" type="button" title="縦書き / 横書き 切替"
+          class="px-3 py-2 rounded-xl bg-ai text-white text-xs font-medium hover:bg-ai/90 transition-colors cursor-pointer">
+          縦書き
+        </button>
+        <button id="btn-reader-settings" type="button" title="表示設定"
+          class="p-2 rounded-xl bg-washiDark hover:bg-stone-200 text-sumi transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 表示設定ドロワー（折りたたみ式） -->
+    <div id="reader-settings-panel" class="hidden shrink-0 border-b border-stone-300/60 bg-white/95 backdrop-blur-md text-sumi px-4 sm:px-6 py-3.5 shadow-md z-20">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center gap-x-6 gap-y-3 text-xs">
+        <!-- 組方向 -->
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sumiLight">組方向：</span>
+          <button type="button" data-setting="mode" data-val="vertical" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">縦書き</button>
+          <button type="button" data-setting="mode" data-val="horizontal" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">横書き</button>
+        </div>
+
+        <!-- 文字サイズ -->
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sumiLight">文字：</span>
+          <button type="button" data-setting="size" data-val="sm" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">小</button>
+          <button type="button" data-setting="size" data-val="md" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">中</button>
+          <button type="button" data-setting="size" data-val="lg" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">大</button>
+          <button type="button" data-setting="size" data-val="xl" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">特大</button>
+        </div>
+
+        <!-- 行間 -->
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sumiLight">行間：</span>
+          <button type="button" data-setting="leading" data-val="normal" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">標準</button>
+          <button type="button" data-setting="leading" data-val="wide" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">広め</button>
+        </div>
+
+        <!-- 配色テーマ -->
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sumiLight">配色：</span>
+          <button type="button" data-setting="theme" data-val="washi" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">生成り</button>
+          <button type="button" data-setting="theme" data-val="white" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">白紙</button>
+          <button type="button" data-setting="theme" data-val="sepia" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">セピア</button>
+          <button type="button" data-setting="theme" data-val="dark" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">夜間ダーク</button>
+        </div>
+
+        <!-- ルビ表示 -->
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sumiLight">ルビ：</span>
+          <button type="button" data-setting="ruby" data-val="on" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">表示</button>
+          <button type="button" data-setting="ruby" data-val="off" class="rset-btn px-2.5 py-1.5 rounded-lg border cursor-pointer">非表示</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- リーダー本文ビューポート -->
+    <div id="reader-viewport" class="flex-1 relative overflow-auto font-serif reader-theme-washi">
+      <!-- ローディング表示 -->
+      <div id="reader-loading" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center gap-4">
+        <div class="w-10 h-10 border-4 border-ai/20 border-t-ai rounded-full animate-spin"></div>
+        <div>
+          <p class="font-serif text-base font-bold">青空文庫から本文を取得しています...</p>
+          <p id="reader-loading-sub" class="text-xs opacity-70 mt-1">公式GitHubミラー経由でShift_JISをデコード中</p>
+        </div>
+      </div>
+
+      <!-- エラー＆フォールバック導線表示 -->
+      <div id="reader-error" class="hidden max-w-xl mx-auto my-10 p-6 sm:p-8 rounded-2xl bg-white text-sumi border border-stone-200 shadow-book space-y-5 font-sans">
+        <div class="space-y-1.5">
+          <span class="inline-block px-2.5 py-1 rounded-lg bg-enjiLight text-enji text-xs font-bold">自動取得できませんでした</span>
+          <h3 class="font-serif text-lg font-bold text-sumi">別の方法で今すぐ読むことができます</h3>
+          <p id="reader-error-detail" class="text-xs text-sumiLight leading-relaxed"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <a id="err-link-aozora" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-ai text-white text-xs sm:text-sm font-medium hover:bg-ai/90 transition-colors">
+            <span>青空文庫で開く ↗</span>
+          </a>
+          <a id="err-link-binb" href="#" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-aiLight text-ai border border-ai/20 text-xs sm:text-sm font-medium hover:bg-ai/15 transition-colors">
+            <span>青空 in Browsers で開く ↗</span>
+          </a>
+        </div>
+
+        <div class="pt-3 border-t border-stone-200 space-y-3">
+          <p class="text-xs font-bold text-sumi">または、本文を貼り付けてこのリーダーで読む：</p>
+          <textarea id="err-paste-input" rows="4" placeholder="青空文庫の本文をコピー＆ペースト（ルビ記法 ｜漢字《かんじ》 も自動変換します）"
+            class="w-full px-3 py-2 rounded-xl bg-washi border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-ai/30"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-err-render-paste" type="button"
+              class="px-4 py-2 rounded-xl bg-sumi text-white text-xs font-medium hover:bg-sumi/90 cursor-pointer">
+              貼り付けた本文を表示
+            </button>
+            <button id="btn-err-load-file" type="button"
+              class="px-4 py-2 rounded-xl bg-washiDark text-sumi border border-stone-300 text-xs font-medium hover:bg-stone-200 cursor-pointer">
+              ローカルの .txt / .html を読み込む
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 実際の本文コンテナ -->
+      <article id="reader-content" class="reader-content hidden"></article>
+    </div>
+
+    <!-- リーダー下部ステータス＆進捗バー -->
+    <div id="reader-footer" class="shrink-0 border-t border-stone-300/60 bg-white/90 backdrop-blur-md text-sumi px-4 py-2 flex items-center justify-between gap-4 text-xs z-20">
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="reader-hint-scroll" class="hidden sm:inline opacity-70">縦書き：ホイール上下で横スクロール</span>
+        <span id="reader-bookmark-badge" class="px-2 py-0.5 rounded-md bg-aiLight text-ai font-medium text-[11px]">しおり自動保存</span>
+      </div>
+      <div class="flex-1 max-w-md flex items-center gap-2.5">
+        <div class="flex-1 h-1.5 bg-stone-200 rounded-full overflow-hidden">
+          <div id="reader-progress-bar" class="h-full bg-ai transition-all duration-150" style="width: 0%"></div>
+        </div>
+        <span id="reader-progress-pct" class="font-mono font-medium w-9 text-right">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル1：今日の1本をランダム提案（対象選択機能付き） -->
+  <div id="modal-random" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-sumi/55 backdrop-blur-xs">
+    <div class="bg-washi w-full max-w-lg rounded-2xl border border-stone-200 shadow-2xl overflow-hidden animate-modal">
+      <div class="bg-ai text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🔖</span>
+          <h2 class="font-serif text-base sm:text-lg font-bold tracking-wide">今日の1本をランダム提案</h2>
+        </div>
+        <button id="btn-close-random" type="button" aria-label="閉じる"
+          class="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-6 pt-4 pb-2 bg-washiDark/50 border-b border-stone-200/70">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-sumiLight shrink-0">対象：</span>
+          <div class="flex flex-wrap gap-1.5" id="random-scope-btns">
+            <button type="button" data-scope="all" class="random-scope-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">すべて</button>
+            <button type="button" data-scope="site" class="random-scope-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">Webサイトから</button>
+            <button type="button" data-scope="story" class="random-scope-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer">10分短編から</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="random-modal-body" class="p-6 space-y-4"></div>
+
+      <div class="px-6 py-4 bg-washiDark/70 border-t border-stone-200 flex items-center justify-between gap-3">
+        <button id="btn-reroll-random" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-stone-300 text-sumi text-sm font-medium hover:bg-stone-100 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>別の1本を選ぶ</span>
+        </button>
+        <button id="btn-close-random-footer" type="button"
+          class="px-4 py-2 rounded-xl bg-sumi text-white text-sm font-medium hover:bg-sumi/90 transition-colors cursor-pointer">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル2：カスタム登録フォーム -->
+  <div id="modal-add" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-sumi/55 backdrop-blur-xs">
+    <div class="bg-washi w-full max-w-lg rounded-2xl border border-stone-200 shadow-2xl overflow-hidden animate-modal max-h-[90vh] flex flex-col">
+      <div class="bg-sumi text-washi px-6 py-4 flex items-center justify-between shrink-0">
+        <h2 class="font-serif text-base sm:text-lg font-bold tracking-wide">自分だけの読み物を追加登録</h2>
+        <button id="btn-close-add" type="button" aria-label="閉じる"
+          class="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-add-item" class="p-6 space-y-4 overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold text-sumiLight mb-1.5">登録する種別</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="itemType" value="site" checked class="peer sr-only">
+              <div class="text-center py-2.5 px-3 rounded-xl border border-stone-300 bg-white text-sm font-medium text-sumiLight peer-checked:border-ai peer-checked:bg-aiLight peer-checked:text-ai transition-all">
+                Web読み物サイト
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="itemType" value="story" class="peer sr-only">
+              <div class="text-center py-2.5 px-3 rounded-xl border border-stone-300 bg-white text-sm font-medium text-sumiLight peer-checked:border-ai peer-checked:bg-aiLight peer-checked:text-ai transition-all">
+                青空文庫・短編小説
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="add-title" class="block text-xs font-bold text-sumiLight mb-1">タイトル <span class="text-enji">*</span></label>
+          <input id="add-title" type="text" required placeholder="例：走れメロス / 気になるWebメディア名"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai">
+        </div>
+
+        <div id="field-url">
+          <label for="add-url" class="block text-xs font-bold text-sumiLight mb-1">URL <span class="text-enji">*</span></label>
+          <input id="add-url" type="url" placeholder="https://example.com/"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai">
+        </div>
+
+        <div id="field-story-meta" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="add-author" class="block text-xs font-bold text-sumiLight mb-1">著者名 <span class="text-enji">*</span></label>
+              <input id="add-author" type="text" placeholder="例：太宰治"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai">
+            </div>
+            <div>
+              <label for="add-minutes" class="block text-xs font-bold text-sumiLight mb-1">読了目安（分）</label>
+              <select id="add-minutes"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai">
+                <option value="5">約5分</option>
+                <option value="7">約7分</option>
+                <option value="10" selected>約10分</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="add-aozora-url" class="block text-xs font-bold text-sumiLight mb-1">青空文庫XHTML URL（任意・空欄なら自動検索）</label>
+            <input id="add-aozora-url" type="url" placeholder="https://www.aozora.gr.jp/cards/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai">
+          </div>
+        </div>
+
+        <div>
+          <label for="add-genre" class="block text-xs font-bold text-sumiLight mb-1">カテゴリ／ジャンル</label>
+          <select id="add-genre"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai"></select>
+        </div>
+
+        <div>
+          <label for="add-desc" class="block text-xs font-bold text-sumiLight mb-1">特徴・あらすじ・メモ <span class="text-enji">*</span></label>
+          <textarea id="add-desc" rows="3" required placeholder="おすすめポイントやあらすじなどを自由に記入してください"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-ai/30 focus:border-ai resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button id="btn-cancel-add" type="button"
+            class="px-4 py-2.5 rounded-xl bg-white border border-stone-300 text-sumi text-sm font-medium hover:bg-stone-100 transition-colors cursor-pointer">
+            キャンセル
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 transition-colors cursor-pointer shadow-sm">
+            ポータルに追加する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       使い方ガイド モーダル
+       ========================================================================= -->
+  <div id="modal-howto" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-sumi/55 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="bg-washi w-full max-w-3xl max-h-[92vh] rounded-2xl border border-stone-200 shadow-2xl overflow-hidden flex flex-col animate-modal">
+
+      <!-- タイトルバー -->
+      <div class="bg-ai text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-lg" aria-hidden="true">📘</span>
+          <div class="min-w-0">
+            <h2 id="howto-title" class="font-serif text-lg sm:text-xl font-bold tracking-wide">使い方ガイド</h2>
+            <p class="text-xs text-white/80">このポータルでできること・読み方・記録のしかた</p>
+          </div>
+        </div>
+        <button id="btn-close-howto" type="button" aria-label="使い方ガイドを閉じる"
+          class="p-2 rounded-lg hover:bg-white/15 transition-colors cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- ステップタブ -->
+      <div class="shrink-0 bg-white border-b border-stone-200 px-2 sm:px-4 flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist" aria-label="ガイドの章">
+        <button type="button" role="tab" data-howto-tab="0" class="howto-tab whitespace-nowrap px-3 py-3 text-sm font-medium border-b-2 cursor-pointer">① はじめに</button>
+        <button type="button" role="tab" data-howto-tab="1" class="howto-tab whitespace-nowrap px-3 py-3 text-sm font-medium border-b-2 cursor-pointer">② 探す</button>
+        <button type="button" role="tab" data-howto-tab="2" class="howto-tab whitespace-nowrap px-3 py-3 text-sm font-medium border-b-2 cursor-pointer">③ 読む</button>
+        <button type="button" role="tab" data-howto-tab="3" class="howto-tab whitespace-nowrap px-3 py-3 text-sm font-medium border-b-2 cursor-pointer">④ 記録する</button>
+        <button type="button" role="tab" data-howto-tab="4" class="howto-tab whitespace-nowrap px-3 py-3 text-sm font-medium border-b-2 cursor-pointer">⑤ こんなときは</button>
+      </div>
+
+      <!-- 本文 -->
+      <div id="howto-body" class="flex-1 overflow-y-auto px-5 sm:px-7 py-6 text-sumi">
+
+        <!-- ① はじめに -->
+        <section data-howto-panel="0" class="space-y-5">
+          <h3 class="font-serif text-xl font-bold">このポータルでできること</h3>
+          <p class="text-base leading-relaxed text-sumiLight">読みたいものを見つけて、そのまま読んで、読んだ記録まで残せる「読書の入口」です。</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1.5">
+              <div class="text-2xl" aria-hidden="true">🌐</div>
+              <p class="font-bold text-ai text-base">Web読み物サイト</p>
+              <p class="text-sm text-sumiLight leading-relaxed">厳選17サイトを一覧。気になるサイトは「公式サイトへ行く」で開けます。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1.5">
+              <div class="text-2xl" aria-hidden="true">📖</div>
+              <p class="font-bold text-matcha text-base">青空文庫 10分短編</p>
+              <p class="text-sm text-sumiLight leading-relaxed">名作8作品を、ポータル内蔵のリーダーでそのまま読めます。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1.5">
+              <div class="text-2xl" aria-hidden="true">🔖</div>
+              <p class="font-bold text-enji text-base">記録・管理</p>
+              <p class="text-sm text-sumiLight leading-relaxed">お気に入り・読了・しおりを自動で保存。進捗バーで達成度も確認できます。</p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-aiLight border border-ai/20">
+            <p class="font-bold text-ai text-base mb-2">基本の4ステップ</p>
+            <ol class="space-y-2 text-base leading-relaxed">
+              <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-ai text-white text-sm font-bold flex items-center justify-center">1</span><span><strong>探す</strong>：上のタブ・検索・絞り込み、または「今日の1本を提案」で選ぶ</span></li>
+              <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-ai text-white text-sm font-bold flex items-center justify-center">2</span><span><strong>読む</strong>：短編は「📖 今すぐ直接読む」、サイトは「公式サイトへ行く」</span></li>
+              <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-ai text-white text-sm font-bold flex items-center justify-center">3</span><span><strong>記録する</strong>：☆ でお気に入り、✓ で読了（サイトは訪問済み）</span></li>
+              <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-ai text-white text-sm font-bold flex items-center justify-center">4</span><span><strong>見返す</strong>：「お気に入り・読了管理」タブと進捗バーで振り返る</span></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- ② 探す -->
+        <section data-howto-panel="1" class="hidden space-y-5">
+          <h3 class="font-serif text-xl font-bold">読みたいものを探す</h3>
+
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-white border border-stone-200">
+              <p class="font-bold text-base text-ai mb-1">上部のタブで切り替える</p>
+              <ul class="text-sm text-sumiLight leading-relaxed space-y-1 list-disc pl-5">
+                <li><strong class="text-sumi">すべて</strong>：サイトも短編も全部まとめて表示</li>
+                <li><strong class="text-sumi">Web読み物サイト</strong>／<strong class="text-sumi">青空文庫 10分短編</strong>：種類別に表示</li>
+                <li><strong class="text-sumi">📖 青空文庫を探す・直接読む</strong>：8作品以外も検索して読む（下で説明）</li>
+                <li><strong class="text-sumi">お気に入り・読了管理</strong>：☆ や ✓ を付けたものだけ表示</li>
+                <li><strong class="text-sumi">読み方ガイド</strong>：リーダーの特長と、外部の縦書きビューアの紹介</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-white border border-stone-200">
+              <p class="font-bold text-base text-ai mb-1">検索・絞り込み</p>
+              <ul class="text-sm text-sumiLight leading-relaxed space-y-1 list-disc pl-5">
+                <li>検索窓にサイト名・作品名・著者名・キーワードを入力すると、すぐに絞り込まれます（右端の ✕ で解除）</li>
+                <li>ジャンルのチップを押すと、そのジャンルだけに絞れます</li>
+                <li><strong class="text-sumi">短編の読了目安</strong>（約5分／約7分／約10分）で、今の空き時間に合う作品を選べます</li>
+                <li>何も出てこないときは「絞り込みをリセット」で元に戻せます</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-enjiLight border border-enji/20">
+              <p class="font-bold text-base text-enji mb-1">迷ったら「今日の1本を提案」</p>
+              <p class="text-sm text-sumiLight leading-relaxed">赤いボタンを押すとランダムに1本を提案します。対象（すべて／Webサイトから／10分短編から）を選べて、「別の1本を選ぶ」で何度でも引き直せます。</p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-white border border-stone-200">
+              <p class="font-bold text-base text-ai mb-1">8作品以外の青空文庫を探すには</p>
+              <ol class="text-sm text-sumiLight leading-relaxed space-y-1 list-decimal pl-5">
+                <li>「📖 青空文庫を探す・直接読む」タブを開く</li>
+                <li>作品名か著者名を入れて「蔵書を検索」（「走れメロス」などの定番チップも使えます）</li>
+                <li>結果カードの「📖 直接読む」で読む、「＋ マイ追加」でポータルに追加</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- ③ 読む -->
+        <section data-howto-panel="2" class="hidden space-y-5">
+          <h3 class="font-serif text-xl font-bold">内蔵リーダーで読む</h3>
+          <p class="text-base text-sumiLight leading-relaxed">短編カードの <strong class="text-ai">「📖 今すぐ直接読む」</strong> を押すと、全画面のリーダーが開きます。</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+              <p class="font-bold text-ai text-base">縦書き／横書き</p>
+              <p class="text-sm text-sumiLight leading-relaxed">右上の青いボタンでワンクリック切替。縦書きはマウスホイールの上下で横にスクロールできます。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+              <p class="font-bold text-ai text-base">表示設定（右上の調整アイコン）</p>
+              <p class="text-sm text-sumiLight leading-relaxed">文字サイズ（小・中・大・特大）、行間（標準・広め）、配色（生成り・白紙・セピア・夜間ダーク）、ルビの表示／非表示を選べます。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+              <p class="font-bold text-ai text-base">しおりと進捗</p>
+              <p class="text-sm text-sumiLight leading-relaxed">読んだ位置は自動で保存され、次に開くと続きから読めます。下部の進捗バーで現在位置を確認できます。カードには「続き ○%」と表示されます。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+              <p class="font-bold text-ai text-base">閉じる</p>
+              <p class="text-sm text-sumiLight leading-relaxed">左上の「一覧へ戻る」か、キーボードの <kbd class="px-1.5 py-0.5 rounded bg-washiDark border border-stone-300 text-xs">Esc</kbd> で一覧に戻ります。</p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-matchaLight border border-matcha/25 space-y-2">
+            <p class="font-bold text-base text-matcha">手元の本文を読みたいとき</p>
+            <ul class="text-sm text-sumiLight leading-relaxed space-y-1 list-disc pl-5">
+              <li><strong class="text-sumi">URL</strong>：青空文庫の作品URL・図書カードURLを貼って「このURLをリーダーで開く」</li>
+              <li><strong class="text-sumi">ファイル</strong>：<code class="px-1 rounded bg-white">.txt</code> / <code class="px-1 rounded bg-white">.html</code> をドロップ（文字コードは自動判別）</li>
+              <li><strong class="text-sumi">貼り付け</strong>：本文を貼って「貼り付けた本文をリーダーで読む」（ルビ記法 <code class="px-1 rounded bg-white">｜漢字《かんじ》</code> に対応）</li>
+            </ul>
+            <p class="text-xs text-sumiLight">※ いずれも「📖 青空文庫を探す・直接読む」タブにあります。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-stone-200">
+            <p class="font-bold text-base text-ai mb-1">縦書きに特化した外部ビューア</p>
+            <p class="text-sm text-sumiLight leading-relaxed">「読み方ガイド」タブでは、<strong class="text-sumi">青空 in Browsers</strong> と <strong class="text-sumi">Air草紙</strong> を紹介しています。リンクから別タブで開けます。</p>
+          </div>
+        </section>
+
+        <!-- ④ 記録する -->
+        <section data-howto-panel="3" class="hidden space-y-5">
+          <h3 class="font-serif text-xl font-bold">お気に入り・読了を記録する</h3>
+
+          <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-3">
+            <p class="font-bold text-base text-ai">カード右上のボタン</p>
+            <div class="flex items-start gap-3">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-enjiLight border border-enji/30 text-enji flex items-center justify-center text-lg" aria-hidden="true">☆</span>
+              <p class="text-sm text-sumiLight leading-relaxed"><strong class="text-sumi">お気に入り</strong>：押すと登録、もう一度押すと解除。あとで読みたいものに。</p>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-kitsuneLight border border-kitsune/40 text-kitsune flex items-center justify-center" aria-hidden="true">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </span>
+              <p class="text-sm text-sumiLight leading-relaxed"><strong class="text-sumi">読書メモ</strong>：感想や引用メモを作品・サイトごとに保存できます。メモ登録済みのカードはアイコンが金茶色に変わります。</p>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-matchaLight border border-matcha/35 text-matcha flex items-center justify-center text-lg font-bold" aria-hidden="true">✓</span>
+              <p class="text-sm text-sumiLight leading-relaxed"><strong class="text-sumi">読了／訪問済み</strong>：短編は「読了」、サイトは「訪問・チェック済み」になります。カードの枠が緑に変わります。</p>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="shrink-0 w-9 h-9 rounded-xl bg-washi border border-stone-200 text-stone-500 flex items-center justify-center" aria-hidden="true">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </span>
+              <p class="text-sm text-sumiLight leading-relaxed"><strong class="text-sumi">削除</strong>：自分で追加した項目（「マイ追加」バッジ付き）にだけ表示されます。</p>
+            </div>
+            <p class="text-xs text-sumiLight">※ リーダー画面の上部バーからも、読了にできます（お気に入りボタンは画面幅が広いときに表示）。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+            <p class="font-bold text-base text-ai">進捗バーと管理タブ</p>
+            <p class="text-sm text-sumiLight leading-relaxed">ページ上部の2本の進捗バーに「何件中何件」が反映されます。「お気に入り・読了管理」タブでは、記録したものだけをまとめて見返せます。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+            <p class="font-bold text-base text-ai">自分で追加する（追加登録）</p>
+            <p class="text-sm text-sumiLight leading-relaxed">右上の「追加登録」から、気になるサイトや作品をポータルに加えられます。種類（サイト／短編）を選び、名前・説明などを入力して登録します。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-stone-200 space-y-1">
+            <p class="font-bold text-base text-ai">バックアップ・復元（💾 保存/復元）</p>
+            <p class="text-sm text-sumiLight leading-relaxed">右上の「保存/復元」ボタンから、お気に入り・読了・マイ追加・しおり・リーダー設定・読書メモをJSONファイルとして保存したり、別端末やキャッシュ削除後に復元できます。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-kitsuneLight border border-kitsune/25 space-y-1">
+            <p class="font-bold text-base text-kitsune">保存について（大事）</p>
+            <ul class="text-sm text-sumiLight leading-relaxed space-y-1 list-disc pl-5">
+              <li>記録（お気に入り・読了・追加項目・リーダー設定・しおり・読書メモ）は、<strong class="text-sumi">いま使っているブラウザの中</strong>に自動保存されます</li>
+              <li>別のブラウザ・別の端末・プライベートモードには自動では引き継がれません（「保存/復元」のJSONファイルで移行可能）</li>
+              <li>ブラウザの閲覧データ（サイトデータ）を削除すると、記録も消えます</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ⑤ こんなときは -->
+        <section data-howto-panel="4" class="hidden space-y-4">
+          <h3 class="font-serif text-xl font-bold">こんなときは</h3>
+
+          <details class="group p-4 rounded-xl bg-white border border-stone-200">
+            <summary class="cursor-pointer font-bold text-base text-sumi list-none flex items-center justify-between gap-3">
+              <span>作品が読み込めない・エラーが出る</span><span class="text-ai text-sm group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+            </summary>
+            <div class="mt-3 text-sm text-sumiLight leading-relaxed space-y-1.5">
+              <p>通信状況や取得元の都合で読み込めないことがあります。エラー画面に次の手段が出ます。</p>
+              <ul class="list-disc pl-5 space-y-1">
+                <li>青空文庫・青空 in Browsers の公式ページを別タブで開く</li>
+                <li>本文をコピーして、貼り付け欄から読む</li>
+                <li>手元のファイル（.txt / .html）を読み込む</li>
+              </ul>
+              <p>時間をおいて、もう一度試すのも有効です。</p>
+            </div>
+          </details>
+
+          <details class="group p-4 rounded-xl bg-white border border-stone-200">
+            <summary class="cursor-pointer font-bold text-base text-sumi list-none flex items-center justify-between gap-3">
+              <span>「情報更新」ボタンは何をするの？</span><span class="text-ai text-sm group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+            </summary>
+            <div class="mt-3 text-sm text-sumiLight leading-relaxed">
+              ポータルに収録された掲載内容と、保存済みの記録を再読み込みして表示を更新します。<strong class="text-sumi">外部サイトの最新記事を自動で取得する機能ではありません</strong>。
+            </div>
+          </details>
+
+          <details class="group p-4 rounded-xl bg-white border border-stone-200">
+            <summary class="cursor-pointer font-bold text-base text-sumi list-none flex items-center justify-between gap-3">
+              <span>一覧に何も表示されない</span><span class="text-ai text-sm group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+            </summary>
+            <div class="mt-3 text-sm text-sumiLight leading-relaxed">
+              検索キーワードやジャンル・読了目安の絞り込みが残っている可能性があります。画面中央の「絞り込みをリセット」を押してください。
+            </div>
+          </details>
+
+          <details class="group p-4 rounded-xl bg-white border border-stone-200">
+            <summary class="cursor-pointer font-bold text-base text-sumi list-none flex items-center justify-between gap-3">
+              <span>読みにくい・文字が小さい</span><span class="text-ai text-sm group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+            </summary>
+            <div class="mt-3 text-sm text-sumiLight leading-relaxed">
+              リーダー右上の調整アイコンから、文字サイズ「大」「特大」、行間「広め」、配色（夜間ダークなど）を変えられます。設定は次回以降も保持されます。
+            </div>
+          </details>
+
+          <details class="group p-4 rounded-xl bg-white border border-stone-200">
+            <summary class="cursor-pointer font-bold text-base text-sumi list-none flex items-center justify-between gap-3">
+              <span>お気に入りや読了が消えた</span><span class="text-ai text-sm group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+            </summary>
+            <div class="mt-3 text-sm text-sumiLight leading-relaxed">
+              記録はブラウザ内に保存されるため、別のブラウザや端末で開いた場合、またはブラウザのデータを削除した場合は表示されません。同じブラウザで開いているかを確認してください。
+            </div>
+          </details>
+
+          <details class="group p-4 rounded-xl bg-white border border-stone-200">
+            <summary class="cursor-pointer font-bold text-base text-sumi list-none flex items-center justify-between gap-3">
+              <span>キーボードで操作したい</span><span class="text-ai text-sm group-open:rotate-180 transition-transform" aria-hidden="true">▼</span>
+            </summary>
+            <div class="mt-3 text-sm text-sumiLight leading-relaxed">
+              <kbd class="px-1.5 py-0.5 rounded bg-washiDark border border-stone-300 text-xs">Esc</kbd> でリーダーや各ウィンドウを閉じられます。ガイドの章は、<kbd class="px-1.5 py-0.5 rounded bg-washiDark border border-stone-300 text-xs">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-washiDark border border-stone-300 text-xs">→</kbd> キーでも切り替えられます。
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <!-- フッター(前へ／次へ) -->
+      <div class="shrink-0 px-5 sm:px-6 py-3.5 bg-washiDark/70 border-t border-stone-200 flex items-center justify-between gap-3">
+        <button id="btn-howto-prev" type="button"
+          class="px-4 py-2.5 rounded-xl bg-white border border-stone-300 text-sumi text-sm font-medium hover:bg-stone-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">← 前へ</button>
+        <span id="howto-step-label" class="text-sm font-medium text-sumiLight" aria-live="polite">1 / 5</span>
+        <button id="btn-howto-next" type="button"
+          class="px-4 py-2.5 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 transition-colors cursor-pointer">次へ →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル3：バックアップ・復元（JSON Export / Import） -->
+  <div id="modal-backup" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-sumi/55 backdrop-blur-xs">
+    <div class="bg-washi w-full max-w-md rounded-2xl border border-stone-200 shadow-2xl overflow-hidden animate-modal">
+      <div class="bg-sumi text-washi px-5 py-4 flex items-center justify-between">
+        <h2 class="font-serif text-base font-bold">💾 データのバックアップ・復元</h2>
+        <button id="btn-close-backup" type="button" aria-label="閉じる" class="p-1 rounded-lg hover:bg-white/15 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-sumi">
+        <p class="text-xs text-sumiLight leading-relaxed">
+          お気に入り・読了状態・マイ追加項目・しおり位置・リーダー設定・読書メモをJSONファイルとして保存したり、別端末へ復元できます。
+        </p>
+        <div class="grid grid-cols-1 gap-2.5">
+          <button id="btn-export-json" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-ai text-white font-medium hover:bg-ai/90 transition-colors cursor-pointer">
+            📤 JSONファイルとして保存（エクスポート）
+          </button>
+          <label class="w-full py-2.5 px-4 rounded-xl bg-white border border-stone-300 text-sumi font-medium text-center hover:bg-washiDark transition-colors cursor-pointer block">
+            📥 JSONファイルから復元（インポート）
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+          </label>
+        </div>
+        <div class="pt-3 border-t border-stone-200 text-xs text-sumiLight flex items-center justify-between">
+          <span>保存中の読書メモ：<strong id="backup-notes-count" class="text-sumi">0</strong> 件</span>
+          <span id="backup-custom-count">マイ追加：<strong class="text-sumi">0</strong> 件</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル4：読書メモ -->
+  <div id="modal-note" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-sumi/55 backdrop-blur-xs">
+    <div class="bg-washi w-full max-w-lg rounded-2xl border border-stone-200 shadow-2xl overflow-hidden animate-modal">
+      <div class="bg-matcha text-white px-5 py-4 flex items-center justify-between">
+        <h2 id="note-modal-title" class="font-serif text-base font-bold truncate">📝 読書メモ</h2>
+        <button id="btn-close-note" type="button" aria-label="閉じる" class="p-1 rounded-lg hover:bg-white/15 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-sumiLight">感想や気になった一文のメモを自由に記録できます（ブラウザに自動保存）。</p>
+        <textarea id="note-textarea" rows="5" placeholder="例：冒頭の描写が印象的だった。あとで読み返したい。"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-matcha/30 focus:border-matcha resize-y"></textarea>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="btn-delete-note" type="button" class="px-3 py-2 rounded-xl text-xs font-medium text-enji hover:bg-enjiLight cursor-pointer">メモを削除</button>
+          <button id="btn-save-note" type="button" class="px-5 py-2 rounded-xl bg-matcha text-white text-sm font-medium hover:bg-matcha/90 cursor-pointer">保存する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none hidden">
+    <div id="toast-message" class="px-5 py-3 rounded-xl bg-sumi text-washi text-sm font-medium shadow-xl animate-toast">
+      通知
+    </div>
+  </div>
+
+  <!-- アプリケーションロジック -->
+  <script>
+    /**
+     * 1. Web読み物サイト（全17サイト・4カテゴリ完全網羅）
+     */
+    const INITIAL_SITES = [
+      { id: 'site-1', type: 'site', title: 'ほぼ日刊イトイ新聞', url: 'https://www.1101.com/', genre: 'エッセイ・カルチャー', description: '糸井重里氏主宰の老舗読み物サイト。対談、日常の発見、マニアックな連載が毎日更新。独特の改行リズムで読みやすい。' },
+      { id: 'site-2', type: 'site', title: 'BRUTUS.jp', url: 'https://brutus.jp/', genre: 'エッセイ・カルチャー', description: '人気カルチャー誌のWeb版。音楽、映画、アート、食、旅など大人の知的好奇心をくすぐる深い特集とインタビュー。' },
+      { id: 'site-3', type: 'site', title: 'Pen Online', url: 'https://www.pen-online.jp/', genre: 'エッセイ・カルチャー', description: 'カルチャー・ライフスタイル誌のWeb版。上質な大人の趣味やアート、デザインの特集記事が充実。' },
+      { id: 'site-4', type: 'site', title: 'POPEYE Web', url: 'https://popeyemagazine.jp/', genre: 'エッセイ・カルチャー', description: 'シティカルチャー誌のWeb版。食・街歩き・映画・音楽などの軽快でセンスの良い読み物。' },
+      { id: 'site-5', type: 'site', title: 'note（ノート）', url: 'https://note.com/', genre: 'エッセイ・カルチャー', description: '作家・専門家から一般の人まで多様なエッセイや体験談が集まるプラットフォーム。興味あるキーワード検索でディープな趣味の記録に出会える。' },
+      { id: 'site-6', type: 'site', title: 'デイリーポータルZ', url: 'https://dailyportalz.jp/', genre: '雑学・ユーモア・検証', description: '「やってみた」「調べてみた」系の元祖。くだらない疑問や街の小さな不思議を大真面目に検証するおもしろ記事サイト。' },
+      { id: 'site-7', type: 'site', title: 'オモコロ', url: 'https://omocoro.jp/', genre: '雑学・ユーモア・検証', description: 'ユーモアやサブカルチャー特化のWebメディア。独特のテンションの企画記事・コラム・Web漫画がテンポよく読める。' },
+      { id: 'site-8', type: 'site', title: '虚構新聞', url: 'https://kyoko-np.net/', genre: '雑学・ユーモア・検証', description: '「世の中にないニュース」を本物の新聞記事風の硬派な文体で報じるパロディサイト。現実と虚構の絶妙なラインを突くユーモア。' },
+      { id: 'site-9', type: 'site', title: '空想科学研究所', url: 'https://www.kusokagaku.co.jp/', genre: '雑学・ユーモア・検証', description: 'マンガやアニメの必殺技や設定を物理学や生物学の計算で本気で検証。笑いながら少し賢くなれる。' },
+      { id: 'site-10', type: 'site', title: 'ヒストリスト（Historist）', url: 'https://www.historist.jp/', genre: '教養・歴史・サイエンス・本', description: '山川出版社が運営する歴史・教養系Webメディア。歴史や経済の奥深いテーマを分かりやすく解説、大人の学び直しにも最適。' },
+      { id: 'site-11', type: 'site', title: 'WIRED.jp', url: 'https://wired.jp/', genre: '教養・歴史・サイエンス・本', description: 'テクノロジーが社会・文化・未来のライフスタイルに与える影響を掘り下げるメディア。骨太な海外翻訳記事も豊富。' },
+      { id: 'site-12', type: 'site', title: 'ナゾロジー', url: 'https://nazology.kusuguru.co.jp/', genre: '教養・歴史・サイエンス・本', description: '最新の科学研究や宇宙・生物学・心理学の面白い発見を分かりやすく紹介。雑談のネタにもなる知識が満載。' },
+      { id: 'site-13', type: 'site', title: 'Science Portal（サイエンスポータル）', url: 'https://scienceportal.jst.go.jp/', genre: '教養・歴史・サイエンス・本', description: '科学技術振興機構（JST）運営の科学情報サイト。宇宙・医療・地球環境などの最新研究や専門家レポート。' },
+      { id: 'site-14', type: 'site', title: '好書好日（こうしょこうじつ）', url: 'https://book.asahi.com/', genre: '教養・歴史・サイエンス・本', description: '朝日新聞社運営の本とカルチャーのメディア。書評、作家ロングインタビュー、読書エッセイが豊富。' },
+      { id: 'site-15', type: 'site', title: '青空文庫', url: 'https://www.aozora.gr.jp/', genre: '小説・文芸', description: '著作権保護期間が満了した国内外の名作文学が無料で読めるインターネット上の電子図書館。短編も多数。' },
+      { id: 'site-16', type: 'site', title: 'カクヨム', url: 'https://kakuyomu.jp/', genre: '小説・文芸', description: '現代ドラマ、ミステリー、SF、歴史ものなど膨大なWeb小説が無料で読める投稿サイト。' },
+      { id: 'site-17', type: 'site', title: '小説家になろう', url: 'https://syosetu.com/', genre: '小説・文芸', description: '多彩なジャンルのWeb小説が無料で読める大手投稿サイト。ランキングやタグから好みを絞り込める。' }
+    ];
+
+    /**
+     * 2. 青空文庫 10分名作短編小説（全8作品・3ジャンル＋公式XHTMLパス付き）
+     */
+    const INITIAL_STORIES = [
+      {
+        id: 'story-1', type: 'story', title: '夢十夜（第一夜）', searchTitle: '夢十夜', author: '夏目漱石', minutes: 5,
+        genre: 'ゾッとする不思議・幻想（ミステリー・怪奇）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000148/files/799_14972.html',
+        description: '死にゆく美しい女から「百年待っていてください」と言われた男が、墓のそばで待ち続ける幻想的な物語。静かな狂気とロマン。'
+      },
+      {
+        id: 'story-2', type: 'story', title: 'おしの', searchTitle: 'おしの', author: '芥川龍之介', minutes: 7,
+        genre: 'ゾッとする不思議・幻想（ミステリー・怪奇）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000879/files/125_15170.html',
+        description: '幕末の京都、病気の息子のために神父を訪ねた武家の妻・おしの。文化の衝突と人間の誇りを鮮やかに描いた鋭い一編。'
+      },
+      {
+        id: 'story-3', type: 'story', title: '木精（こだま）', searchTitle: '木精', author: '新美南吉', minutes: 5,
+        genre: 'ゾッとする不思議・幻想（ミステリー・怪奇）',
+        aozoraUrl: '',
+        description: '『ごんぎつね』の作者による不気味で切ない大人の童話。山の中で自分の声に返事をする「木精」と対話するうちに不思議な世界へ。'
+      },
+      {
+        id: 'story-4', type: 'story', title: '檸檬（れもん）', searchTitle: '檸檬', author: '梶井基次郎', minutes: 10,
+        genre: 'クスッと笑える・ユーモア（風刺・人情）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000074/files/424_19826.html',
+        description: '憂鬱に押しつぶされそうな主人公が、京都の丸善の画集の山にレモンを置き「時限爆弾」と見立ててほくそ笑む、色彩とユーモアの名作。'
+      },
+      {
+        id: 'story-5', type: 'story', title: '満願', searchTitle: '満願', author: '太宰治', minutes: 5,
+        genre: 'クスッと笑える・ユーモア（風刺・人情）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000035/files/1564_14134.html',
+        description: '病気の夫のために三年間ある我慢を続けていた若妻が、ついに医師から許しを得た朝の眩しい喜びを描く、心温まる名作。'
+      },
+      {
+        id: 'story-6', type: 'story', title: '赤蛙（あかがえる）', searchTitle: '赤蛙', author: '島木健作', minutes: 10,
+        genre: 'クスッと笑える・ユーモア（風刺・人情）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000008/files/7_20894.html',
+        description: '修善寺の渓流で、激流に押し戻されながらも対岸へ渡ろうと必死に泳ぐ赤蛙を目撃。息をのむドラマと生命力を感じる名作。'
+      },
+      {
+        id: 'story-7', type: 'story', title: '注文の多い料理店', searchTitle: '注文の多い料理店', author: '宮沢賢治', minutes: 10,
+        genre: '余韻が深い・人間ドラマ（ドラマ・詩情）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000081/files/43754_17659.html',
+        description: '山奥で道に迷った二人の紳士が見つけた奇妙な西洋料理店。大人が読むと風刺とサスペンスの絶妙なテンポに引き込まれる。'
+      },
+      {
+        id: 'story-8', type: 'story', title: '蜜柑', searchTitle: '蜜柑', author: '芥川龍之介', minutes: 7,
+        genre: '余韻が深い・人間ドラマ（ドラマ・詩情）',
+        aozoraUrl: 'https://www.aozora.gr.jp/cards/000879/files/98_15272.html',
+        description: '退屈と疲労で不機嫌だった「私」が乗った汽車での出来事。トンネルの手前で少女がとった行動と光景に心が洗われる名作。'
+      }
+    ];
+
+    /**
+     * Aozora API 不応答時のフォールバック用・定番名作カタログ
+     */
+    const FALLBACK_AOZORA_CATALOG = [
+      { title: '走れメロス', author: '太宰治', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000035/files/1567_14913.html' },
+      { title: '羅生門', author: '芥川龍之介', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000879/files/127_15260.html' },
+      { title: '銀河鉄道の夜', author: '宮沢賢治', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000081/files/456_15050.html' },
+      { title: '蜘蛛の糸', author: '芥川龍之介', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000879/files/92_14545.html' },
+      { title: 'ごん狐', author: '新美南吉', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000121/files/628_14895.html' },
+      { title: '山月記', author: '中島敦', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000119/files/624_14544.html' },
+      { title: '人間失格', author: '太宰治', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000035/files/301_14912.html' },
+      { title: 'こころ', author: '夏目漱石', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000148/files/773_14560.html' },
+      { title: '坊っちゃん', author: '夏目漱石', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000148/files/752_14964.html' },
+      { title: '夢十夜', author: '夏目漱石', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000148/files/799_14972.html' },
+      { title: '檸檬', author: '梶井基次郎', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000074/files/424_19826.html' },
+      { title: '注文の多い料理店', author: '宮沢賢治', orthography: '新字新仮名', html_url: 'https://www.aozora.gr.jp/cards/000081/files/43754_17659.html' }
+    ];
+
+    const SITE_GENRES = [
+      'エッセイ・カルチャー',
+      '雑学・ユーモア・検証',
+      '教養・歴史・サイエンス・本',
+      '小説・文芸'
+    ];
+    const STORY_GENRES = [
+      'ゾッとする不思議・幻想（ミステリー・怪奇）',
+      'クスッと笑える・ユーモア（風刺・人情）',
+      '余韻が深い・人間ドラマ（ドラマ・詩情）'
+    ];
+
+    // localStorage 保存キー
+    const STORAGE_KEY_FAVS      = 'reading_portal_favs_v2';
+    const STORAGE_KEY_CHECKS    = 'reading_portal_checks_v2';
+    const STORAGE_KEY_CUSTOM    = 'reading_portal_custom_v2';
+    const STORAGE_KEY_RSETTINGS = 'reading_portal_reader_settings_v1';
+    const STORAGE_KEY_BOOKMARKS = 'reading_portal_bookmarks_v1';
+
+    // アプリ状態
+    const state = {
+      activeTab: 'all',         // 'all' | 'sites' | 'stories' | 'aozora-search' | 'saved' | 'guide'
+      searchQuery: '',
+      selectedGenre: 'all',
+      selectedTime: 'all',
+      randomScope: 'all',
+      favorites: new Set(),
+      checked: new Set(),
+      customItems: [],
+      readerSettings: {
+        mode: 'vertical',       // 'vertical' | 'horizontal'
+        size: 'md',             // 'sm' | 'md' | 'lg' | 'xl'
+        leading: 'normal',      // 'normal' | 'wide'
+        theme: 'washi',         // 'washi' | 'white' | 'sepia' | 'dark'
+        ruby: 'on'              // 'on' | 'off'
+      },
+      bookmarks: {},            // { [bookKey]: progressRatio (0..1) }
+      currentBook: null         // 現在リーダーで開いている作品情報
+    };
+
+    let toastTimer = null;
+    let bookmarkSaveTimer = null;
+
+    // =========================================================================
+    // データ永続化ヘルパー
+    // =========================================================================
+    function loadUserData() {
+      try {
+        const favs = JSON.parse(localStorage.getItem(STORAGE_KEY_FAVS) || '[]');
+        const checks = JSON.parse(localStorage.getItem(STORAGE_KEY_CHECKS) || '[]');
+        const custom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM) || '[]');
+        const rset = JSON.parse(localStorage.getItem(STORAGE_KEY_RSETTINGS) || 'null');
+        const bms = JSON.parse(localStorage.getItem(STORAGE_KEY_BOOKMARKS) || '{}');
+        if (Array.isArray(favs)) state.favorites = new Set(favs);
+        if (Array.isArray(checks)) state.checked = new Set(checks);
+        if (Array.isArray(custom)) state.customItems = custom;
+        if (rset && typeof rset === 'object') state.readerSettings = { ...state.readerSettings, ...rset };
+        if (bms && typeof bms === 'object') state.bookmarks = bms;
+      } catch (e) {
+        console.error('保存データの読み込みに失敗:', e);
+      }
+    }
+
+    function saveUserData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify([...state.favorites]));
+        localStorage.setItem(STORAGE_KEY_CHECKS, JSON.stringify([...state.checked]));
+        localStorage.setItem(STORAGE_KEY_CUSTOM, JSON.stringify(state.customItems));
+        localStorage.setItem(STORAGE_KEY_RSETTINGS, JSON.stringify(state.readerSettings));
+        localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(state.bookmarks));
+      } catch (e) {
+        console.error('データ保存に失敗:', e);
+      }
+    }
+
+    function getAllSites() { return [...INITIAL_SITES, ...state.customItems.filter(i => i.type === 'site')]; }
+    function getAllStories() { return [...INITIAL_STORIES, ...state.customItems.filter(i => i.type === 'story')]; }
+    function getAllItems() { return [...getAllSites(), ...getAllStories()]; }
+
+    function escapeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      container.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => container.classList.add('hidden'), 2600);
+    }
+
+    function getBadgeStyle(genre) {
+      const styles = {
+        'エッセイ・カルチャー': 'bg-aiLight text-ai border-ai/15',
+        '雑学・ユーモア・検証': 'bg-kitsuneLight text-kitsune border-kitsune/25',
+        '教養・歴史・サイエンス・本': 'bg-matchaLight text-matcha border-matcha/20',
+        '小説・文芸': 'bg-enjiLight text-enji border-enji/20',
+        'ゾッとする不思議・幻想（ミステリー・怪奇）': 'bg-aiLight text-ai border-ai/15',
+        'クスッと笑える・ユーモア（風刺・人情）': 'bg-kitsuneLight text-kitsune border-kitsune/25',
+        '余韻が深い・人間ドラマ（ドラマ・詩情）': 'bg-enjiLight text-enji border-enji/20'
+      };
+      return styles[genre] || 'bg-stone-100 text-sumiLight border-stone-200';
+    }
+
+    function getShortGenreLabel(genre) {
+      const map = {
+        'ゾッとする不思議・幻想（ミステリー・怪奇）': '不思議・幻想',
+        'クスッと笑える・ユーモア（風刺・人情）': 'ユーモア・人情',
+        '余韻が深い・人間ドラマ（ドラマ・詩情）': '人間ドラマ・詩情'
+      };
+      return map[genre] || genre;
+    }
+
+    function getAozoraGoogleUrl(title, author) {
+      return `https://www.google.com/search?q=${encodeURIComponent(`青空文庫 ${title} ${author || ''}`.trim())}`;
+    }
+
+    function getAozoraBinbUrl(title, author) {
+      return `https://www.google.com/search?q=${encodeURIComponent(`"青空 in Browsers" ${title} ${author || ''}`.trim())}`;
+    }
+
+    // =========================================================================
+    // 青空文庫 本文取得・デコード・記法パーサー
+    // =========================================================================
+
+    /**
+     * aozora.gr.jp のURLを CORS許可済み公式GitHubミラー URLへ変換
+     */
+    function toAozoraGithubMirrorUrl(url) {
+      if (!url) return '';
+      const trimmed = url.trim();
+      if (trimmed.includes('raw.githubusercontent.com/aozorabunko/aozorabunko/')) {
+        return trimmed;
+      }
+      return trimmed.replace(/^https?:\/\/(www\.)?aozora\.gr\.jp\//i, 'https://raw.githubusercontent.com/aozorabunko/aozorabunko/master/');
+    }
+
+    /**
+     * バイナリを Shift_JIS または UTF-8 で自動判別デコード
+     */
+    function decodeJapaneseBuffer(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      // UTF-8 BOM チェック
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return new TextDecoder('utf-8').decode(arrayBuffer);
+      }
+      // 先頭をASCIIとして charset=utf-8 指定がないか確認
+      const headAscii = new TextDecoder('ascii', { fatal: false }).decode(bytes.slice(0, 1024)).toLowerCase();
+      if (headAscii.includes('charset=utf-8') || headAscii.includes('charset="utf-8"')) {
+        return new TextDecoder('utf-8').decode(arrayBuffer);
+      }
+      // UTF-8として厳密デコードを試行し、失敗したらShift_JIS（青空文庫の標準）でデコード
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(arrayBuffer);
+      } catch (_) {
+        return new TextDecoder('shift_jis').decode(arrayBuffer);
+      }
+    }
+
+    /**
+     * 青空文庫HTMLから安全な本文HTMLを抽出
+     */
+    function extractAozoraHtmlContent(rawHtml, fallbackTitle, fallbackAuthor) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(rawHtml, 'text/html');
+
+      const titleEl = doc.querySelector('.title') || doc.querySelector('h1.title') || doc.querySelector('title');
+      const authorEl = doc.querySelector('.author') || doc.querySelector('h2.author');
+      const mainTextEl = doc.querySelector('.main_text');
+
+      const title = (titleEl ? titleEl.textContent.trim() : '') || fallbackTitle || '無題';
+      const author = (authorEl ? authorEl.textContent.trim() : '') || fallbackAuthor || '';
+
+      if (!mainTextEl) {
+        return null;
+      }
+
+      // 危険なタグ・属性を除去（サニタイズ）
+      mainTextEl.querySelectorAll('script, style, iframe, object, embed, link').forEach(el => el.remove());
+      mainTextEl.querySelectorAll('*').forEach(el => {
+        [...el.attributes].forEach(attr => {
+          const name = attr.name.toLowerCase();
+          if (name.startsWith('on') || (name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
+            el.removeAttribute(attr.name);
+          }
+        });
+        // 外字画像などはaltテキストに置換して崩れを防止
+        if (el.tagName === 'IMG' && el.classList.contains('gaiji')) {
+          const span = doc.createElement('span');
+          span.textContent = el.getAttribute('alt') || '〓';
+          el.replaceWith(span);
+        }
+      });
+
+      const headerHtml = `
+        <div class="reader-book-header">
+          <h1 class="book-title">${escapeHtml(title)}</h1>
+          ${author ? `<p class="book-author">${escapeHtml(author)}</p>` : ''}
+        </div>
+      `;
+
+      return {
+        title,
+        author,
+        html: headerHtml + `<div class="aozora-main-text">${mainTextEl.innerHTML}</div>`
+      };
+    }
+
+    /**
+     * 青空文庫テキスト記法（｜漢字《かんじ》・漢字《かんじ》・［＃...］）をルビ付きHTMLへ自動変換
+     */
+    function parseAozoraPlainText(rawText, fallbackTitle = '貼り付けテキスト', fallbackAuthor = '') {
+      let text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+      // 青空文庫テキスト冒頭の注釈ブロック（-------で囲まれた部分）を除去
+      text = text.replace(/^-{10,}[\s\S]*?-{10,}\n*/m, '');
+
+      const lines = text.split('\n');
+      let title = fallbackTitle;
+      let author = fallbackAuthor;
+      let bodyStartIdx = 0;
+
+      // 先頭数行からタイトル・著者っぽい行を推測（貼り付け元が青空文庫txtの場合）
+      if (fallbackTitle === '貼り付けテキスト' && lines.length >= 3 && lines[0].trim().length > 0 && lines[0].trim().length <= 40 && lines[2].trim() === '') {
+        title = lines[0].trim();
+        if (lines[1].trim().length > 0 && lines[1].trim().length <= 30) {
+          author = lines[1].trim();
+          bodyStartIdx = 3;
+        }
+      }
+
+      const bodyLines = lines.slice(bodyStartIdx);
+      const htmlLines = bodyLines.map(line => {
+        let escaped = escapeHtml(line);
+        // 1. ｜親文字《ルビ》
+        escaped = escaped.replace(/[｜|]([^｜|《》\n]+)《([^《》\n]+)》/g, '<ruby>$1<rp>（</rp><rt>$2</rt><rp>）</rp></ruby>');
+        // 2. 漢字《ルビ》（｜なし）
+        escaped = escaped.replace(/([\u4E00-\u9FFF々〆ヵヶ]+)《([^《》\n]+)》/g, '<ruby>$1<rp>（</rp><rt>$2</rt><rp>）</rp></ruby>');
+        // 3. 青空注記 ［＃...］ は控えめな注記表示へ
+        escaped = escaped.replace(/［＃([^］]+)］/g, '<span class="notes">［$1］</span>');
+        return escaped.trim() === '' ? '<p>&nbsp;</p>' : `<p>${escaped}</p>`;
+      });
+
+      const headerHtml = `
+        <div class="reader-book-header">
+          <h1 class="book-title">${escapeHtml(title)}</h1>
+          ${author ? `<p class="book-author">${escapeHtml(author)}</p>` : ''}
+        </div>
+      `;
+
+      return {
+        title,
+        author,
+        html: headerHtml + `<div class="aozora-main-text">${htmlLines.join('\n')}</div>`
+      };
+    }
+
+    /**
+     * Aozora API でタイトル検索し、一致する作品の html_url を取得
+     */
+    async function fetchHtmlUrlFromAozoraApi(title, author) {
+      const cleanTitle = title.replace(/（.*?）|\(.*?\)/g, '').trim();
+      const apiUrl = `https://www.aozorahack.net/api/v0.1/books?title=${encodeURIComponent(cleanTitle)}`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+      const books = await res.json();
+      if (!Array.isArray(books) || books.length === 0) return null;
+
+      // 著者名が一致し、かつ html_url を持つものを優先（新字新仮名をさらに優先）
+      const withHtml = books.filter(b => b.html_url);
+      if (withHtml.length === 0) return null;
+
+      const authorNorm = (author || '').replace(/\s+/g, '');
+      const exactAuthor = withHtml.filter(b => {
+        const bAuthor = (b.authors || []).map(a => `${a.last_name || ''}${a.first_name || ''}`).join('');
+        return authorNorm && (bAuthor.includes(authorNorm) || authorNorm.includes(bAuthor));
+      });
+      const pool = exactAuthor.length > 0 ? exactAuthor : withHtml;
+      const shinji = pool.find(b => (b.orthography || '').includes('新字新仮名'));
+      return (shinji || pool[0]).html_url;
+    }
+
+    /**
+     * 図書カードURL (cardXXXX.html) が渡された場合、カードHTMLから files/YYYY.html を自動抽出
+     */
+    async function resolveAozoraCardUrlIfNeeded(url) {
+      if (!/\/card\d+\.html$/i.test(url)) return url;
+      const mirrorCardUrl = toAozoraGithubMirrorUrl(url);
+      const res = await fetch(mirrorCardUrl);
+      if (!res.ok) throw new Error('図書カードの取得に失敗しました');
+      const buf = await res.arrayBuffer();
+      const html = decodeJapaneseBuffer(buf);
+      const match = html.match(/href="\.\/(files\/[^"]+\.html)"/i);
+      if (!match) throw new Error('図書カード内にXHTML本文リンクが見つかりませんでした');
+      const base = url.replace(/\/card\d+\.html$/i, '/');
+      return base + match[1];
+    }
+
+    // =========================================================================
+    // 内蔵「青空文庫ダイレクトリーダー」制御
+    // =========================================================================
+
+    function applyReaderSettingsToDOM() {
+      const modal = document.getElementById('modal-reader');
+      const viewport = document.getElementById('reader-viewport');
+      const content = document.getElementById('reader-content');
+      const quickBtn = document.getElementById('btn-reader-writing-quick');
+      const hintScroll = document.getElementById('reader-hint-scroll');
+      const s = state.readerSettings;
+
+      // 配色テーマ
+      viewport.classList.remove('reader-theme-washi', 'reader-theme-white', 'reader-theme-sepia', 'reader-theme-dark');
+      viewport.classList.add(`reader-theme-${s.theme}`);
+
+      // モーダル全体の背景同期
+      modal.classList.remove('reader-theme-washi', 'reader-theme-white', 'reader-theme-sepia', 'reader-theme-dark');
+      modal.classList.add(`reader-theme-${s.theme}`);
+
+      // 組方向（縦書き / 横書き）
+      viewport.classList.remove('reader-body-vertical', 'reader-body-horizontal');
+      viewport.classList.add(s.mode === 'vertical' ? 'reader-body-vertical' : 'reader-body-horizontal');
+
+      // 文字サイズ・行間・ルビ
+      content.classList.remove('reader-size-sm', 'reader-size-md', 'reader-size-lg', 'reader-size-xl', 'reader-leading-normal', 'reader-leading-wide', 'reader-ruby-off');
+      content.classList.add(`reader-size-${s.size}`, `reader-leading-${s.leading}`);
+      if (s.ruby === 'off') content.classList.add('reader-ruby-off');
+
+      // クイック切替ボタン表記＆ヒント
+      quickBtn.textContent = s.mode === 'vertical' ? '横書きにする' : '縦書きにする';
+      hintScroll.textContent = s.mode === 'vertical' ? '縦書き：ホイール上下で横スクロール' : '横書き：通常スクロール';
+
+      // 設定パネル内のボタンアクティブ表示
+      document.querySelectorAll('.rset-btn').forEach(btn => {
+        const key = btn.dataset.setting;
+        const val = btn.dataset.val;
+        const active = s[key] === val;
+        btn.className = active
+          ? 'rset-btn px-2.5 py-1.5 rounded-lg border border-ai bg-ai text-white font-medium cursor-pointer'
+          : 'rset-btn px-2.5 py-1.5 rounded-lg border border-stone-300 bg-washi text-sumiLight hover:bg-washiDark cursor-pointer';
+      });
+    }
+
+    function updateReaderActionButtons() {
+      const book = state.currentBook;
+      const favBtn = document.getElementById('btn-reader-fav');
+      const favIcon = document.getElementById('reader-fav-icon');
+      const checkBtn = document.getElementById('btn-reader-check');
+      const checkLabel = document.getElementById('reader-check-label');
+
+      if (!book || !book.itemId) {
+        favBtn.classList.add('hidden');
+        checkBtn.classList.add('hidden');
+        return;
+      }
+
+      favBtn.classList.remove('hidden');
+      checkBtn.classList.remove('hidden');
+
+      const isFav = state.favorites.has(book.itemId);
+      const isChecked = state.checked.has(book.itemId);
+
+      favIcon.textContent = isFav ? '★' : '☆';
+      favBtn.className = isFav
+        ? 'hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-enji/30 bg-enjiLight text-enji text-xs font-medium transition-colors cursor-pointer'
+        : 'hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-sumiLight hover:text-enji text-xs font-medium transition-colors cursor-pointer';
+
+      checkLabel.textContent = isChecked ? '読了済み' : '読了にする';
+      checkBtn.className = isChecked
+        ? 'inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-matcha/40 bg-matchaLight text-matcha text-xs font-medium transition-colors cursor-pointer'
+        : 'inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-stone-300 bg-white text-sumiLight hover:text-matcha text-xs font-medium transition-colors cursor-pointer';
+    }
+
+    /**
+     * リーダーのスクロール進捗率を計算 (0..1)
+     */
+    function getReaderScrollProgress() {
+      const vp = document.getElementById('reader-viewport');
+      if (state.readerSettings.mode === 'vertical') {
+        const maxScroll = vp.scrollWidth - vp.clientWidth;
+        if (maxScroll <= 0) return 0;
+        // vertical-rl では右端が 0、左へ進むと scrollLeft が負の値になる（モダンブラウザ標準）
+        return Math.min(1, Math.max(0, Math.abs(vp.scrollLeft) / maxScroll));
+      } else {
+        const maxScroll = vp.scrollHeight - vp.clientHeight;
+        if (maxScroll <= 0) return 0;
+        return Math.min(1, Math.max(0, vp.scrollTop / maxScroll));
+      }
+    }
+
+    /**
+     * しおり位置を復元
+     */
+    function restoreReaderBookmark(bookKey) {
+      const ratio = state.bookmarks[bookKey];
+      const vp = document.getElementById('reader-viewport');
+      if (!ratio || ratio <= 0.01) {
+        vp.scrollLeft = 0;
+        vp.scrollTop = 0;
+        updateReaderProgressUI(0);
+        return;
+      }
+      requestAnimationFrame(() => {
+        if (state.readerSettings.mode === 'vertical') {
+          const maxScroll = vp.scrollWidth - vp.clientWidth;
+          vp.scrollLeft = -Math.round(maxScroll * ratio);
+        } else {
+          const maxScroll = vp.scrollHeight - vp.clientHeight;
+          vp.scrollTop = Math.round(maxScroll * ratio);
+        }
+        const pct = Math.round(ratio * 100);
+        updateReaderProgressUI(pct);
+        showToast(`🔖 前回のしおり（${pct}%）から再開しました`);
+      });
+    }
+
+    function updateReaderProgressUI(pct) {
+      document.getElementById('reader-progress-bar').style.width = `${pct}%`;
+      document.getElementById('reader-progress-pct').textContent = `${pct}%`;
+    }
+
+    /**
+     * リーダーにHTMLを描画して表示
+     */
+    function renderBookIntoReader(bookKey, title, author, htmlContent) {
+      const loading = document.getElementById('reader-loading');
+      const errorBox = document.getElementById('reader-error');
+      const contentEl = document.getElementById('reader-content');
+
+      loading.classList.add('hidden');
+      errorBox.classList.add('hidden');
+      contentEl.innerHTML = htmlContent;
+      contentEl.classList.remove('hidden');
+
+      document.getElementById('reader-header-title').textContent = title;
+      document.getElementById('reader-header-author').textContent = author ? `著：${author}` : '青空文庫ダイレクトリーダー';
+
+      applyReaderSettingsToDOM();
+      restoreReaderBookmark(bookKey);
+    }
+
+    /**
+     * リーダーのエラー＆フォールバック画面を表示
+     */
+    function showReaderError(title, author, reasonText) {
+      const loading = document.getElementById('reader-loading');
+      const errorBox = document.getElementById('reader-error');
+      const contentEl = document.getElementById('reader-content');
+
+      loading.classList.add('hidden');
+      contentEl.classList.add('hidden');
+      errorBox.classList.remove('hidden');
+
+      document.getElementById('reader-error-detail').textContent = reasonText;
+      document.getElementById('err-link-aozora').href = getAozoraGoogleUrl(title, author);
+      document.getElementById('err-link-binb').href = getAozoraBinbUrl(title, author);
+      document.getElementById('err-paste-input').value = '';
+    }
+
+    /**
+     * リーダーモーダルを開いて本文を取得・表示するメイン関数
+     * @param {Object} bookInfo { itemId?, bookKey, title, searchTitle?, author, aozoraUrl?, plainText?, rawHtml? }
+     */
+    async function openDirectReader(bookInfo) {
+      const modal = document.getElementById('modal-reader');
+      const loading = document.getElementById('reader-loading');
+      const loadingSub = document.getElementById('reader-loading-sub');
+      const errorBox = document.getElementById('reader-error');
+      const contentEl = document.getElementById('reader-content');
+
+      const bookKey = bookInfo.bookKey || bookInfo.itemId || `${bookInfo.title}_${bookInfo.author || ''}`;
+      state.currentBook = { ...bookInfo, bookKey };
+
+      // モーダル表示・スクロールロック
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      document.getElementById('reader-settings-panel').classList.add('hidden');
+      document.getElementById('reader-header-title').textContent = bookInfo.title || '読み込み中...';
+      document.getElementById('reader-header-author').textContent = bookInfo.author ? `著：${bookInfo.author}` : '';
+      updateReaderActionButtons();
+      applyReaderSettingsToDOM();
+
+      // すでにテキストやHTMLが渡されている場合（ローカルファイル／貼り付け）
+      if (bookInfo.rawHtml) {
+        const parsed = extractAozoraHtmlContent(bookInfo.rawHtml, bookInfo.title, bookInfo.author);
+        if (parsed) {
+          renderBookIntoReader(bookKey, parsed.title, parsed.author, parsed.html);
+          return;
+        }
+      }
+      if (bookInfo.plainText) {
+        const parsed = parseAozoraPlainText(bookInfo.plainText, bookInfo.title, bookInfo.author);
+        renderBookIntoReader(bookKey, parsed.title, parsed.author, parsed.html);
+        return;
+      }
+
+      // ネットワーク経由で青空文庫から取得
+      loading.classList.remove('hidden');
+      errorBox.classList.add('hidden');
+      contentEl.classList.add('hidden');
+      updateReaderProgressUI(0);
+
+      try {
+        let targetUrl = bookInfo.aozoraUrl || '';
+
+        // URLがない場合は Aozora API で自動検索
+        if (!targetUrl) {
+          loadingSub.textContent = 'Aozora API で作品の公式HTMLを検索しています...';
+          try {
+            targetUrl = await fetchHtmlUrlFromAozoraApi(bookInfo.searchTitle || bookInfo.title, bookInfo.author);
+          } catch (apiErr) {
+            console.warn('Aozora API 検索エラー:', apiErr);
+          }
+        }
+
+        if (!targetUrl) {
+          throw new Error('青空文庫の公式HTMLパスが見つかりませんでした（青空文庫未収録、またはAPIが一時的に応答していない可能性があります）。');
+        }
+
+        // 図書カードURLなら本文HTML URLへ自動解決
+        targetUrl = await resolveAozoraCardUrlIfNeeded(targetUrl);
+
+        // GitHub公式ミラーへ変換して fetch
+        loadingSub.textContent = '公式GitHubミラーから本文を取得し、Shift_JISをデコード中...';
+        const mirrorUrl = toAozoraGithubMirrorUrl(targetUrl);
+        const res = await fetch(mirrorUrl);
+        if (!res.ok) {
+          throw new Error(`本文の取得に失敗しました（HTTP ${res.status}）。ネットワーク接続をご確認ください。`);
+        }
+
+        const buffer = await res.arrayBuffer();
+        const rawHtml = decodeJapaneseBuffer(buffer);
+        const parsed = extractAozoraHtmlContent(rawHtml, bookInfo.title, bookInfo.author);
+
+        if (!parsed) {
+          throw new Error('取得したHTMLから本文（.main_text）を抽出できませんでした。');
+        }
+
+        renderBookIntoReader(bookKey, parsed.title, parsed.author, parsed.html);
+      } catch (err) {
+        console.error('リーダー取得エラー:', err);
+        showReaderError(
+          bookInfo.title || '作品',
+          bookInfo.author || '',
+          err.message || '通信環境などの影響で本文を取得できませんでした。'
+        );
+      }
+    }
+
+    function closeDirectReader() {
+      document.getElementById('modal-reader').classList.add('hidden');
+      document.body.style.overflow = '';
+      state.currentBook = null;
+    }
+
+    // =========================================================================
+    // 「青空文庫を探す・直接読む」タブの検索・ファイル読込機能
+    // =========================================================================
+    async function performAozoraCatalogSearch(query) {
+      const statusEl = document.getElementById('aozora-search-status');
+      const resultsEl = document.getElementById('aozora-search-results');
+      const q = query.trim();
+      if (!q) return;
+
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = `「${q}」を青空文庫から検索しています...`;
+      resultsEl.innerHTML = '';
+
+      let items = [];
+      let usedFallback = false;
+
+      try {
+        // タイトル検索と著者検索を並列実行
+        const [titleRes, authorRes] = await Promise.allSettled([
+          fetch(`https://www.aozorahack.net/api/v0.1/books?title=${encodeURIComponent(q)}`),
+          fetch(`https://www.aozorahack.net/api/v0.1/books?author=${encodeURIComponent(q)}`)
+        ]);
+
+        const merged = [];
+        const seen = new Set();
+
+        for (const r of [titleRes, authorRes]) {
+          if (r.status === 'fulfilled' && r.value.ok) {
+            const list = await r.value.json();
+            if (Array.isArray(list)) {
+              for (const b of list) {
+                if (b.html_url && !seen.has(b.html_url)) {
+                  seen.add(b.html_url);
+                  const authorName = (b.authors || []).map(a => `${a.last_name || ''}${a.first_name || ''}`).join('・') || '著者不明';
+                  merged.push({
+                    title: b.title || '無題',
+                    author: authorName,
+                    orthography: b.orthography || '',
+                    html_url: b.html_url
+                  });
+                }
+              }
+            }
+          }
+        }
+        items = merged.slice(0, 24);
+      } catch (e) {
+        console.warn('Aozora API 検索に失敗、フォールバック辞書を使用します:', e);
+      }
+
+      // APIから0件またはエラー時は内蔵フォールバック辞書から検索
+      if (items.length === 0) {
+        const lowerQ = q.toLowerCase();
+        const fb = FALLBACK_AOZORA_CATALOG.filter(b =>
+          b.title.toLowerCase().includes(lowerQ) || b.author.toLowerCase().includes(lowerQ)
+        );
+        if (fb.length > 0) {
+          items = fb;
+          usedFallback = true;
+        }
+      }
+
+      if (items.length === 0) {
+        statusEl.innerHTML = `「${escapeHtml(q)}」に一致するHTML収録作品が見つかりませんでした。別の表記（例：ひらがな／漢字）で試すか、下のURL直接読込をご利用ください。`;
+        return;
+      }
+
+      statusEl.textContent = usedFallback
+        ? `内蔵名作カタログから ${items.length} 件ヒットしました（クリックですぐ読めます）`
+        : `青空文庫APIから ${items.length} 件の作品が見つかりました`;
+
+      resultsEl.innerHTML = items.map((book, idx) => `
+        <article class="bg-washi/70 rounded-2xl p-4 border border-stone-200/80 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-aiLight text-ai">${escapeHtml(book.orthography || '青空文庫')}</span>
+            </div>
+            <h3 class="font-serif text-base font-bold text-sumi leading-snug">『${escapeHtml(book.title)}』</h3>
+            <p class="text-xs font-medium text-ai mt-1">著：${escapeHtml(book.author)}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-stone-200/70">
+            <button type="button" data-res-idx="${idx}" class="btn-search-read inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-ai text-white text-xs font-medium hover:bg-ai/90 transition-colors cursor-pointer">
+              📖 直接読む
+            </button>
+            <button type="button" data-res-idx="${idx}" class="btn-search-add inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-white border border-stone-300 text-sumi text-xs font-medium hover:bg-stone-100 transition-colors cursor-pointer">
+              ＋ マイ追加
+            </button>
+          </div>
+        </article>
+      `).join('');
+
+      // 検索結果ボタンのイベント紐づけ
+      resultsEl.querySelectorAll('.btn-search-read').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const b = items[Number(btn.dataset.resIdx)];
+          openDirectReader({
+            bookKey: b.html_url,
+            title: b.title,
+            author: b.author,
+            aozoraUrl: b.html_url
+          });
+        });
+      });
+
+      resultsEl.querySelectorAll('.btn-search-add').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const b = items[Number(btn.dataset.resIdx)];
+          const exists = getAllStories().some(s => s.title === b.title && s.author === b.author);
+          if (exists) {
+            showToast(`『${b.title}』はすでにリストに登録されています`);
+            return;
+          }
+          state.customItems.push({
+            id: `custom-${Date.now()}`,
+            type: 'story',
+            title: b.title,
+            searchTitle: b.title,
+            author: b.author,
+            minutes: 10,
+            genre: STORY_GENRES[2],
+            aozoraUrl: b.html_url,
+            description: `青空文庫検索からマイリストに追加した作品（${b.orthography || '青空文庫'}）。`,
+            isCustom: true
+          });
+          saveUserData();
+          renderHeaderAndProgress();
+          showToast(`『${b.title}』を短編リストに追加しました`);
+        });
+      });
+    }
+
+    /**
+     * ローカルファイル（.txt / .html）を読み込んでリーダーで開く
+     */
+    function handleLocalFileLoad(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = decodeJapaneseBuffer(e.target.result);
+          const baseName = file.name.replace(/\.(txt|html|htm)$/i, '');
+          const isHtml = /\.(html|htm)$/i.test(file.name) || text.includes('class="main_text"');
+          openDirectReader({
+            bookKey: `local_${file.name}_${file.size}`,
+            title: baseName,
+            author: 'ローカルファイル',
+            rawHtml: isHtml ? text : undefined,
+            plainText: isHtml ? undefined : text
+          });
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // =========================================================================
+    // 一覧・フィルタ・進捗描画（既存機能の完全維持＋直接読むボタン統合）
+    // =========================================================================
+    function filterItems(items) {
+      let result = items;
+      if (state.selectedGenre !== 'all') {
+        if (state.activeTab === 'saved') {
+          if (state.selectedGenre === 'fav') result = result.filter(i => state.favorites.has(i.id));
+          else if (state.selectedGenre === 'checked') result = result.filter(i => state.checked.has(i.id));
+        } else {
+          result = result.filter(i => i.genre === state.selectedGenre);
+        }
+      }
+      if ((state.activeTab === 'stories' || state.activeTab === 'all') && state.selectedTime !== 'all') {
+        const targetMin = Number(state.selectedTime);
+        result = result.filter(i => i.type === 'story' && Number(i.minutes) === targetMin);
+      }
+      const q = state.searchQuery.trim().toLowerCase();
+      if (q) {
+        result = result.filter(i => `${i.title} ${i.author || ''} ${i.genre} ${i.description}`.toLowerCase().includes(q));
+      }
+      return result;
+    }
+
+    function renderHeaderAndProgress() {
+      const sites = getAllSites();
+      const stories = getAllStories();
+      const allItems = [...sites, ...stories];
+      const allIds = new Set(allItems.map(i => i.id));
+      const savedSet = new Set([...state.favorites, ...state.checked].filter(id => allIds.has(id)));
+
+      document.getElementById('badge-all-count').textContent = allItems.length;
+      document.getElementById('badge-sites-count').textContent = sites.length;
+      document.getElementById('badge-stories-count').textContent = stories.length;
+      document.getElementById('badge-saved-count').textContent = savedSet.size;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.classList.add('border-ai', 'text-ai', 'font-bold');
+          btn.classList.remove('border-transparent', 'text-sumiLight', 'hover:text-sumi');
+        } else {
+          btn.classList.remove('border-ai', 'text-ai', 'font-bold');
+          btn.classList.add('border-transparent', 'text-sumiLight', 'hover:text-sumi');
+        }
+      });
+
+      const checkedSitesCount = sites.filter(s => state.checked.has(s.id)).length;
+      const sitePercent = sites.length > 0 ? Math.round((checkedSitesCount / sites.length) * 100) : 0;
+      document.getElementById('site-progress-text').textContent = `${checkedSitesCount} / ${sites.length} サイト（${sitePercent}%）`;
+      document.getElementById('site-progress-bar').style.width = `${sitePercent}%`;
+
+      const readStoriesCount = stories.filter(s => state.checked.has(s.id)).length;
+      const storyPercent = stories.length > 0 ? Math.round((readStoriesCount / stories.length) * 100) : 0;
+      document.getElementById('story-progress-text').textContent = `${readStoriesCount} / ${stories.length} 作品（${storyPercent}%）`;
+      document.getElementById('story-progress-bar').style.width = `${storyPercent}%`;
+    }
+
+    function renderFilters() {
+      const filterPanel = document.getElementById('filter-panel');
+      const guideSection = document.getElementById('guide-section');
+      const aozoraSection = document.getElementById('aozora-search-section');
+      const contentArea = document.getElementById('content-area');
+      const emptyState = document.getElementById('empty-state');
+      const timeFilterRow = document.getElementById('time-filter-row');
+
+      guideSection.classList.add('hidden');
+      aozoraSection.classList.add('hidden');
+
+      if (state.activeTab === 'guide') {
+        filterPanel.classList.add('hidden');
+        contentArea.classList.add('hidden');
+        emptyState.classList.add('hidden');
+        guideSection.classList.remove('hidden');
+        return;
+      }
+
+      if (state.activeTab === 'aozora-search') {
+        filterPanel.classList.add('hidden');
+        contentArea.classList.add('hidden');
+        emptyState.classList.add('hidden');
+        aozoraSection.classList.remove('hidden');
+        return;
+      }
+
+      filterPanel.classList.remove('hidden');
+
+      const container = document.getElementById('genre-filters');
+      let chips = [];
+
+      if (state.activeTab === 'all') {
+        chips = [
+          { value: 'all', label: 'すべて' },
+          ...SITE_GENRES.map(g => ({ value: g, label: g })),
+          ...STORY_GENRES.map(g => ({ value: g, label: `短編：${getShortGenreLabel(g)}` }))
+        ];
+        timeFilterRow.classList.remove('hidden');
+      } else if (state.activeTab === 'sites') {
+        chips = [{ value: 'all', label: 'すべて' }, ...SITE_GENRES.map(g => ({ value: g, label: g }))];
+        timeFilterRow.classList.add('hidden');
+      } else if (state.activeTab === 'stories') {
+        chips = [{ value: 'all', label: 'すべて' }, ...STORY_GENRES.map(g => ({ value: g, label: getShortGenreLabel(g) }))];
+        timeFilterRow.classList.remove('hidden');
+      } else if (state.activeTab === 'saved') {
+        chips = [
+          { value: 'all', label: 'すべて（お気に入り・チェック済み）' },
+          { value: 'fav', label: '★ お気に入りのみ' },
+          { value: 'checked', label: '✓ 読了・訪問済みのみ' }
+        ];
+        timeFilterRow.classList.add('hidden');
+      }
+
+      container.innerHTML = chips.map(chip => {
+        const active = state.selectedGenre === chip.value;
+        const cls = active
+          ? 'bg-ai text-white border-ai shadow-xs'
+          : 'bg-washi text-sumiLight border-stone-200 hover:bg-washiDark hover:text-sumi';
+        return `<button type="button" data-genre="${escapeHtml(chip.value)}" class="genre-btn px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer">${escapeHtml(chip.label)}</button>`;
+      }).join('');
+
+      container.querySelectorAll('.genre-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedGenre = btn.dataset.genre;
+          if (SITE_GENRES.includes(state.selectedGenre)) state.selectedTime = 'all';
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        const active = state.selectedTime === btn.dataset.time;
+        btn.className = active
+          ? 'time-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-kitsune text-white transition-colors cursor-pointer'
+          : 'time-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-washi text-sumiLight border border-stone-200 hover:bg-washiDark transition-colors cursor-pointer';
+      });
+    }
+
+    // カテゴリと作品種別に応じた補足情報。外部サイトの最新記事を取得するものではありません。
+    function getReadingInsight(item) {
+      if (item.type === 'story') {
+        const g = item.genre || '';
+        if (g.includes('幻想')) return '現実と夢の境目、象徴的な描写、結末の余韻に注目。短い作品なので、読み終えた後に少し立ち止まって考えると味わいが深まります。';
+        if (g.includes('ユーモア')) return '登場人物の言葉や行動のずれ、作者の視点、最後のひとひねりを楽しみましょう。時代背景を知ると風刺や人情も見えてきます。';
+        return '人物の心の動き、情景描写、言葉にされない感情をゆっくり追うのがおすすめです。気になった一文を心に留めて読み返してみましょう。';
+      }
+      const g = item.genre || '';
+      if (g.includes('エッセイ')) return '気になるテーマや連載を一つ選び、日常の視点・書き手のこだわり・写真や編集の工夫を楽しみましょう。';
+      if (g.includes('ユーモア')) return 'まず企画の結論や実験結果を予想してから読むと、検証の意外性や発想の面白さが際立ちます。';
+      if (g.includes('教養')) return '見出しを追って全体像をつかみ、興味のある専門用語や背景を一つ深掘りする「学び直し」読書がおすすめです。';
+      if (g.includes('文芸')) return 'ランキングやジャンルから気になる作品を選び、冒頭数話・短い作品から試すと自分に合う作風を見つけやすくなります。';
+      return '気になる記事を一つ選び、概要を読んでから関連する記事や連載へ進むと理解が深まります。';
+    }
+
+    function getReadingAudience(item) {
+      if (item.type === 'story') {
+        return `短い時間で日本文学に触れたい方、${item.author || '名作文学'}の文章や物語の余韻を楽しみたい方。読書習慣を再開する入口にも向いています。`;
+      }
+      const g = item.genre || '';
+      if (g.includes('エッセイ')) return '文化・趣味・暮らしの話題を気軽に読みたい方。休日のゆったりした読書や新しい趣味探しに。';
+      if (g.includes('ユーモア')) return '肩の力を抜いて楽しみたい方、雑学や会話のネタを見つけたい方。短時間の気分転換にも。';
+      if (g.includes('教養')) return '歴史・科学・技術・本などを学び直したい方。知的好奇心を刺激する読み物を探している方。';
+      if (g.includes('文芸')) return '小説を読みたい方、新しい作家やジャンルを開拓したい方。無料作品や連載を探す入口として。';
+      return '新しい読み物を探している方。';
+    }
+
+    function createCardHtml(item) {
+      const isFav = state.favorites.has(item.id);
+      const isChecked = state.checked.has(item.id);
+      const isStory = item.type === 'story';
+      const isCustom = Boolean(item.isCustom);
+      const badgeStyle = getBadgeStyle(item.genre);
+      const savedBookmark = isStory ? state.bookmarks[item.id] : 0;
+
+      const footerLinks = isStory
+        ? `
+          <div class="space-y-2 pt-3 border-t border-stone-100">
+            <button type="button" data-action="read" data-id="${escapeHtml(item.id)}"
+              class="card-action-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-ai text-white text-xs sm:text-sm font-medium hover:bg-ai/90 active:scale-[0.99] transition-all cursor-pointer shadow-xs">
+              <span>📖 今すぐ直接読む</span>
+              ${savedBookmark && savedBookmark > 0.02 ? `<span class="text-[11px] px-1.5 py-0.5 rounded bg-white/20">続き ${Math.round(savedBookmark * 100)}%</span>` : ''}
+            </button>
+            <div class="flex items-center justify-between gap-2 text-[11px] text-sumiLight px-1">
+              <a href="${getAozoraGoogleUrl(item.title, item.author)}" target="_blank" rel="noopener noreferrer" class="hover:text-ai hover:underline">青空文庫で探す ↗</a>
+              <a href="${getAozoraBinbUrl(item.title, item.author)}" target="_blank" rel="noopener noreferrer" class="hover:text-ai hover:underline">青空 in Browsers ↗</a>
+            </div>
+          </div>
+        `
+        : `
+          <div class="pt-3 border-t border-stone-100">
+            <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
+              class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-washiDark text-sumi hover:bg-ai hover:text-white text-xs sm:text-sm font-medium transition-colors">
+              <span>公式サイトへ行く</span>
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          </div>
+        `;
+
+      return `
+        <article class="bg-white rounded-2xl p-5 border ${isChecked ? 'border-matcha/45 bg-matchaLight/20' : 'border-stone-200/80'} shadow-book hover:shadow-book-hover transition-all duration-200 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-medium border ${badgeStyle}">${escapeHtml(item.genre)}</span>
+                ${isStory ? `
+                  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-washiDark text-sumiLight">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    約${escapeHtml(item.minutes)}分
+                  </span>
+                ` : ''}
+                ${isCustom ? `<span class="px-2 py-1 rounded-lg text-[11px] font-medium bg-stone-200 text-sumi">マイ追加</span>` : ''}
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="fav" data-id="${escapeHtml(item.id)}"
+                  title="${isFav ? 'お気に入り解除' : 'お気に入りに登録'}"
+                  class="card-action-btn p-2 rounded-xl border transition-all cursor-pointer ${isFav ? 'bg-enjiLight border-enji/30 text-enji' : 'bg-washi border-stone-200 text-stone-400 hover:text-enji hover:border-enji/30'}">
+                  <svg class="w-4 h-4" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                  </svg>
+                </button>
+                <button type="button" data-action="note" data-id="${escapeHtml(item.id)}"
+                  title="読書メモを開く"
+                  class="card-action-btn p-2 rounded-xl border transition-all cursor-pointer ${state.notes && state.notes[item.id] ? 'bg-kitsuneLight border-kitsune/40 text-kitsune' : 'bg-washi border-stone-200 text-stone-400 hover:text-kitsune hover:border-kitsune/40'}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+                <button type="button" data-action="check" data-id="${escapeHtml(item.id)}"
+                  title="${isStory ? (isChecked ? '読了を解除' : '読了にする') : (isChecked ? 'チェック済みを解除' : '訪問・チェック済みにする')}"
+                  class="card-action-btn p-2 rounded-xl border transition-all cursor-pointer ${isChecked ? 'bg-matchaLight border-matcha/35 text-matcha' : 'bg-washi border-stone-200 text-stone-400 hover:text-matcha hover:border-matcha/35'}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                  </svg>
+                </button>
+                ${isCustom ? `
+                  <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" title="削除"
+                    class="card-action-btn p-2 rounded-xl border bg-washi border-stone-200 text-stone-400 hover:text-enji hover:bg-enjiLight hover:border-enji/30 transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-serif text-lg font-bold text-sumi leading-snug">
+                ${isStory ? `『${escapeHtml(item.title)}』` : escapeHtml(item.title)}
+              </h3>
+              ${isStory && item.author ? `<p class="text-xs font-medium text-ai mt-1">著：${escapeHtml(item.author)}</p>` : ''}
+            </div>
+
+            <p class="text-sm text-sumiLight leading-relaxed">${escapeHtml(item.description)}</p>
+            <div class="mt-3 rounded-xl bg-washi border border-stone-200/70 p-3.5 space-y-2.5">
+              <div>
+                <p class="text-[11px] font-bold text-ai mb-1">${isStory ? '読みどころ' : 'おすすめの楽しみ方'}</p>
+                <p class="text-xs text-sumiLight leading-relaxed">${escapeHtml(getReadingInsight(item))}</p>
+              </div>
+              <div class="pt-2 border-t border-stone-200/70">
+                <p class="text-[11px] font-bold text-matcha mb-1">おすすめ対象</p>
+                <p class="text-xs text-sumiLight leading-relaxed">${escapeHtml(getReadingAudience(item))}</p>
+              </div>
+            </div>
+          </div>
+
+          ${footerLinks}
+        </article>
+      `;
+    }
+
+    function renderContent() {
+      if (state.activeTab === 'guide' || state.activeTab === 'aozora-search') return;
+
+      const contentArea = document.getElementById('content-area');
+      const emptyState = document.getElementById('empty-state');
+      const visibleCountEl = document.getElementById('visible-count');
+
+      let filteredSites = [];
+      let filteredStories = [];
+
+      if (state.activeTab === 'all') {
+        filteredSites = filterItems(getAllSites());
+        filteredStories = filterItems(getAllStories());
+      } else if (state.activeTab === 'sites') {
+        filteredSites = filterItems(getAllSites());
+      } else if (state.activeTab === 'stories') {
+        filteredStories = filterItems(getAllStories());
+      } else if (state.activeTab === 'saved') {
+        filteredSites = filterItems(getAllSites().filter(i => state.favorites.has(i.id) || state.checked.has(i.id)));
+        filteredStories = filterItems(getAllStories().filter(i => state.favorites.has(i.id) || state.checked.has(i.id)));
+      }
+
+      const totalVisible = filteredSites.length + filteredStories.length;
+      visibleCountEl.textContent = totalVisible;
+
+      if (totalVisible === 0) {
+        contentArea.innerHTML = '';
+        contentArea.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+
+        const emptyTitle = document.getElementById('empty-title');
+        const emptyDesc = document.getElementById('empty-desc');
+        const resetBtn = document.getElementById('btn-reset-filters');
+
+        if (state.activeTab === 'saved' && state.favorites.size === 0 && state.checked.size === 0) {
+          emptyTitle.textContent = 'お気に入り・読了リストはまだ空です';
+          emptyDesc.textContent = '各カードの「★（お気に入り）」や「✓（読了・チェック済み）」ボタンを押すと、ここに一覧でまとまります。';
+          resetBtn.classList.add('hidden');
+        } else {
+          emptyTitle.textContent = '該当する項目が見つかりませんでした';
+          emptyDesc.textContent = '検索キーワードやカテゴリ・時間の絞り込み条件を変更してみてください。';
+          resetBtn.classList.remove('hidden');
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      contentArea.classList.remove('hidden');
+
+      const sectionsHtml = [];
+
+      if (filteredStories.length > 0 && state.activeTab === 'stories') {
+        sectionsHtml.push(buildStoriesSectionHtml(filteredStories));
+      } else {
+        if (filteredSites.length > 0) {
+          sectionsHtml.push(`
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-200/90">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-1.5 h-6 rounded-full bg-ai"></span>
+                  <h2 class="font-serif text-lg sm:text-xl font-bold text-sumi">Web読み物サイト</h2>
+                  <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-aiLight text-ai">${filteredSites.length} サイト</span>
+                </div>
+                <p class="text-xs text-sumiLight">エッセイ・雑学・教養・小説の厳選メディア</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${filteredSites.map(createCardHtml).join('')}
+              </div>
+            </div>
+          `);
+        }
+        if (filteredStories.length > 0) {
+          sectionsHtml.push(buildStoriesSectionHtml(filteredStories));
+        }
+      }
+
+      contentArea.innerHTML = sectionsHtml.join('');
+
+      const jumpSearchBtn = document.getElementById('btn-jump-aozora-search');
+      if (jumpSearchBtn) {
+        jumpSearchBtn.addEventListener('click', () => {
+          state.activeTab = 'aozora-search';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      contentArea.querySelectorAll('.card-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { action, id } = btn.dataset;
+          if (action === 'fav') toggleFavorite(id);
+          else if (action === 'check') toggleChecked(id);
+          else if (action === 'delete') deleteCustomItem(id);
+          else if (action === 'read') {
+            const story = getAllStories().find(s => s.id === id);
+            if (story) {
+              openDirectReader({
+                itemId: story.id,
+                bookKey: story.id,
+                title: story.title,
+                searchTitle: story.searchTitle || story.title,
+                author: story.author,
+                aozoraUrl: story.aozoraUrl || ''
+              });
+            }
+          }
+        });
+      });
+    }
+
+    function buildStoriesSectionHtml(filteredStories) {
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-200/90">
+            <div class="flex items-center gap-2.5">
+              <span class="w-1.5 h-6 rounded-full bg-enji"></span>
+              <h2 class="font-serif text-lg sm:text-xl font-bold text-sumi">青空文庫 10分名作短編小説</h2>
+              <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-enjiLight text-enji">${filteredStories.length} 作品</span>
+            </div>
+            <button type="button" id="btn-jump-aozora-search" class="text-xs font-medium text-ai hover:underline cursor-pointer">
+              📖 他の青空文庫作品も探して直接読む →
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${filteredStories.map(createCardHtml).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleFavorite(id) {
+      if (state.favorites.has(id)) {
+        state.favorites.delete(id);
+        showToast('お気に入りから外しました');
+      } else {
+        state.favorites.add(id);
+        showToast('★ お気に入りに登録しました');
+      }
+      saveUserData();
+      updateReaderActionButtons();
+      renderAll();
+    }
+
+    function toggleChecked(id) {
+      const item = getAllItems().find(i => i.id === id);
+      const isStory = item && item.type === 'story';
+      if (state.checked.has(id)) {
+        state.checked.delete(id);
+        showToast(isStory ? '読了チェックを外しました' : 'チェック済みを外しました');
+      } else {
+        state.checked.add(id);
+        showToast(isStory ? '✓ 読了として記録しました' : '✓ 訪問・チェック済みにしました');
+      }
+      saveUserData();
+      updateReaderActionButtons();
+      renderAll();
+    }
+
+    function deleteCustomItem(id) {
+      state.customItems = state.customItems.filter(i => i.id !== id);
+      state.favorites.delete(id);
+      state.checked.delete(id);
+      saveUserData();
+      showToast('追加した項目を削除しました');
+      renderAll();
+    }
+
+    function renderAll() {
+      renderHeaderAndProgress();
+      renderFilters();
+      renderContent();
+    }
+
+    // =========================================================================
+    // ランダム提案モーダル
+    // =========================================================================
+    function renderRandomModal() {
+      document.querySelectorAll('.random-scope-btn').forEach(btn => {
+        const active = btn.dataset.scope === state.randomScope;
+        btn.className = active
+          ? 'random-scope-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-ai text-white transition-colors cursor-pointer'
+          : 'random-scope-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-sumiLight border border-stone-200 hover:bg-stone-100 transition-colors cursor-pointer';
+      });
+
+      let pool = state.randomScope === 'site' ? getAllSites() : state.randomScope === 'story' ? getAllStories() : getAllItems();
+      if (pool.length === 0) return;
+
+      const uncheckedPool = pool.filter(i => !state.checked.has(i.id));
+      const candidates = uncheckedPool.length > 0 ? uncheckedPool : pool;
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      const isStory = picked.type === 'story';
+      const badgeStyle = getBadgeStyle(picked.genre);
+
+      document.getElementById('random-modal-body').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg text-xs font-medium border ${badgeStyle}">${escapeHtml(picked.genre)}</span>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-washiDark text-sumiLight">
+            ${isStory ? `青空文庫・約${escapeHtml(picked.minutes)}分` : 'Web読み物サイト'}
+          </span>
+        </div>
+        <div>
+          <h3 class="font-serif text-xl sm:text-2xl font-bold text-sumi leading-snug">
+            ${isStory ? `『${escapeHtml(picked.title)}』` : escapeHtml(picked.title)}
+          </h3>
+          ${isStory && picked.author ? `<p class="text-sm font-medium text-ai mt-1">著：${escapeHtml(picked.author)}</p>` : ''}
+        </div>
+        <p class="text-sm text-sumiLight leading-relaxed bg-white p-4 rounded-xl border border-stone-200/80">
+          ${escapeHtml(picked.description)}
+        </p>
+        <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+          ${isStory ? `
+            <button id="btn-random-read-direct" type="button"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 transition-colors cursor-pointer">
+              <span>📖 今すぐ直接読む</span>
+            </button>
+          ` : `
+            <a href="${escapeHtml(picked.url)}" target="_blank" rel="noopener noreferrer"
+              class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-ai text-white text-sm font-medium hover:bg-ai/90 transition-colors">
+              <span>公式サイトへ行く ↗</span>
+            </a>
+          `}
+        </div>
+      `;
+
+      const readBtn = document.getElementById('btn-random-read-direct');
+      if (readBtn) {
+        readBtn.addEventListener('click', () => {
+          document.getElementById('modal-random').classList.add('hidden');
+          openDirectReader({
+            itemId: picked.id,
+            bookKey: picked.id,
+            title: picked.title,
+            searchTitle: picked.searchTitle || picked.title,
+            author: picked.author,
+            aozoraUrl: picked.aozoraUrl || ''
+          });
+        });
+      }
+    }
+
+    function updateAddFormFields() {
+      const type = document.querySelector('input[name="itemType"]:checked').value;
+      const urlField = document.getElementById('field-url');
+      const urlInput = document.getElementById('add-url');
+      const storyMeta = document.getElementById('field-story-meta');
+      const authorInput = document.getElementById('add-author');
+      const genreSelect = document.getElementById('add-genre');
+
+      if (type === 'site') {
+        urlField.classList.remove('hidden');
+        urlInput.required = true;
+        storyMeta.classList.add('hidden');
+        authorInput.required = false;
+        genreSelect.innerHTML = SITE_GENRES.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      } else {
+        urlField.classList.add('hidden');
+        urlInput.required = false;
+        storyMeta.classList.remove('hidden');
+        authorInput.required = true;
+        genreSelect.innerHTML = STORY_GENRES.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      }
+    }
+
+    // =========================================================================
+    // イベントリスナー初期化
+    // =========================================================================
+    function initEvents() {
+      const refreshButton = document.getElementById('btn-info-refresh');
+      refreshButton?.addEventListener('click', () => {
+        const status = document.getElementById('info-refresh-status');
+        refreshButton.disabled = true;
+        refreshButton.innerHTML = '<span aria-hidden="true">⟳</span><span>更新中...</span>';
+        if (status) status.textContent = 'ポータルの掲載データと表示を再読み込みしています...';
+        // HTMLに収録されたデータと保存済みの読書記録を再読込します。
+        // 外部サイトの記事本文やサイト側の更新情報を自動取得する機能ではありません。
+        window.setTimeout(() => {
+          try {
+            loadUserData();
+            renderAll();
+            const now = new Date();
+            const stamp = now.toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+            if (status) status.textContent = `表示情報を更新しました：${stamp}（サイト掲載内容はHTML収録情報です）`;
+            refreshButton.innerHTML = '<span aria-hidden="true">✓</span><span>更新済み</span>';
+          } catch (err) {
+            if (status) status.textContent = '更新できませんでした。ページを再読み込みしてください。';
+            refreshButton.innerHTML = '<span aria-hidden="true">↻</span><span>再試行</span>';
+          } finally {
+            refreshButton.disabled = false;
+          }
+        }, 150);
+      });
+
+      // メインタブ切替
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          state.selectedGenre = 'all';
+          state.selectedTime = 'all';
+          renderAll();
+        });
+      });
+
+      // 横断検索
+      const searchInput = document.getElementById('search-input');
+      const clearBtn = document.getElementById('btn-clear-search');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearBtn.classList.toggle('hidden', !state.searchQuery);
+        renderContent();
+      });
+      clearBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        renderContent();
+        searchInput.focus();
+      });
+
+      // 時間フィルタ
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedTime = btn.dataset.time;
+          if (state.selectedTime !== 'all' && SITE_GENRES.includes(state.selectedGenre)) state.selectedGenre = 'all';
+          renderAll();
+        });
+      });
+
+      // 絞り込みリセット
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        state.searchQuery = '';
+        state.selectedGenre = 'all';
+        state.selectedTime = 'all';
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        renderAll();
+      });
+
+      // 青空文庫検索タブのフォーム・チップ・URL・ファイル読込
+      document.getElementById('form-aozora-search').addEventListener('submit', (e) => {
+        e.preventDefault();
+        performAozoraCatalogSearch(document.getElementById('aozora-query-input').value);
+      });
+      document.querySelectorAll('.aozora-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const q = chip.dataset.q;
+          document.getElementById('aozora-query-input').value = q;
+          performAozoraCatalogSearch(q);
+        });
+      });
+
+      document.getElementById('form-aozora-url').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = document.getElementById('aozora-url-input').value.trim();
+        if (!url) return;
+        openDirectReader({ bookKey: url, title: '青空文庫URL作品', author: '', aozoraUrl: url });
+      });
+
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('local-file-input');
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-ai', 'bg-aiLight/50'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-ai', 'bg-aiLight/50'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-ai', 'bg-aiLight/50');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleLocalFileLoad(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleLocalFileLoad(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-read-pasted').addEventListener('click', () => {
+        const text = document.getElementById('paste-text-input').value.trim();
+        if (!text) {
+          showToast('本文を入力または貼り付けてください');
+          return;
+        }
+        openDirectReader({ bookKey: `paste_${text.slice(0, 20)}`, title: '貼り付けテキスト', author: '', plainText: text });
+      });
+
+      // リーダー内部の操作イベント
+      document.getElementById('btn-reader-close').addEventListener('click', closeDirectReader);
+      document.getElementById('btn-reader-settings').addEventListener('click', () => {
+        document.getElementById('reader-settings-panel').classList.toggle('hidden');
+      });
+      document.getElementById('btn-reader-writing-quick').addEventListener('click', () => {
+        const prevRatio = getReaderScrollProgress();
+        state.readerSettings.mode = state.readerSettings.mode === 'vertical' ? 'horizontal' : 'vertical';
+        saveUserData();
+        applyReaderSettingsToDOM();
+        if (state.currentBook) {
+          state.bookmarks[state.currentBook.bookKey] = prevRatio;
+          restoreReaderBookmark(state.currentBook.bookKey);
+        }
+      });
+
+      document.querySelectorAll('.rset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const prevRatio = getReaderScrollProgress();
+          const key = btn.dataset.setting;
+          state.readerSettings[key] = btn.dataset.val;
+          saveUserData();
+          applyReaderSettingsToDOM();
+          if (key === 'mode' && state.currentBook) {
+            state.bookmarks[state.currentBook.bookKey] = prevRatio;
+            restoreReaderBookmark(state.currentBook.bookKey);
+          }
+        });
+      });
+
+      document.getElementById('btn-reader-fav').addEventListener('click', () => {
+        if (state.currentBook && state.currentBook.itemId) toggleFavorite(state.currentBook.itemId);
+      });
+      document.getElementById('btn-reader-check').addEventListener('click', () => {
+        if (state.currentBook && state.currentBook.itemId) toggleChecked(state.currentBook.itemId);
+      });
+
+      // エラー画面からの貼り付け・ファイル読込
+      document.getElementById('btn-err-render-paste').addEventListener('click', () => {
+        const txt = document.getElementById('err-paste-input').value.trim();
+        if (!txt) { showToast('本文を貼り付けてください'); return; }
+        const parsed = parseAozoraPlainText(txt, state.currentBook?.title || '貼り付けテキスト', state.currentBook?.author || '');
+        renderBookIntoReader(state.currentBook?.bookKey || 'paste', parsed.title, parsed.author, parsed.html);
+      });
+      document.getElementById('btn-err-load-file').addEventListener('click', () => fileInput.click());
+
+      // 縦書き時のマウスホイール横スクロール補助＆しおり自動保存
+      const viewport = document.getElementById('reader-viewport');
+      viewport.addEventListener('wheel', (e) => {
+        if (state.readerSettings.mode === 'vertical' && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          // vertical-rl では下方向ホイールで左（次ページ方向）へ進む
+          viewport.scrollLeft -= e.deltaY;
+        }
+      }, { passive: false });
+
+      viewport.addEventListener('scroll', () => {
+        if (!state.currentBook) return;
+        const ratio = getReaderScrollProgress();
+        updateReaderProgressUI(Math.round(ratio * 100));
+        if (bookmarkSaveTimer) clearTimeout(bookmarkSaveTimer);
+        bookmarkSaveTimer = setTimeout(() => {
+          if (state.currentBook) {
+            state.bookmarks[state.currentBook.bookKey] = ratio;
+            saveUserData();
+          }
+        }, 350);
+      });
+
+      // ランダム提案モーダル
+      const modalRandom = document.getElementById('modal-random');
+      document.getElementById('btn-random-pick').addEventListener('click', () => {
+        state.randomScope = state.activeTab === 'sites' ? 'site' : state.activeTab === 'stories' ? 'story' : 'all';
+        renderRandomModal();
+        modalRandom.classList.remove('hidden');
+      });
+      document.querySelectorAll('.random-scope-btn').forEach(btn => {
+        btn.addEventListener('click', () => { state.randomScope = btn.dataset.scope; renderRandomModal(); });
+      });
+      document.getElementById('btn-reroll-random').addEventListener('click', renderRandomModal);
+      const closeRandom = () => modalRandom.classList.add('hidden');
+      document.getElementById('btn-close-random').addEventListener('click', closeRandom);
+      document.getElementById('btn-close-random-footer').addEventListener('click', closeRandom);
+      modalRandom.addEventListener('click', (e) => { if (e.target === modalRandom) closeRandom(); });
+
+      // カスタム追加モーダル
+      const modalAdd = document.getElementById('modal-add');
+      const formAdd = document.getElementById('form-add-item');
+      document.getElementById('btn-open-add').addEventListener('click', () => {
+        formAdd.reset();
+        const defaultType = state.activeTab === 'stories' ? 'story' : 'site';
+        document.querySelector(`input[name="itemType"][value="${defaultType}"]`).checked = true;
+        updateAddFormFields();
+        modalAdd.classList.remove('hidden');
+      });
+      const closeAdd = () => modalAdd.classList.add('hidden');
+      document.getElementById('btn-close-add').addEventListener('click', closeAdd);
+      document.getElementById('btn-cancel-add').addEventListener('click', closeAdd);
+      modalAdd.addEventListener('click', (e) => { if (e.target === modalAdd) closeAdd(); });
+      document.querySelectorAll('input[name="itemType"]').forEach(r => r.addEventListener('change', updateAddFormFields));
+
+      formAdd.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = document.querySelector('input[name="itemType"]:checked').value;
+        const title = document.getElementById('add-title').value.trim();
+        const genre = document.getElementById('add-genre').value;
+        const description = document.getElementById('add-desc').value.trim();
+        if (!title || !description) return;
+
+        const newItem = { id: `custom-${Date.now()}`, type, title, genre, description, isCustom: true };
+        if (type === 'site') {
+          newItem.url = document.getElementById('add-url').value.trim();
+        } else {
+          newItem.author = document.getElementById('add-author').value.trim();
+          newItem.minutes = Number(document.getElementById('add-minutes').value);
+          newItem.searchTitle = title;
+          newItem.aozoraUrl = document.getElementById('add-aozora-url').value.trim();
+        }
+
+        state.customItems.push(newItem);
+        saveUserData();
+        if (state.activeTab === 'guide' || state.activeTab === 'aozora-search') state.activeTab = 'all';
+        state.selectedGenre = 'all';
+        state.selectedTime = 'all';
+        closeAdd();
+        showToast(`「${title}」をポータルに追加しました`);
+        renderAll();
+      });
+
+      // Escキーで開いているモーダルを閉じる
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('modal-reader').classList.contains('hidden')) closeDirectReader();
+          closeRandom();
+          closeAdd();
+        }
+      });
+    }
+
+
+    // =====================================================================
+    // 使い方ガイド（モーダル）
+    // =====================================================================
+    function initHowto() {
+      const modal = document.getElementById('modal-howto');
+      const openBtn = document.getElementById('btn-open-howto');
+      if (!modal || !openBtn) return;
+      const body = document.getElementById('howto-body');
+      const tabs = [...modal.querySelectorAll('.howto-tab')];
+      const panels = [...modal.querySelectorAll('[data-howto-panel]')];
+      const prev = document.getElementById('btn-howto-prev');
+      const next = document.getElementById('btn-howto-next');
+      const label = document.getElementById('howto-step-label');
+      const last = panels.length - 1;
+      let current = 0;
+      let lastFocused = null;
+
+      function show(i) {
+        current = Math.max(0, Math.min(last, i));
+        panels.forEach((p, n) => p.classList.toggle('hidden', n !== current));
+        tabs.forEach((t, n) => {
+          t.setAttribute('aria-selected', String(n === current));
+          t.tabIndex = n === current ? 0 : -1;
+        });
+        tabs[current]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        label.textContent = `${current + 1} / ${last + 1}`;
+        prev.disabled = current === 0;
+        next.textContent = current === last ? '閉じる ✓' : '次へ →';
+        body.scrollTop = 0;
+      }
+
+      function open() {
+        lastFocused = document.activeElement;
+        show(0);
+        modal.classList.remove('hidden');
+        document.getElementById('btn-close-howto').focus();
+      }
+      function close() {
+        if (modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+      }
+
+      openBtn.addEventListener('click', open);
+      document.getElementById('btn-close-howto').addEventListener('click', close);
+      modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+      tabs.forEach((t, n) => t.addEventListener('click', () => show(n)));
+      prev.addEventListener('click', () => show(current - 1));
+      next.addEventListener('click', () => { current === last ? close() : show(current + 1); });
+
+      document.addEventListener('keydown', (e) => {
+        if (modal.classList.contains('hidden')) return;
+        if (e.key === 'Escape') { close(); }
+        else if (e.key === 'ArrowRight' && !e.target.closest('input,textarea,select')) { show(current + 1); }
+        else if (e.key === 'ArrowLeft' && !e.target.closest('input,textarea,select')) { show(current - 1); }
+      });
+    }
+
+    // 起動処理
+    window.addEventListener('DOMContentLoaded', () => {
+      loadUserData();
+      initEvents();
+      initHowto();
+      renderAll();
+    });
+
+    // =====================================================================
+    // 拡張機能：読書メモ・JSONバックアップ／復元
+    // =====================================================================
+    const STORAGE_KEY_NOTES = 'reading_portal_notes_v1';
+    state.notes = {};
+    let activeNoteId = null;
+
+    function loadNotes() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) || '{}');
+        if (raw && typeof raw === 'object') state.notes = raw;
+      } catch (e) { console.error(e); }
+    }
+    function saveNotes() {
+      try { localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(state.notes)); } catch (e) {}
+    }
+
+    const _origLoadUserData = loadUserData;
+    loadUserData = function() {
+      _origLoadUserData();
+      loadNotes();
+    };
+    const _origSaveUserData = saveUserData;
+    saveUserData = function() {
+      _origSaveUserData();
+      saveNotes();
+    };
+
+    function openNoteModal(id) {
+      const item = getAllItems().find(i => i.id === id);
+      if (!item) return;
+      activeNoteId = id;
+      document.getElementById('note-modal-title').textContent = `📝 ${item.title}`;
+      document.getElementById('note-textarea').value = state.notes[id] || '';
+      document.getElementById('modal-note').classList.remove('hidden');
+      document.getElementById('note-textarea').focus();
+    }
+    function closeNoteModal() {
+      document.getElementById('modal-note').classList.add('hidden');
+      activeNoteId = null;
+    }
+
+    function openBackupModal() {
+      document.getElementById('backup-notes-count').textContent = Object.keys(state.notes || {}).filter(k => state.notes[k]).length;
+      document.getElementById('backup-custom-count').innerHTML = `マイ追加：<strong class="text-sumi">${state.customItems.length}</strong> 件`;
+      document.getElementById('modal-backup').classList.remove('hidden');
+    }
+    function closeBackupModal() {
+      document.getElementById('modal-backup').classList.add('hidden');
+    }
+
+    function exportBackupJson() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        favorites: [...state.favorites],
+        checked: [...state.checked],
+        customItems: state.customItems,
+        readerSettings: state.readerSettings,
+        bookmarks: state.bookmarks,
+        notes: state.notes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `reading-guide-backup-${d}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 バックアップJSONを保存しました');
+    }
+
+    function importBackupJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.favorites)) state.favorites = new Set(data.favorites);
+          if (Array.isArray(data.checked)) state.checked = new Set(data.checked);
+          if (Array.isArray(data.customItems)) state.customItems = data.customItems;
+          if (data.readerSettings && typeof data.readerSettings === 'object') state.readerSettings = { ...state.readerSettings, ...data.readerSettings };
+          if (data.bookmarks && typeof data.bookmarks === 'object') state.bookmarks = data.bookmarks;
+          if (data.notes && typeof data.notes === 'object') state.notes = data.notes;
+          saveUserData();
+          renderAll();
+          closeBackupModal();
+          showToast('📥 バックアップから復元しました');
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function initExtraFeatures() {
+      loadNotes();
+      document.getElementById('btn-open-backup')?.addEventListener('click', openBackupModal);
+      document.getElementById('btn-close-backup')?.addEventListener('click', closeBackupModal);
+      document.getElementById('modal-backup')?.addEventListener('click', (e) => { if (e.target.id === 'modal-backup') closeBackupModal(); });
+      document.getElementById('btn-export-json')?.addEventListener('click', exportBackupJson);
+      document.getElementById('input-import-json')?.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) importBackupJson(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-close-note')?.addEventListener('click', closeNoteModal);
+      document.getElementById('modal-note')?.addEventListener('click', (e) => { if (e.target.id === 'modal-note') closeNoteModal(); });
+      document.getElementById('btn-save-note')?.addEventListener('click', () => {
+        if (!activeNoteId) return;
+        const val = document.getElementById('note-textarea').value.trim();
+        if (val) state.notes[activeNoteId] = val;
+        else delete state.notes[activeNoteId];
+        saveNotes();
+        closeNoteModal();
+        renderAll();
+        showToast('📝 読書メモを保存しました');
+      });
+      document.getElementById('btn-delete-note')?.addEventListener('click', () => {
+        if (!activeNoteId) return;
+        delete state.notes[activeNoteId];
+        saveNotes();
+        closeNoteModal();
+        renderAll();
+        showToast('メモを削除しました');
+      });
+
+      // Delegate note button clicks
+      document.getElementById('content-area')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="note"]');
+        if (btn) openNoteModal(btn.dataset.id);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeBackupModal(); closeNoteModal(); }
+      });
+    }
+
+    // 起動処理
+    window.addEventListener('DOMContentLoaded', () => {
+      initExtraFeatures();
+    });
+  </script>
+</body>
+</html>

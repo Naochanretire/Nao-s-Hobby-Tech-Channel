@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ベスト10 ショッピングナビ｜主要ECサイト人気ランキング比較</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <!-- Google Fonts (Inter + Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Tailwind カスタム設定
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 横スクロールバーをすっきり隠すユーティリティ */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* トースト・モーダル用アニメーション */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== ヘッダー ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <!-- 上段：ブランドロゴ + 公式リンク + アクションボタン -->
+      <div class="flex items-center justify-between h-16 gap-2">
+        <!-- ロゴ -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="brand-logo-badge" class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 transition-colors duration-300 bg-amber-500">
+            <i class="fa-solid fa-crown text-lg"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+              ベスト10 ショッピングナビ
+            </h1>
+            <p class="text-[11px] text-slate-500 hidden sm:block">
+              主要4大ECサイトの人気ランキングを横断チェック＆価格比較
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側アクションボタン群 -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <!-- 公式リアルタイムランキング外部リンク（PC・タブレット向け） -->
+          <a
+            id="official-ranking-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 hover:shadow-sm"
+          >
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            <span id="official-ranking-label">公式リアルタイムランキング</span>
+          </a>
+
+          <button id="help-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-xs sm:text-sm border border-sky-200" aria-label="取扱説明書を開く"><i class="fa-solid fa-circle-question"></i><span class="hidden sm:inline">使い方</span></button>
+          <button id="refresh-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-xs sm:text-sm border border-emerald-200" aria-label="ランキングを更新"><i id="refresh-icon" class="fa-solid fa-rotate"></i><span>更新</span></button><span id="header-updated" class="hidden sm:inline-block text-[11px] leading-tight text-slate-500 font-semibold whitespace-nowrap"></span>
+          <!-- お気に入り（ほしい物リスト）ボタン -->
+          <button
+            id="open-favorites-btn"
+            type="button"
+            class="relative inline-flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold text-xs sm:text-sm transition-colors border border-rose-200"
+            aria-label="お気に入り一覧を開く"
+          >
+            <i class="fa-solid fa-heart"></i>
+            <span class="hidden sm:inline">お気に入り</span>
+            <span id="favorites-count-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">0</span>
+          </button>
+
+          <!-- 拡張設定ボタン -->
+          <button
+            id="open-settings-btn"
+            type="button"
+            class="relative inline-flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition-colors border border-slate-200"
+            aria-label="拡張設定を開く"
+          >
+            <i class="fa-solid fa-sliders"></i>
+            <span class="hidden sm:inline">設定</span>
+            <!-- APIまたはアフィリエイト有効時のドットインジケーター -->
+            <span id="settings-active-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 下段：4大ECサイト切り替えタブ -->
+      <nav aria-label="ECサイト選択" class="flex items-center gap-1.5 sm:gap-2 pb-2.5 overflow-x-auto no-scrollbar">
+        <div id="site-tabs-container" class="flex items-center gap-1.5 sm:gap-2 w-full">
+          <!-- JSで動的生成 -->
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+    <!-- 選択中サイト・カテゴリのヒーローバナー -->
+    <section id="site-hero-banner" class="rounded-2xl p-4 sm:p-5 text-white shadow-md transition-all duration-300 relative overflow-hidden">
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="hero-site-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold">
+              <!-- JS -->
+            </span>
+            <span id="data-source-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/20 backdrop-blur-sm text-xs font-medium">
+              <!-- JS -->
+            </span>
+            <span id="affiliate-status-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-200/40 text-xs font-semibold">
+              <i class="fa-solid fa-link text-[10px]"></i> アフィリエイト連携中
+            </span>
+          </div>
+          <h2 id="hero-title" class="text-xl sm:text-2xl font-extrabold tracking-tight">
+            <!-- JS -->
+          </h2>
+          <p id="hero-subtitle" class="text-xs sm:text-sm text-white/90">
+            <!-- JS -->
+          </p>
+        </div>
+
+        <!-- モバイル用・強調用の公式ランキングリンク -->
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            id="hero-official-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 w-full md:w-auto px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm shadow-sm hover:bg-slate-50 active:scale-[0.99] transition-all"
+          >
+            <i class="fa-solid fa-ranking-star"></i>
+            <span id="hero-official-link-text">公式リアルタイムランキングを見る</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-70"></i>
+          </a>
+        </div>
+      </div>
+      <!-- 装飾用背景アイコン -->
+      <div id="hero-bg-icon" class="pointer-events-none select-none absolute -right-4 -bottom-6 text-white/10 text-8xl sm:text-9xl">
+        <i class="fa-solid fa-bag-shopping"></i>
+      </div>
+    </section>
+
+    <!-- APIエラーやステータス通知バナー（必要時のみ表示） -->
+    <div id="api-status-banner" class="hidden rounded-xl p-3.5 text-xs sm:text-sm flex items-start justify-between gap-3 border">
+      <div class="flex items-start gap-2.5">
+        <i id="api-status-icon" class="fa-solid fa-circle-info mt-0.5 text-base"></i>
+        <div id="api-status-message"></div>
+      </div>
+      <button id="api-retry-btn" type="button" class="hidden shrink-0 px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 text-xs">
+        再取得
+      </button>
+    </div>
+
+    <!-- カテゴリ切り替えバー（6カテゴリ） -->
+    <section aria-label="カテゴリ選択" class="bg-white rounded-2xl p-2 sm:p-2.5 border border-slate-200 shadow-sm">
+      <div id="category-bar" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <!-- JSで動的生成 -->
+      </div>
+    </section>
+
+    <!-- 絞り込み検索 & 並び替えツールバー -->
+    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm">
+      <!-- リスト内キーワード検索 -->
+      <div class="relative flex-1">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="表示中のベスト10内をキーワード検索（商品名・ブランド・特徴）..."
+          class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:bg-white transition-all"
+        />
+        <button
+          id="clear-search-btn"
+          type="button"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs"
+          aria-label="検索をクリア"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 並び替え & 件数表示 -->
+      <div class="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+        <span id="result-count-label" class="text-xs font-semibold text-slate-500 whitespace-nowrap">
+          全10件表示
+        </span>
+        <div class="relative flex items-center">
+          <i class="fa-solid fa-arrow-down-wide-short absolute left-3 text-slate-400 text-xs pointer-events-none"></i>
+          <select
+            id="sort-select"
+            aria-label="並び替え"
+            class="pl-8 pr-8 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400 cursor-pointer"
+          >
+            <option value="rank">ランキング順（1〜10位）</option>
+            <option value="price-asc">価格が安い順</option>
+            <option value="price-desc">価格が高い順</option>
+            <option value="rating-desc">評価が高い順</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section id="extra-toolbar" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden text-xs font-bold">
+          <button id="view-grid-btn" type="button"><i class="fa-solid fa-table-cells-large"></i> カード</button>
+          <button id="view-table-btn" type="button"><i class="fa-solid fa-list"></i> 一覧表</button>
+        </div>
+        <button id="open-compare-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold"><i class="fa-solid fa-table-columns"></i> 4サイト横断比較</button>
+        <div class="ml-auto flex items-center gap-2 text-xs text-slate-500">
+          <span id="last-updated"></span>
+          <select id="auto-select" aria-label="自動更新" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold">
+            <option value="0">自動更新なし</option><option value="5">5分ごと</option><option value="15">15分ごと</option><option value="30">30分ごと</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-slate-500"><i class="fa-solid fa-filter"></i> 絞り込み</span>
+        <input id="f-min" type="number" min="0" step="100" placeholder="最低価格(円)" class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50" />
+        <span>〜</span>
+        <input id="f-max" type="number" min="0" step="100" placeholder="最高価格(円)" class="w-28 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50" />
+        <select id="f-rating" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold">
+          <option value="0">評価すべて</option><option value="4.5">★4.5以上</option><option value="4.6">★4.6以上</option><option value="4.7">★4.7以上</option>
+        </select>
+        <button id="f-reset" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold">リセット</button>
+      </div>
+    </section>
+    <section id="stats-panel" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm"></section>
+
+    <!-- ローディングスケルトン（楽天API取得中に表示） -->
+    <section id="loading-skeleton" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <!-- JSでダミースケルトン挿入 -->
+    </section>
+
+    <!-- ベスト10商品カードグリッド -->
+    <section id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <!-- JSで動的生成 -->
+    </section>
+
+    <!-- 検索結果0件時の表示 -->
+    <section id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
+        <i class="fa-solid fa-box-open"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-800">条件に一致する商品が見つかりませんでした</h3>
+      <p class="text-xs sm:text-sm text-slate-500">別のキーワードで検索するか、絞り込み条件をリセットしてください。</p>
+      <button
+        id="reset-filters-btn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition-colors"
+      >
+        <i class="fa-solid fa-rotate-left"></i> 絞り込みをリセット
+      </button>
+    </section>
+
+  </main>
+
+  <!-- ==================== フッター ==================== -->
+  <footer class="mt-8 border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p>
+        ※ プリセット表示の価格・評価・レビュー件数は定番人気商品の参考目安です。「更新」ボタンは楽天リアルタイムAPI連携時に最新ランキングを再取得します（他サイトはプリセット固定）。最新価格・在庫は各ショッピングサイトのリンク先でご確認ください。
+      </p>
+      <p class="shrink-0 font-medium text-slate-400">
+        ベスト10 ショッピングナビ
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== お気に入りドロワー ==================== -->
+  <div id="favorites-drawer-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs animate-fade-in">
+    <aside
+      id="favorites-drawer-panel"
+      class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="favorites-drawer-title"
+    >
+      <!-- ドロワーヘッダー -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-500 flex items-center justify-center">
+            <i class="fa-solid fa-heart"></i>
+          </span>
+          <div>
+            <h2 id="favorites-drawer-title" class="text-base font-bold text-slate-900">お気に入りリスト</h2>
+            <p id="favorites-drawer-subtitle" class="text-xs text-slate-500">0件の商品を保存中</p>
+          </div>
+        </div>
+        <button
+          id="close-favorites-btn"
+          type="button"
+          class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors"
+          aria-label="閉じる"
+        >
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- お気に入り一覧ボディ -->
+      <div id="favorites-list-container" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- ドロワーフッター -->
+      <div id="favorites-drawer-footer" class="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button
+            id="export-favs-btn"
+            type="button"
+            class="text-xs font-semibold text-sky-700 hover:bg-sky-50 px-2 py-1 rounded-lg border border-sky-200"
+            title="JSONで書き出し"
+          >
+            <i class="fa-solid fa-download mr-1"></i>保存
+          </button>
+          <label class="text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200 cursor-pointer" title="JSONから復元">
+            <i class="fa-solid fa-upload mr-1"></i>復元
+            <input id="import-favs-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button
+          id="clear-all-favorites-btn"
+          type="button"
+          class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline px-2 py-1 rounded-lg"
+        >
+          <i class="fa-regular fa-trash-can mr-1"></i>すべて削除
+        </button>
+        <button
+          id="close-favorites-footer-btn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+        >
+          閉じる
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== 拡張設定モーダル ==================== -->
+  <div id="settings-modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
+    <div
+      class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-slide-up"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+    >
+      <!-- モーダルヘッダー -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+            <i class="fa-solid fa-sliders"></i>
+          </span>
+          <div>
+            <h2 id="settings-modal-title" class="text-base font-bold text-slate-900">拡張設定</h2>
+            <p class="text-xs text-slate-500">アフィリエイトID・楽天市場リアルタイムAPI連携</p>
+          </div>
+        </div>
+        <button
+          id="close-settings-btn"
+          type="button"
+          class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors"
+          aria-label="閉じる"
+        >
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- モーダル本体 -->
+      <form id="settings-form" class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- セクション1：アフィリエイト設定 -->
+        <div class="space-y-3.5">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-2">
+            <i class="fa-solid fa-link text-indigo-500"></i>
+            <h3 class="text-sm font-bold text-slate-900">アフィリエイトID設定</h3>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            IDを保存すると、生成されるすべての購入・価格比較リンクに自動でアフィリエイトパラメータが付与されます（ブラウザのlocalStorageにのみ保存されます）。
+          </p>
+
+          <!-- Amazonアソシエイトタグ -->
+          <div>
+            <label for="input-amazon-tag" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Amazonアソシエイト タグ <span class="font-normal text-slate-400">（例: myshop-22）</span>
+            </label>
+            <input
+              id="input-amazon-tag"
+              type="text"
+              placeholder="例: yourtag-22"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
+            />
+          </div>
+
+          <!-- 楽天アフィリエイトID -->
+          <div>
+            <label for="input-rakuten-aff-id" class="block text-xs font-bold text-slate-700 mb-1.5">
+              楽天アフィリエイトID <span class="font-normal text-slate-400">（任意）</span>
+            </label>
+            <input
+              id="input-rakuten-aff-id"
+              type="text"
+              placeholder="例: 12345678.abcdef12.12345678.abcdef12"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:bg-white"
+            />
+          </div>
+        </div>
+
+        <!-- セクション2：楽天市場リアルタイムAPI連携 -->
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-bolt text-red-600"></i>
+              <h3 class="text-sm font-bold text-slate-900">楽天市場リアルタイムAPI連携</h3>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="input-rakuten-api-enabled" type="checkbox" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-red-600"></div>
+              <span class="text-xs font-bold text-slate-700">有効にする</span>
+            </label>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            楽天ウェブサービスの <strong>アプリケーションID（applicationId）</strong> を設定すると、楽天市場タブ選択時に公式ランキングAPIから実画像・最新価格・直接商品リンク付きのリアルタイムTOP10を取得します。
+          </p>
+
+          <div>
+            <label for="input-rakuten-app-id" class="block text-xs font-bold text-slate-700 mb-1.5">
+              楽天アプリケーションID（applicationId）
+            </label>
+            <input
+              id="input-rakuten-app-id"
+              type="text"
+              placeholder="例: 1098765432109876543"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:bg-white"
+            />
+            <p class="mt-1.5 text-[11px] text-slate-400">
+              ※ 未入力または通信エラー時は、自動的にプリセットのベスト10データが表示されます。
+            </p>
+          </div>
+        </div>
+      </form>
+
+      <!-- モーダルフッター -->
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <button
+          id="reset-settings-btn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-200/70 transition-colors"
+        >
+          設定を初期化
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            id="cancel-settings-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors"
+          >
+            キャンセル
+          </button>
+          <button
+            id="save-settings-btn"
+            type="submit"
+            form="settings-form"
+            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-colors"
+          >
+            保存して反映
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 確認ダイアログ（お気に入り全削除用・alert/confirm不使用） ==================== -->
+  <div id="confirm-modal-backdrop" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">お気に入りをすべて削除しますか？</h3>
+          <p class="text-xs text-slate-500 mt-0.5">この操作は元に戻せません。</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+          キャンセル
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+          すべて削除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知コンテナ ==================== -->
+  <div id="help-modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 animate-fade-in">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between">
+        <h2 class="text-lg font-extrabold text-slate-900"><i class="fa-solid fa-book-open text-sky-500"></i> 取扱説明書</h2>
+        <button id="help-close" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-5"><p class="text-sm text-slate-600 leading-relaxed">このページは、Amazon・楽天市場・Yahoo!ショッピング・Qoo10の人気ベスト10を、カテゴリ別に見比べるためのツールです。</p><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-compass text-sky-500 mr-1.5"></i>1. 基本の見方</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li>画面上部のタブで<b>ECサイト</b>（4つ）を切り替えます。</li><li>その下のバーで<b>カテゴリ</b>（家電・日用品・食品・美容・ファッション・ゲーム）を選びます。</li><li>商品カードの左上が<b>順位</b>、右上のハートが<b>お気に入り</b>です。カードは縦幅を抑えたコンパクト表示です。</li><li>「〜で購入・詳細を見る」で各サイトの商品ページ（または検索結果）が開きます。</li><li>カード下部の小さなボタンから、<b>他の3サイトで同じ商品を検索</b>して価格を比べられます。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-magnifying-glass text-sky-500 mr-1.5"></i>2. 探す・並べ替える・絞り込む</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li><b>検索欄</b>：表示中のベスト10から、商品名・ブランド・特徴でキーワード検索します。</li><li><b>並び替え</b>：ランキング順／価格が安い順／高い順／評価が高い順。</li><li><b>絞り込み</b>：最低価格・最高価格（円）と、最低評価（★4.5以上など）を指定できます。「リセット」で解除します。</li><li><b>カード／一覧表</b>：表示形式を切り替えます。一覧表は順位・価格・評価・レビュー数を1行ずつ確認できます。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-chart-simple text-sky-500 mr-1.5"></i>3. 詳細・分析と統計</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li>カードの「詳細・分析を見る」または商品名を押すと、<b>詳細画面</b>が開きます。</li><li>詳細画面では、同じカテゴリのベスト10内での<b>価格順位・評価順位・レビュー数順位</b>と、平均価格との差（%）を確認でき、下部の<b>検討メモ</b>欄に目標価格や気になる点を保存できます。</li><li>画面中ほどの<b>統計パネル</b>には、平均価格・平均評価・総レビュー数・ブランド数が出ます。「価格バー」を開くと10商品の価格を棒グラフで比べられます。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-table-columns text-sky-500 mr-1.5"></i>4. 4サイト横断比較</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li>「4サイト横断比較」ボタンで、選択中のカテゴリの<b>1〜10位を4サイト分、並べて</b>表示します。</li><li>最下部に、サイトごとの平均価格・平均評価・最安の商品がまとまっています。</li><li>表内の商品を押すと詳細画面が開きます。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-heart text-sky-500 mr-1.5"></i>5. お気に入り</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li>ハートを押すと保存され、ヘッダーの「お気に入り」から一覧を開けます（合計金額も表示）。</li><li>保存内容（お気に入り・検討メモ）はこのブラウザに記録されます。別の端末やブラウザには自動では引き継がれません。</li><li>ドロワー下部の<b>「保存」「復元」</b>から、お気に入りと検討メモをJSONファイルで書き出し・読み込みできます。</li><li>「すべて削除」で全件消去できます（確認あり）。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-rotate text-sky-500 mr-1.5"></i>6. 更新ボタンと自動更新</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li><b>日時表示</b>：「更新」ボタンの横と、その下の「最終更新」に、更新した日付と時刻（例：2026/12/01 14:05:30）が出ます。</li><li><b>楽天市場</b>：「設定」で楽天APIを有効にしてアプリケーションIDを入力すると、「更新」ボタンで<b>最新のリアルタイムランキング</b>を取得します。</li><li><b>Amazon／Yahoo!／Qoo10</b>：公開APIがないため、内容は固定データです。最新順位は「公式リアルタイム順位」のリンク先で確認してください。</li><li>「最終更新」の右のメニューで、5・15・30分ごとの<b>自動更新</b>を選べます（楽天API連携時のみ動作）。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-sliders text-sky-500 mr-1.5"></i>7. 設定（アフィリエイト・楽天API）</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li>ヘッダーの「設定」で、AmazonアソシエイトのタグID、楽天アフィリエイトID、楽天アプリケーションIDを登録できます。</li><li>入力すると、購入リンクにIDが自動で付きます。「保存して反映」で確定します。</li><li>設定内容はこのブラウザにだけ保存されます。</li></ul></section><section class="space-y-1.5"><h3 class="text-base font-extrabold text-slate-900"><i class="fa-solid fa-triangle-exclamation text-sky-500 mr-1.5"></i>8. ご注意</h3><ul class="list-disc pl-5 space-y-1 text-sm text-slate-700 leading-relaxed"><li>プリセットの価格・評価・レビュー件数は<b>参考目安</b>です。購入前に、必ずリンク先で最新の価格と在庫をご確認ください。</li><li>キーボードの<b>Escキー</b>で、開いている画面を閉じられます。</li><li>表示が崩れる場合は、インターネットに接続した状態でページを再読み込みしてください（デザイン部品をネットから読み込んでいます）。</li></ul></section></div>
+    </div>
+  </div>
+  <div id="detail-modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 animate-fade-in">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900"><i class="fa-solid fa-chart-simple text-slate-400"></i> 商品の詳細・分析</h2>
+        <button id="detail-close" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="detail-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+  <div id="compare-modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-3 animate-fade-in">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between">
+        <h2 id="compare-title" class="text-base font-bold text-slate-900"></h2>
+        <button id="compare-close" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="compare-body" class="p-4 overflow-x-auto"></div>
+    </div>
+  </div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+  <!-- ==================== アプリケーションスクリプト ==================== -->
+  <script>
+    /**
+     * ============================================================================
+     * 1. 定数・サイト定義・カテゴリ定義（カスタマイズしやすい設計）
+     * ============================================================================
+     */
+
+    // 4大ECサイトのブランド設定・検索URLテンプレート・公式ランキングURL
+    const SITES = {
+      amazon: {
+        id: 'amazon',
+        name: 'Amazon',
+        shortName: 'Amazon',
+        tagline: '圧倒的スピード配送＆ベストセラー定番が勢揃い',
+        icon: 'fa-brands fa-amazon',
+        // Tailwind カラー定義
+        logoBg: 'bg-amber-500',
+        heroGradient: 'bg-gradient-to-r from-slate-900 via-slate-800 to-amber-600',
+        tabActive: 'bg-slate-900 text-amber-400 border-slate-900 shadow-sm',
+        tabInactive: 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50 hover:border-amber-200 hover:text-slate-900',
+        btnPrimary: 'bg-amber-500 hover:bg-amber-600 text-slate-950',
+        officialBtn: 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100',
+        cardHeaderGradient: 'from-amber-50 via-orange-50 to-slate-100',
+        compareChip: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+        // カテゴリ別公式ベストセラーURL
+        officialUrls: {
+          electronics: 'https://www.amazon.co.jp/gp/bestsellers/electronics/',
+          daily: 'https://www.amazon.co.jp/gp/bestsellers/hpc/',
+          food: 'https://www.amazon.co.jp/gp/bestsellers/food-beverage/',
+          beauty: 'https://www.amazon.co.jp/gp/bestsellers/beauty/',
+          fashion: 'https://www.amazon.co.jp/gp/bestsellers/fashion/',
+          hobby: 'https://www.amazon.co.jp/gp/bestsellers/videogames/',
+        },
+      },
+      rakuten: {
+        id: 'rakuten',
+        name: '楽天市場',
+        shortName: '楽天',
+        tagline: '楽天ポイント高還元＆レビュー豊富な人気お取り寄せ・定番品',
+        icon: 'fa-solid fa-bag-shopping',
+        logoBg: 'bg-red-700',
+        heroGradient: 'bg-gradient-to-r from-red-800 via-red-700 to-rose-600',
+        tabActive: 'bg-red-700 text-white border-red-700 shadow-sm',
+        tabInactive: 'bg-white text-slate-600 border-slate-200 hover:bg-red-50 hover:border-red-200 hover:text-red-700',
+        btnPrimary: 'bg-red-700 hover:bg-red-800 text-white',
+        officialBtn: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100',
+        cardHeaderGradient: 'from-red-50 via-rose-50 to-slate-100',
+        compareChip: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100',
+        // カテゴリ別公式デイリーランキングURL
+        officialUrls: {
+          electronics: 'https://ranking.rakuten.co.jp/daily/562637/',
+          daily: 'https://ranking.rakuten.co.jp/daily/215783/',
+          food: 'https://ranking.rakuten.co.jp/daily/100227/',
+          beauty: 'https://ranking.rakuten.co.jp/daily/100939/',
+          fashion: 'https://ranking.rakuten.co.jp/daily/100371/',
+          hobby: 'https://ranking.rakuten.co.jp/daily/101205/',
+        },
+      },
+      yahoo: {
+        id: 'yahoo',
+        name: 'Yahoo!ショッピング',
+        shortName: 'Yahoo!',
+        tagline: 'PayPayポイント還元＆LOHACO・ZOZO連携の注目ヒット商品',
+        icon: 'fa-solid fa-store',
+        logoBg: 'bg-rose-600',
+        heroGradient: 'bg-gradient-to-r from-rose-600 via-red-600 to-orange-500',
+        tabActive: 'bg-rose-600 text-white border-rose-600 shadow-sm',
+        tabInactive: 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600',
+        btnPrimary: 'bg-rose-600 hover:bg-rose-700 text-white',
+        officialBtn: 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100',
+        cardHeaderGradient: 'from-rose-50 via-orange-50 to-slate-100',
+        compareChip: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
+        // カテゴリ別公式売れ筋ランキングURL
+        officialUrls: {
+          electronics: 'https://shopping.yahoo.co.jp/ranking/top_sales/kaden/',
+          daily: 'https://shopping.yahoo.co.jp/ranking/top_sales/daily/',
+          food: 'https://shopping.yahoo.co.jp/ranking/top_sales/food/',
+          beauty: 'https://shopping.yahoo.co.jp/ranking/top_sales/cosme/',
+          fashion: 'https://shopping.yahoo.co.jp/ranking/top_sales/fashion/',
+          hobby: 'https://shopping.yahoo.co.jp/ranking/top_sales/game/',
+        },
+      },
+      qoo10: {
+        id: 'qoo10',
+        name: 'Qoo10',
+        shortName: 'Qoo10',
+        tagline: 'メガ割で話題沸騰！韓国コスメ・トレンドファッション＆グルメ',
+        icon: 'fa-solid fa-sparkles',
+        logoBg: 'bg-pink-600',
+        heroGradient: 'bg-gradient-to-r from-pink-600 via-fuchsia-600 to-rose-500',
+        tabActive: 'bg-pink-600 text-white border-pink-600 shadow-sm',
+        tabInactive: 'bg-white text-slate-600 border-slate-200 hover:bg-pink-50 hover:border-pink-200 hover:text-pink-600',
+        btnPrimary: 'bg-pink-600 hover:bg-pink-700 text-white',
+        officialBtn: 'border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100',
+        cardHeaderGradient: 'from-pink-50 via-fuchsia-50 to-slate-100',
+        compareChip: 'bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100',
+        // カテゴリ別公式ベストセラーURL
+        officialUrls: {
+          electronics: 'https://www.qoo10.jp/gmkt.inc/Bestsellers/?g=6',
+          daily: 'https://www.qoo10.jp/gmkt.inc/Bestsellers/?g=4',
+          food: 'https://www.qoo10.jp/gmkt.inc/Bestsellers/?g=5',
+          beauty: 'https://www.qoo10.jp/gmkt.inc/Bestsellers/?g=2',
+          fashion: 'https://www.qoo10.jp/gmkt.inc/Bestsellers/?g=1',
+          hobby: 'https://www.qoo10.jp/gmkt.inc/Bestsellers/?g=7',
+        },
+      },
+    };
+
+    const SITE_ORDER = ['amazon', 'rakuten', 'yahoo', 'qoo10'];
+
+    // 6カテゴリの定義（楽天API用の公式ジャンルIDも紐付け）
+    const CATEGORIES = [
+      { id: 'electronics', name: '家電・ガジェット', icon: 'fa-solid fa-laptop', emoji: '🎧', rakutenGenreId: '562637' },
+      { id: 'daily',       name: '日用品・ドラッグストア', icon: 'fa-solid fa-pump-soap', emoji: '🧴', rakutenGenreId: '215783' },
+      { id: 'food',        name: '食品・ドリンク', icon: 'fa-solid fa-utensils', emoji: '🍱', rakutenGenreId: '100227' },
+      { id: 'beauty',      name: '美容・コスメ', icon: 'fa-solid fa-wand-magic-sparkles', emoji: '💄', rakutenGenreId: '100939' },
+      { id: 'fashion',     name: 'ファッション', icon: 'fa-solid fa-shirt', emoji: '👟', rakutenGenreId: '100371' },
+      { id: 'hobby',       name: 'ゲーム・ホビー', icon: 'fa-solid fa-gamepad', emoji: '🎮', rakutenGenreId: '101205' },
+    ];
+
+    /**
+     * ============================================================================
+     * 2. プリセット商品データ（4サイト × 6カテゴリ × 10商品 = 全240商品）
+     *    各サイトの特色を反映した定番・トレンド人気ラインナップ
+     *    形式: [商品名, ブランド, 参考価格(円), 評価, レビュー数, おすすめポイント, 絵文字]
+     * ============================================================================
+     */
+    const RAW_PRESET_DATA = {
+      // -------------------- AMAZON --------------------
+      amazon: {
+        electronics: [
+          ['Amazon Fire TV Stick HD（第3世代）', 'Amazon', 6980, 4.5, 48200, 'テレビに挿すだけでPrime VideoやYouTubeが大画面で楽しめる超定番端末。', '📺'],
+          ['Apple AirPods 4（アクティブノイズキャンセリング搭載）', 'Apple', 29800, 4.6, 5420, '開放型ながらノイキャン対応。iPhoneとのシームレスな連携が魅力。', '🎧'],
+          ['Anker PowerCore 10000 モバイルバッテリー', 'Anker', 2990, 4.5, 62800, 'クレカサイズの超軽量ボディに10000mAhを搭載した不動のベストセラー。', '🔋'],
+          ['SwitchBot スマートリモコン ハブ2', 'SwitchBot', 8980, 4.4, 9840, '温湿度計付きで家電を一括スマート化。Matter対応で音声操作も快適。', '🏠'],
+          ['Anker Soundcore Liberty 4 NC', 'Anker', 12990, 4.5, 11300, '1万円台でトップクラスのウルトラノイズキャンセリング性能を実現。', '🎵'],
+          ['Echo Pop コンパクトスマートスピーカー', 'Amazon', 5980, 4.3, 18900, 'ベッドサイドやデスクに置きやすいサイズ感。Alexaで音楽も天気も声で操作。', '🔊'],
+          ['CIO NovaPort TRIO II 67W 3ポート充電器', 'CIO', 6589, 4.5, 4310, '世界最小級の67W高出力GaN充電器。ノートPCとスマホを同時急速充電。', '🔌'],
+          ['ロジクール ワイヤレスマウス M575S トラックボール', 'Logicool', 6980, 4.6, 24100, '手首が疲れにくいエルゴノミクス設計。狭いデスクでも快適に操作可能。', '🖱️'],
+          ['バッファロー 外付けSSD 1TB スティック型', 'BUFFALO', 12980, 4.4, 15200, 'ケーブル不要でPCやPS5に直挿しできる超小型・高速データ転送SSD。', '💾'],
+          ['Kindle Paperwhite（16GB・7インチディスプレイ）', 'Amazon', 27980, 4.5, 8750, '紙のような読み心地と防水性能。数千冊の読書をこれ1台で快適に。', '📖'],
+        ],
+        daily: [
+          ['アタックZERO 洗濯洗剤 ドラム式専用 詰め替え 大容量', '花王', 1580, 4.5, 19400, '無菌レベルの消臭力。部屋干し臭・生乾き臭を抑えるAmazon定期便の王者。', '🧺'],
+          ['エリエール トイレットペーパー 1.5倍巻き 8ロール×4パック', '大王製紙', 2680, 4.6, 14300, '交換回数が減って省スペース収納。パルプ100%のやわらかい肌触り。', '🧻'],
+          ['バブ 入浴剤 6種類の香りセレクトBOX 56錠', '花王', 1980, 4.6, 22600, '高濃度炭酸ガスが温浴効果を高めて疲労回復。毎日香りを選べる大容量。', '🛁'],
+          ['キュキュット 食器用洗剤 クリア除菌 詰め替え 1380ml', '花王', 698, 4.6, 16800, 'ベッタリ油汚れも濃密泡で一発洗浄。スポンジ除菌も同時にこなす定番。', '🫧'],
+          ['クイックルワイパー 立体吸着ウエットシート ストロング 24枚', '花王', 880, 4.5, 12900, 'キッチンの油汚れや皮脂汚れもゴシゴシいらずでサッと拭き取れる厚手シート。', '🧹'],
+          ['パンパース オムツ さらさらケア テープ/パンツ 大容量ケース', 'P&G', 5480, 4.6, 28500, '最長12時間モレ安心の吸収力。重たい箱買いは自宅配送が圧倒的に便利。', '👶'],
+          ['リステリン トータルケアプラス 1000ml×2本セット', 'LISTERINE', 1980, 4.5, 11400, '口臭・歯肉炎・着色汚れを1本でトータルケアする定番マウスウォッシュ。', '🦷'],
+          ['ビオレu 泡ハンドソープ 詰め替え 1500ml', '花王', 1180, 4.6, 13200, '素肌と同じ弱酸性のきめ細かい泡。家族みんなで毎日たっぷり使えるサイズ。', '🧼'],
+          ['アイリスオーヤマ 不織布プリーツマスク 120枚入', 'アイリスオーヤマ', 1280, 4.3, 18700, 'ふんわりやさしい耳ひもで長時間つけても痛くなりにくい高コスパ大容量。', '😷'],
+          ['ファブリーズ W除菌＋消臭 詰め替え 特大サイズ', 'P&G', 1080, 4.5, 9600, '洗えないソファやカーテン、寝具のニオイを元から消臭・除菌。', '✨'],
+        ],
+        food: [
+          ['サントリー 天然水 ラベルレス 2L×9本', 'サントリー', 1298, 4.6, 41200, 'ゴミ分別が楽なラベルレス仕様。南アルプスの澄みきった軟水を箱買い。', '💧'],
+          ['ウィルキンソン タンサン ラベルレス 500ml×32本', 'アサヒ飲料', 2780, 4.6, 35900, '刺激強めの本格炭酸水。そのまま飲んでもお酒の割り材にも最適。', '🫧'],
+          ['ザバス（SAVAS）ホエイプロテイン100 リッチショコラ味 1kg', '明治', 4480, 4.5, 38400, '溶けやすくて美味しい王道プロテイン。ビタミン群配合で体づくりをサポート。', '💪'],
+          ['by Amazon パックご飯 秋田県産あきたこまち 180g×24個', 'Amazonブランド', 2790, 4.4, 21300, 'レンジ2分で炊きたての美味しさ。非常食・ローリングストックにも大活躍。', '🍚'],
+          ['コカ・コーラ 綾鷹 ラベルレス 525ml×24本', 'コカ・コーラ', 2180, 4.6, 27600, '急須でいれたような本格的な旨みと香り。まとめ買いで1本あたり超お得。', '🍵'],
+          ['カゴメ トマトジュース 食塩無添加 200ml×24本', 'カゴメ', 2480, 4.6, 19800, 'リコピン・GABAが豊富で健康習慣にぴったり。飲みきりサイズの紙パック。', '🍅'],
+          ['レッドブル エナジードリンク 250ml×24本', 'Red Bull', 4380, 4.6, 23100, '仕事や勉強の集中タイムに。ケース買いならコンビニよりぐっとお得。', '⚡'],
+          ['バリラ スパゲッティ No.5（1.8mm）5kg 業務用', 'Barilla', 2280, 4.6, 14500, 'もちもちアルデンテが簡単に決まるイタリア本場の定番パスタ。', '🍝'],
+          ['ネスカフェ ゴールドブレンド エコ＆システムパック 95g×2個', 'ネスレ', 1890, 4.5, 11200, '淹れたての上質な香りとマイルドな味わい。バリスタ詰め替えにも対応。', '☕'],
+          ['ミックスナッツ 素焼き 無塩 850g（アーモンド・クルミ・カシュー）', 'Amazon限定', 1580, 4.4, 16900, '食塩・油不使用で素材本来の香ばしさ。間食やおつまみのヘルシー定番。', '🥜'],
+        ],
+        beauty: [
+          ['VTCOSMETICS CICA デイリースージングマスク 30枚入', 'VT COSMETICS', 2420, 4.5, 29300, 'ピンセット付きで衛生的に取り出せる人気シートマスク。ゆらぎ肌を優しく保湿。', '🌿'],
+          ['キュレル 潤浸保湿フェイスクリーム 40g', '花王 キュレル', 2680, 4.6, 15800, 'セラミド機能成分が角層まで浸透。乾燥性敏感肌に寄り添うふわっと軽い使用感。', '🧴'],
+          ['NILE 濃密泡スカルプシャンプー 300ml', 'NILE', 2680, 4.4, 18400, 'アミノ酸系洗浄成分とラフランスの香りでサロン級の洗い上がり。', '🫧'],
+          ['メラノCC 薬用しみ集中対策 プレミアム美容液 20ml', 'ロート製薬', 1480, 4.4, 17600, '活性型ビタミンC配合で毛穴・シミ対策に。プチプラとは思えない実力派。', '🍋'],
+          ['ビオレUV アクアリッチ ウォータリーエッセンス SPF50+', '花王', 968, 4.5, 14200, '水のようにスッと伸びて白浮きしない。毎日ストレスなく塗れる日焼け止め。', '☀️'],
+          ['オルナ オーガニック ヘアオイル 洗い流さないトリートメント', 'ALLNA ORGANIC', 2200, 4.4, 13900, '熱ダメージから髪を守りサラツヤ仕上げ。柑橘系ボタニカルの癒やしの香り。', '💧'],
+          ['無印良品 発酵導入美容液 50ml', '無印良品', 1990, 4.5, 6800, '米ぬか発酵液を主成分に配合。化粧水前に使うだけでモチモチ肌へ導く名品。', '✨'],
+          ['リップス（LIPPS）ベーススタイリングオイル 100ml', 'LIPPS', 2420, 4.5, 8900, 'ベタつかず自然なツヤとまとまりを実現。男女問わず人気のサロン発オイル。', '💇'],
+          ['ヒロインメイク スピーディーマスカラリムーバー', '伊勢半', 924, 4.6, 16200, 'ウォータープルーフマスカラもこすらずスルッと落ちる神アイテム。', '👁️'],
+          ['フィノ（fino）プレミアムタッチ 濃厚美容液ヘアマスク 230g', 'ファイントゥデイ', 998, 4.5, 21500, 'ダメージヘアが驚くほどツルンとまとまる、コスパ最強の定番ヘアパック。', '👑'],
+        ],
+        fashion: [
+          ['ザ・ノース・フェイス リュック BCヒューズボックス2 30L', 'THE NORTH FACE', 18700, 4.7, 9400, '耐水性・耐久性に優れたボックス型リュック。通学・通勤・旅行まで万能。', '🎒'],
+          ['ニューバランス スニーカー CM996 定番モデル', 'New Balance', 14800, 4.6, 11800, 'クッション性抜群のC-CAP搭載。どんなコーデにも合う永遠のスタンダード。', '👟'],
+          ['グンゼ 綿100% クルーネックTシャツ 2枚組 YG', 'GUNZE', 1650, 4.5, 12600, 'やわらかな肌触りと絶妙なフィット感でインナーの定番として絶大な支持。', '👕'],
+          ['チャンピオン ワンポイント刺繍 スウェットトレーナー', 'Champion', 4980, 4.4, 8300, '裏毛仕様で3シーズン活躍。程よいリラックスシルエットが今っぽい一着。', '🧥'],
+          ['アディダス ランニングシューズ コアランナー', 'adidas', 5980, 4.4, 10200, '軽量で通気性抜群。ウォーキングからジム、普段履きまで高コスパ。', '🏃'],
+          ['ヘインズ ビーフィー（BEEFY-T）パックTシャツ', 'Hanes', 2200, 4.5, 15400, 'ヘビーウェイト生地で1枚でも透けにくく、洗うほどに風合いが増す名作T。', '🤍'],
+          ['カシオ スタンダード チープカシオ 腕時計 MQ-24', 'CASIO', 1980, 4.5, 17900, 'ミニマルなデザインと驚異の軽さ・正確さ。ファッションのアクセントにも。', '⌚'],
+          ['クロックス クラシック クロッグ サンダル', 'crocs', 4950, 4.6, 31200, '軽くて快適な履き心地。ベランダ用からアウトドアまで幅広く活躍。', '🩴'],
+          ['Wpc. 遮光100% 折りたたみ日傘 晴雨兼用', 'Wpc.', 3300, 4.5, 6700, 'コンパクトで持ち運びやすく、強い日差しも急な雨もしっかりガード。', '☂️'],
+          ['オカモト 靴下サプリ まるでこたつソックス', 'オカモト', 1980, 4.4, 14100, '足首のツボを独自編みで温熱刺激。冬の冷え対策に大ヒット中の温活靴下。', '🧦'],
+        ],
+        hobby: [
+          ['Nintendo Switch（有機ELモデル）ホワイト', '任天堂', 37980, 4.8, 26400, '発色鮮やかな7インチ有機EL画面。携帯モードでもテーブルモードでも快適。', '🎮'],
+          ['PlayStation 5（CFI-2000A01）通常版', 'SIE', 79980, 4.7, 9200, '超高速SSDとハプティックフィードバックで次世代の没入体験を実現。', '🕹️'],
+          ['Nintendo Switch Proコントローラー', '任天堂', 7678, 4.6, 31500, 'グリップ感抜群で長時間プレイでも疲れにくい任天堂純正コントローラー。', '🎯'],
+          ['スーパー マリオパーティ ジャンボリー - Switch', '任天堂', 6580, 4.6, 3800, 'シリーズ史上最大ボリュームのミニゲーム収録。家族や友達と大盛り上がり。', '⭐'],
+          ['サンディスク microSDXC 256GB Nintendo Switch動作確認済', 'SanDisk', 3680, 4.6, 22400, 'ダウンロード版ソフトが増えても安心の大容量・高速読み込みカード。', '💳'],
+          ['ポケモンカードゲーム 拡張パック BOX', 'ポケモン', 5400, 4.4, 6100, 'コレクションも対戦も熱い人気トレカ。新弾登場のたびにランキング上位常連。', '🃏'],
+          ['ドラゴンクエストIII そして伝説へ… HD-2D版', 'スクウェア・エニックス', 6980, 4.5, 4900, 'ドット絵と3DCGが融合した美しいHD-2Dで蘇る不朽のRPG名作。', '⚔️'],
+          ['BANDAI SPIRITS HG 機動戦士ガンダム ガンプラ定番モデル', 'BANDAI SPIRITS', 2200, 4.7, 7300, '色分け再現度が高く初心者でも組みやすい、大人の趣味にも人気のプラモデル。', '🤖'],
+          ['レゴ（LEGO）クラシック 黄色のアイデアボックス スペシャル', 'LEGO', 5480, 4.7, 13800, '33色のブロックがたっぷり。子どもの創造力を育むギフトの大定番。', '🧱'],
+          ['DualSense ワイヤレスコントローラー ホワイト PS5純正', 'SIE', 11480, 4.6, 10600, 'アダプティブトリガーがゲーム内の手応えをリアルに再現する純正パッド。', '🎧'],
+        ],
+      },
+
+      // -------------------- 楽天市場 --------------------
+      rakuten: {
+        electronics: [
+          ['シャープ 加湿空気清浄機 プラズマクラスター7000 KCシリーズ', 'SHARP', 22800, 4.6, 8420, '花粉・ハウスダスト対策の定番。楽天スーパーDEALや買い回りで常に上位。', '🍃'],
+          ['SALONIA スピーディーイオンドライヤー 大風量', 'SALONIA', 5918, 4.5, 19800, '大風量で時短速乾＆マイナスイオン搭載。ミニマルなマットデザインも人気。', '💨'],
+          ['ダイソン コードレス掃除機 V12 Detect Slim Fluffy', 'Dyson', 59800, 4.6, 5310, 'レーザーで微細なホコリを可視化。軽量かつパワフルな吸引力で大好評。', '🧹'],
+          ['アイリスオーヤマ サーキュレーターアイ 18畳 上下左右首振り', 'アイリスオーヤマ', 7980, 4.5, 14200, 'コンパクトなのにパワフル送風。部屋干しやエアコン効率アップの必需品。', '🌀'],
+          ['Refa（リファ）ビューテック ドライヤープロ', 'MTG ReFa', 43000, 4.7, 4680, 'プロセンシング技術で頭皮と毛先を熱から守り、サロン帰りのレア髪へ。', '✨'],
+          ['パナソニック 衣類スチーマー NI-FS70A', 'Panasonic', 15800, 4.6, 3920, '立ち上がり約17秒＆360度パワフルスチーム。ハンガーに掛けたままシワ伸ばし。', '👔'],
+          ['アラジン グラファイトトースター 2枚焼き', 'Aladdin', 14080, 4.7, 9150, '0.2秒で発熱し外はカリッと中はモチモチ。レトロ可愛いデザインも魅力。', '🍞'],
+          ['ルンバ i5+ クリーンベース付きロボット掃除機', 'iRobot', 69800, 4.5, 2940, 'ゴミ収集まで全自動。楽天セール時にポイント大幅還元で狙うユーザー多数。', '🤖'],
+          ['ソーダストリーム テラ（TERRA）スターターキット', 'SodaStream', 16500, 4.6, 6120, '自宅でいつでも強炭酸水を作れる。ペットボトルゴミが劇的に減る人気家電。', '🫧'],
+          ['BRUNO コンパクトホットプレート 平面・たこ焼きプレート付', 'BRUNO', 12100, 4.7, 15400, '食卓が華やぐホーロー鍋風デザイン。引っ越し祝いやギフトにも大人気。', '🍳'],
+        ],
+        daily: [
+          ['楽天24 パンパース さらさらケア パンツ 3パックセット（DEAL対象）', 'P&G', 6280, 4.7, 24100, 'スーパーDEALの高ポイント還元で実質価格が超お得になるママ・パパの味方。', '👶'],
+          ['ふるさと納税 クラリス ボックスティッシュ 60箱セット', '栃木県小山市', 14000, 4.7, 11800, '楽天ふるさと納税の日用品不動の1位クラス。1年分近いティッシュが自宅に届く。', '🧻'],
+          ['ヒオリエ（hiorie）日本製 ホテルスタイルタオル ビッグフェイスタオル', 'hiorie', 1680, 4.6, 68500, 'レビュー6万件超えの伝説タオル！バスタオル代わりになる絶妙サイズと極上ふわふわ感。', '🛁'],
+          ['マーナ（marna）極 冷凍ごはん容器 4個セット', 'marna', 2480, 4.7, 5620, 'すのこパーツで余分な水分を落とし、解凍しても炊きたてのふっくら食感。', '🍚'],
+          ['tower（タワー）マグネットバスルームラック ワイド', '山崎実業', 3190, 4.7, 8940, '強力マグネットで浴室壁にピタッと浮かせ収納。ぬめり防止の定番アイテム。', '🚿'],
+          ['アリエール ジェルボール4D 洗濯洗剤 詰め替え 超メガジャンボ', 'P&G', 3980, 4.6, 13400, 'ポンと入れるだけで徹底抗菌＆洗浄。楽天24のまとめ買いクーポンと相性抜群。', '🫧'],
+          ['CICIBELLA 3D小顔バイカラーマスク 20枚×複数セット', 'CICIBELLA', 598, 4.4, 49200, '血色カラーとバイカラー紐がおしゃれ。買い回り店舗数稼ぎにも大人気。', '😷'],
+          ['スコッティ フラワーパック 3倍長持ち トイレットペーパー 48ロール', '日本製紙クレシア', 5980, 4.7, 9870, '交換の手間を大幅削減。省スペース備蓄にもぴったりな大容量ケース。', '🏠'],
+          ['OXO（オクソー）ポップコンテナ 保存容器セット', 'OXO', 6600, 4.6, 3420, 'ボタンを押すだけで片手密閉。キッチン収納を美しく整える大人気キャニスター。', '🫙'],
+          ['アズマ工業 浴室床洗いブラシ ふわーとモップ', 'アズマ工業', 1980, 4.5, 7120, '洗剤不要で水だけで浴室床の凸凹汚れをかき出す、口コミ高評価のお掃除グッズ。', '🧽'],
+        ],
+        food: [
+          ['ZAO SODA（蔵王炭酸水）強炭酸水 500ml×24本', 'ライフドリンクカンパニー', 1499, 4.6, 78500, '楽天グルメ大賞常連！キレのある強炭酸と圧倒的コスパでリピーター続出。', '🫧'],
+          ['松屋 牛めしの具（プレミアム仕様）30食セット', '松屋フーズ', 6980, 4.6, 36400, 'レンジで簡単にお店の味。冷凍庫に常備しておけば忙しい日の強い味方に。', '🥩'],
+          ['リンツ（Lindt）リンドール テイスティングセット 48粒', 'Lindt', 3980, 4.7, 29100, '口どけ滑らかな高級チョコがたっぷり48粒。自分へのご褒美やギフトの王道。', '🍫'],
+          ['ふるさと納税 北海道別海町 冷凍ホタテ貝柱 1kg', '北海道別海町', 14000, 4.8, 18900, '大粒でプリップリの甘み。お刺身でもバター焼きでも絶品の人気返礼品。', '🐚'],
+          ['澤井珈琲 焼き立てコーヒー豆 2kg（200杯分）福袋セット', '澤井珈琲', 3999, 4.6, 44200, '注文後に焙煎される香り豊かな珈琲豆。圧倒的ボリュームでコスパ抜群。', '☕'],
+          ['骨取り 無塩 さばフィレ 2kg 訳あり大容量', '飯田商店', 3490, 4.7, 16800, '骨抜き済みだから子どもも安心。焼き魚や竜田揚げに大活躍の楽天ヒット商品。', '🐟'],
+          ['一龍堂 冷凍エビ餃子・黒豚肉入り餃子 100個セット', '一龍堂', 3980, 4.6, 12400, 'プリプリのエビが丸ごと入った贅沢餃子。半額セール時の定番ランキング1位常連。', '🥟'],
+          ['Patico バスクチーズケーキ 濃厚クリームチーズ', 'Patico', 3280, 4.6, 9850, '外は香ばしく中はトロッと濃厚。楽天スイーツランキングの常連お取り寄せ。', '🍰'],
+          ['新杵堂 スーパースターロール 1本 冷凍ロールケーキ', '新杵堂', 2480, 4.5, 11300, 'しっとりスポンジと軽やかな植物性クリームが絶品。手土産や家族団らんに。', '🧁'],
+          ['タマチャンショップ みらいのこうそ 酵素ドリンク粉末', 'タマチャンショップ', 2980, 4.5, 23700, 'ビタミンCと補酵素を美味しくチャージ。美容・健康意識の高い層から絶大な人気。', '🍋'],
+        ],
+        beauty: [
+          ['オルナ オーガニック シャンプー＆トリートメント 詰替付5点セット', 'ALLNA ORGANIC', 4980, 4.5, 31200, '楽天コスメ大賞常連！サロン品質のノンシリコンケアがセール時に超お得。', '🧴'],
+          ['アテニア（Attenir）スキンクリア クレンズ オイル 175ml', 'Attenir', 1980, 4.7, 19400, 'W洗顔不要でメイクもくすみもスッキリ落とす。柑橘アロマの香りも高評価。', '✨'],
+          ['タカミスキンピール 30ml 角質美容水（公式ストア）', 'TAKAMI', 5500, 4.6, 12800, '洗顔後になじませるだけで肌リズムを整えるロングセラー導入美容液。', '💧'],
+          ['エトヴォス（ETVOS）ミネラルインナートリートメントベース', 'ETVOS', 4950, 4.6, 7420, '美容液のようなツヤ下地。石けんで落とせて敏感肌にもやさしい処方。', '🌸'],
+          ['クオリタス（Q+）ダメージケア シャンプー＆トリートメントセット', 'Q+', 4960, 4.6, 8950, 'うねり・パサつきを抑えて指通りサラサラ。洗練されたボトルも人気の秘訣。', '🫧'],
+          ['N organic Basic バランシング ローション＆エッセンスミルクセット', 'N organic', 10560, 4.6, 6840, 'スウィートシトラスの癒やしの香り。しっとり保湿でギフトにも喜ばれる定番。', '🍊'],
+          ['ルルルン（LuLuLun）プレシャス GREEN バランス 32枚入', 'LuLuLun', 1980, 4.6, 10200, '大人の肌メンテナンスに。毎日使える化粧水代わりの高密着フェイスマスク。', '💚'],
+          ['ラロッシュポゼ UVイデア XL プロテクショントーンアップ ローズ', 'LA ROCHE-POSAY', 3960, 4.6, 16500, '自然な血色感とツヤを演出するトーンアップUV。敏感肌でも使いやすい名品。', '🌹'],
+          ['エプソムソルト シークリスタルス 2.2kg 入浴剤', 'シークリスタルス', 1380, 4.7, 25600, '硫酸マグネシウム純度99%以上。お風呂で芯から温まりお肌もしっとり。', '🛁'],
+          ['KISO（キソ）フェイスマスク 個包装 20枚〜30枚選べるセット', 'KISO', 1980, 4.5, 14300, 'レチノールやナイアシンアミドなど美容成分を好みで選べる高コスパパック。', '🎭'],
+        ],
+        fashion: [
+          ['DARK ANGEL 元祖裏起毛タイツ・ワイドパンツ 選べる丈', 'DARK ANGEL', 1990, 4.4, 52300, '低身長〜高身長まで丈が選べる楽天レディースの超ヒット定番アイテム。', '👖'],
+          ['coca（コカ）エンボス加工 Aライン マキシワンピース', 'coca', 1690, 4.5, 18900, 'シワになりにくく洗濯後すぐ乾く！旅行にも普段着にもヘビロテ確実。', '👗'],
+          ['for/c（フォーシー）撥水 4本タック ワイドパンツ', 'for/c', 4950, 4.5, 6420, '美脚シルエットと撥水機能で雨の日も安心。オン・オフ使える優秀パンツ。', '✨'],
+          ['ajiro（アジロ）サージカルステンレス 金属アレルギー対応ピアス', 'ajiro', 1480, 4.7, 13200, '高見えデザインで付けっぱなしOK。プチプラアクセサリー部門の絶対王者。', '💍'],
+          ['tu-hacci（ツーハッチ）楽盛りキャミソール ブライラズ', 'tu-hacci', 2980, 4.5, 27400, 'ノンワイヤーの楽な着け心地ながら自然な美胸メイクを叶える人気インナー。', '🎀'],
+          ['vitafelice 本革 ミニトートバッグ 2way ショルダーバッグ', 'VitaFelice', 6930, 4.5, 8150, 'シボ感のある上質牛革で高見え。長財布も500mlボトルも収まる実用サイズ。', '👜'],
+          ['ナイキ（NIKE）エアマックス エクシー スニーカー', 'NIKE', 9900, 4.6, 7320, 'エアマックス90にインスパイアされた洗練デザイン。厚底でスタイルアップ効果も。', '👟'],
+          ['ラジエム（La-gemme）ボリューム袖 オーバーサイズニット', 'La-gemme', 3480, 4.4, 9640, '体型カバーとこなれ感を両立。クーポン利用でさらにお得になる人気トップス。', '🧶'],
+          ['メゾンドラティール UVカット つば広 折りたたみ帽子', 'Maison de LATIR', 2280, 4.5, 11800, '小顔見えシルエット＆紐付きで自転車でも飛ばない春夏の大ヒットハット。', '👒'],
+          ['グラモア（glamore）育乳ブラ 脇高補正ブラジャー', 'glamore', 5280, 4.6, 15900, '自胸で自然な谷間をメイクする日本製設計。リピート率抜群の補正下着。', '🌸'],
+        ],
+        hobby: [
+          ['Nintendo Switch Lite 本体（ターコイズ/コーラル/イエロー）', '任天堂', 21978, 4.7, 12400, '軽くて持ち運びやすい携帯専用Switch。楽天ブックスならポイント還元も豊富。', '🎮'],
+          ['マリオカート8 デラックス - Nintendo Switch', '任天堂', 5980, 4.8, 14600, '全世代でずっと遊べる王道レースゲーム。プレゼントにも間違いなしの1本。', '🏎️'],
+          ['あつまれ どうぶつの森 - Nintendo Switch', '任天堂', 5980, 4.7, 18900, 'のんびりスローライフを満喫。四季折々の島づくりが楽しいロングセラー。', '🏝️'],
+          ['Minecraft（マインクラフト）Nintendo Switch版', '日本マイクロソフト', 3680, 4.7, 11200, '創造力を広げるサンドボックスゲームの金字塔。小学生ギフト不動の人気。', '⛏️'],
+          ['大乱闘スマッシュブラザーズ SPECIAL - Switch', '任天堂', 6980, 4.8, 10800, '歴代の人気ファイターが集結。オンラインでもローカルでも白熱バトル。', '💥'],
+          ['桃太郎電鉄ワールド ～地球は希望でまわってる！～', 'KONAMI', 5980, 4.6, 4320, '舞台は世界へ！地理も学べて家族みんなで盛り上がれるボードゲーム定番。', '🚂'],
+          ['シルバニアファミリー はじめてのシルバニアファミリー', 'エポック社', 3850, 4.8, 5120, 'ショコラウサギの女の子と赤い屋根のお家セット。入園・誕生日祝いに大人気。', '🐰'],
+          ['プラレール ベーシックレールセット＆人気新幹線車両', 'タカラトミー', 4980, 4.7, 6240, '届いてすぐレイアウトを組んで遊べる入門セット。男の子ギフトの王道。', '🚅'],
+          ['ちいかわ ぬいぐるみ・マスコット 公式グッズセット', 'グレイ・パーカー・サービス', 2420, 4.8, 3980, '大人から子どもまで夢中のちいかわ公式グッズ。新作入荷のたび即ランクイン。', '🧸'],
+          ['太鼓の達人 ドンダフルフェスティバル + 専用太鼓とバチセット', 'バンダイナムコ', 13980, 4.7, 3450, 'お家でゲームセンター気分！親子でストレス発散できるリズムゲーム。', '🥁'],
+        ],
+      },
+
+      // -------------------- Yahoo!ショッピング --------------------
+      yahoo: {
+        electronics: [
+          ['アイリスオーヤマ リンサークリーナー RNS-P10-W', 'アイリスオーヤマ', 13800, 4.5, 4210, '水で洗えないソファやカーペットのシミを強力吸引。PayPay還元で人気爆発。', '🛋️'],
+          ['ソニー（SONY）完全ワイヤレスイヤホン WF-1000XM5', 'SONY', 36800, 4.6, 3890, '世界最高クラスのノイキャン性能とハイレゾ級音質を誇るフラッグシップ機。', '🎧'],
+          ['パナソニック ヘアードライヤー ナノケア EH-NA0J', 'Panasonic', 35800, 4.7, 5140, '高浸透ナノイーが髪の内側までうるおい補給。Yahoo!家電部門の常連トップ。', '💨'],
+          ['バルミューダ ザ・トースター プロ（BALMUDA The Toaster Pro）', 'BALMUDA', 34800, 4.7, 2980, 'スチーム技術とサラマンダーモードで感動の焼き上がり。ギフト需要も高い逸品。', '🥐'],
+          ['シャーク（Shark）EVOPOWER SYSTEM STD+ コードレス掃除機', 'Shark', 44800, 4.6, 2650, '自動ゴミ収集ドック付きでメンテナンス楽々。日本家屋に合う取り回しやすさ。', '🧹'],
+          ['象印 圧力IH炊飯ジャー 炎舞炊き 5.5合炊き', '象印マホービン', 69800, 4.7, 3120, '激しい対流で一粒一粒ふっくら甘く炊き上げる、日本の高級炊飯器の代表格。', '🍚'],
+          ['ティファール（T-fal）電気ケトル ジャスティンプラス 1.2L', 'T-fal', 4280, 4.6, 8740, 'あっという間にお湯が沸くスピード沸騰。注ぎやすく毎日のコーヒーに大活躍。', '🫖'],
+          ['エレコム 電源タップ 雷ガード・ほこりシャッター付 6個口', 'ELECOM', 1680, 4.6, 6320, '安全機能充実のスイングプラグ式。デスク周りやリビング配線の必需品。', '🔌'],
+          ['タニタ（TANITA）体組成計 インナースキャンデュアル', 'TANITA', 14800, 4.6, 4120, 'スマホ連携で体重・体脂肪・筋肉量を自動記録。健康管理の強い味方。', '⚖️'],
+          ['デロンギ（DeLonghi）全自動コーヒーマシン マグニフィカS', 'DeLonghi', 65800, 4.7, 3490, '豆から挽きたての本格エスプレッソやカフェジャポーネをボタン1つで抽出。', '☕'],
+        ],
+        daily: [
+          ['LOHACO限定 強炭酸水・日用品まとめ買い ボックスティッシュ 5箱×12パック', 'LOHACO', 3980, 4.6, 12800, 'おしゃれな北欧風パッケージで部屋に馴染むLOHACOオリジナルの超人気商品。', '🧻'],
+          ['花王 アタック抗菌EX 詰め替え 超特大 2500g×4個', '花王', 3480, 4.6, 9420, 'PayPayポイント還元日にまとめ買いするユーザー多数。最強クラスの消臭力。', '🧺'],
+          ['ライオン ソフラン プレミアム消臭 詰め替え 特大サイズセット', 'LION', 2180, 4.5, 7630, '夜までニオイを生まない極小消臭成分配合。家族みんなの衣類をやさしくケア。', '👕'],
+          ['花王 めぐりズム 蒸気でホットアイマスク 12枚入×3箱', '花王', 2980, 4.7, 8150, '約40℃の心地よい蒸気が目元を包み込み、PC・スマホ疲れをじんわり解放。', '😌'],
+          ['ユニ・チャーム ムーニーマン エアフィット おむつ ケース販売', 'ユニ・チャーム', 5680, 4.7, 11300, 'ゆるうんちポケットで背中モレ防止。LOHACO発送なら最短翌日到着で安心。', '👶'],
+          ['スコッチブライト バスシャイン すごい鏡磨き', '3M', 980, 4.5, 4520, '諦めていた浴室鏡のウロコ汚れが水だけでピカピカになる定番掃除アイテム。', '🪞'],
+          ['ライオン クリニカアドバンテージ ハミガキ 3本セット', 'LION', 1180, 4.6, 5890, '高濃度フッ素配合で予防歯科を徹底。日用品の送料無料ライン調整にも最適。', '🦷'],
+          ['エステー 消臭力 トイレ用＆玄関・リビング用 アソートセット', 'エステー', 1680, 4.5, 6210, 'ナノパウダーが悪臭を素早く強力消臭。清潔感のある香りでロングセラー。', '🌿'],
+          ['ジップロック（Ziploc）フリーザーバッグ M/L 業務用大容量', '旭化成', 2380, 4.7, 8910, '食材の冷凍保存から旅行のパッキングまで万能。厚手で破れにくい安心品質。', '🧊'],
+          ['無印良品 ポリプロピレン ファイルボックス スタンダード（LOHACO取扱）', '無印良品', 590, 4.7, 7420, 'LOHACOでPayPayポイント還元を受けながら買える収納の定番アイテム。', '📦'],
+        ],
+        food: [
+          ['サントリー 伊右衛門 特茶（特定保健用食品）500ml×24本', 'サントリー', 3880, 4.6, 15200, '体脂肪を減らすのを助けるトクホ緑茶。Yahoo!の飲料ランキング常連の箱買い品。', '🍵'],
+          ['吉野家 冷凍牛丼の具 並盛 120g×20袋セット', '吉野家', 7480, 4.6, 11400, '秘伝のタレが染み込んだお店の味わいそのまま。レンジ調理3分で本格牛丼。', '🥣'],
+          ['伊藤園 1日分の野菜 200ml×48本（2ケース）', '伊藤園', 4380, 4.6, 13600, '厚生労働省推奨の野菜350g分をギュッと凝縮。毎日の栄養バランスを手軽に補う。', '🥕'],
+          ['カルビー フルグラ 750g×6袋 ケース販売', 'Calbee', 4680, 4.6, 8920, 'ザクザク食感のオーツ麦と甘酸っぱいフルーツ。忙しい朝の定番シリアル。', '🥣'],
+          ['日清食品 カップヌードルPRO 高たんぱく＆低糖質 12食入', '日清食品', 2880, 4.5, 6450, '美味しさそのままにたんぱく質15g・糖質50%オフ。ダイエット中にも大好評。', '🍜'],
+          ['ふるさと納税 宮崎県都城市 宮崎牛・豚肉バラエティセット', '宮崎県都城市', 15000, 4.8, 12900, 'ふるなび・さとふる連携でYahoo!でも大人気。圧倒的ボリュームの国産お肉。', '🥩'],
+          ['サントリー オールフリー 350ml×24本 ノンアルコールビール', 'サントリー', 2890, 4.6, 9120, 'カロリー・糖質・プリン体ゼロで爽快なのどごし。休肝日やランチのお供に。', '🍺'],
+          ['森永製菓 inゼリー エネルギー マスカット味 180g×36個', '森永製菓', 6280, 4.7, 7840, '10秒チャージで素早くエネルギー補給。スポーツ・受験・非常備蓄にも重宝。', '⚡'],
+          ['味の素 冷凍ギョーザ 12個入×複数パックまとめ買い', '味の素', 2980, 4.7, 5320, '油なし・水なしで誰でもパリパリの羽根つき餃子が焼ける国民的冷凍食品。', '🥟'],
+          ['ルタオ（LeTAO）ドゥーブルフロマージュ 食べ比べセット', 'LeTAO', 4890, 4.7, 10600, '北海道小樽発の奇跡の口どけチーズケーキ。誕生日や季節の贈り物に大人気。', '🍰'],
+        ],
+        beauty: [
+          ['資生堂 エリクシール シュペリエル デーケアレボリューション SP+', '資生堂', 3080, 4.7, 6820, '乳液・化粧下地・プロテクターの1本3役。ツヤ玉輝く朝用UV乳液の決定版。', '☀️'],
+          ['コーセー（KOSE）コスメデコルテ リポソーム アドバンスト リペアセラム 75ml', 'DECORTÉ', 15800, 4.7, 5490, '1滴に1兆個の美肌カプセル。Yahoo!のデパコス部門で圧倒的売上を誇る名品。', '💎'],
+          ['シュウ ウエムラ アルティム8∞ スブリム ビューティ クレンジング オイル 450ml', 'shu uemura', 13800, 4.7, 6120, '椿オイル配合でしっとり洗い上げる至高のクレンジング。W洗顔不要。', '✨'],
+          ['SK-II フェイシャル トリートメント エッセンス 230ml', 'SK-II', 23800, 4.6, 4890, '独自成分ピテラを90%以上配合。クリアな素肌へ導くロングセラー化粧水。', '🫧'],
+          ['ファンケル（FANCL）マイルドクレンジング オイル 2本セット', 'FANCL', 3520, 4.6, 9240, '毛穴の角栓までこすらずオフする美容液級オイル。公式ストアのポイント還元が魅力。', '💧'],
+          ['ケラスターゼ（KERASTASE）ユイル クロノロジスト R 100ml', 'KERASTASE', 6980, 4.7, 4310, '最高峰ラインのヘアオイル。うっとりする香りと極上のツヤ髪仕上げ。', '👑'],
+          ['カネボウ KANEBO クリーム イン デイ SPF20 40g', 'KANEBO', 8250, 4.7, 3980, '日中ずっと潤いが続く朝クリーム。メイクのりを格段にアップさせる話題作。', '🤍'],
+          ['イプサ（IPSA）ザ・タイムR アクア 200ml 薬用化粧水', 'IPSA', 4400, 4.6, 5670, 'みずみずしい感触で肌表面をうるおいの層で満たす、大人ニキビ・乾燥対策の名品。', '🌊'],
+          ['オバジ（Obagi）C25セラム ネオ 12ml ビタミンC美容液', 'ロート製薬', 11000, 4.6, 3640, '毛穴・ハリ・くすみなど全方位の肌悩みにアプローチする高濃度ビタミンC。', '🍊'],
+          ['DHC 薬用リップクリーム 3本セット', 'DHC', 1650, 4.6, 7820, 'オリーブバージンオイル配合でベタつかず密着保湿。男女問わず愛される定番。', '💄'],
+        ],
+        fashion: [
+          ['ZOZOTOWN Yahoo!店 adidas スタンスミス 定番スニーカー', 'adidas', 10890, 4.6, 5840, 'ZOZO連携でPayPayポイント大幅還元！タイムレスな白スニーカーの王道。', '👟'],
+          ['ZOZOTOWN Yahoo!店 ポロ ラルフローレン ワンポイント刺繍キャップ', 'POLO RALPH LAUREN', 11000, 4.6, 4210, '被るだけでコーデがこなれる定番ベースボールキャップ。カラー展開も豊富。', '🧢'],
+          ['ZOZOTOWN Yahoo!店 THE NORTH FACE コンパクトジャケット', 'THE NORTH FACE', 15400, 4.7, 6320, '軽量・撥水加工で季節の変わり目やアウトドアに大活躍する万能アウター。', '🧥'],
+          ['ZOZOTOWN Yahoo!店 BEAMS HEART メルトン フードコート/ブルゾン', 'BEAMS HEART', 12100, 4.5, 3180, 'きれいめにもカジュアルにも合わせやすい絶妙シルエットの人気定番アウター。', '✨'],
+          ['PORTER（ポーター）タンカー 2WAY ショルダーバッグ/ウエストバッグ', '吉田カバン', 25850, 4.8, 4950, '日本が誇る職人の品質と軽量ナイロンツイル。世代を超えて愛される名作バッグ。', '🎒'],
+          ['コンバース（CONVERSE）オールスター ハイカット/ローカット', 'CONVERSE', 6380, 4.6, 9840, 'どんなボトムスにもマッチする不朽の名作キャンバススニーカー。', '⭐'],
+          ['UGG（アグ）クラシックスリッパ / ムートンブーツ', 'UGG', 19800, 4.6, 4120, 'ふかふかのシープスキンで足元極暖。秋冬のトレンドコーデに欠かせない一足。', '👢'],
+          ['SHIPS any（シップスエニィ）洗濯機可能 クルーネックカーディガン', 'SHIPS any', 8910, 4.5, 2890, '自宅で洗えてデイリーに大活躍。オフィスコーデにも映える上品ニット。', '🧶'],
+          ['レスポートサック（LeSportsac）軽量ショルダーバッグ', 'LeSportsac', 13200, 4.6, 3740, '驚くほど軽くポケット充実。マザーズバッグや旅行サブバッグとして不動の人気。', '👜'],
+          ['ミズノ（MIZUNO）ブレスサーモ アンダーウェア 発熱インナー', 'MIZUNO', 2980, 4.7, 5420, '吸湿発熱素材で冬の屋外活動もポカポカ。スポーツブランドならではの機能性。', '🔥'],
+        ],
+        hobby: [
+          ['Nintendo Switch Joy-Con（L）/（R）純正コントローラーセット', '任天堂', 8228, 4.6, 7450, '買い替えや家族みんなで遊ぶための追加に。Yahoo!還元デーなら実質お得。', '🎮'],
+          ['ポケットモンスター スカーレット・バイオレット - Switch', 'ポケモン', 5980, 4.6, 8920, '広大なオープンワールドを冒険する大人気ポケモン最新世代タイトル。', '⚡'],
+          ['スプラトゥーン3 - Nintendo Switch', '任天堂', 5880, 4.6, 9340, '爽快インクバトルが熱狂的人気。オンライン対戦で毎日遊べるロングセラー。', '🦑'],
+          ['ゼルダの伝説 ティアーズ オブ ザ キングダム - Switch', '任天堂', 6980, 4.9, 7610, '空と大地と地底を自由に駆け巡る、世界的絶賛を受けたオープンワールド傑作。', '🗡️'],
+          ['ピクミン4 - Nintendo Switch', '任天堂', 5980, 4.8, 5230, '相棒オッチンと一緒にダンドリよく探索！初心者から経験者まで夢中になる名作。', '🌱'],
+          ['たまごっちユニ（Tamagotchi Uni）Wi-Fi搭載モデル', 'バンダイ', 7480, 4.6, 3120, '世界中のたまごっちと出会えるメタバース対応。大人世代の懐かし買いも急増。', '🥚'],
+          ['トミカ ワールド ぐるぐるシュート!! DXトミカパーキング', 'タカラトミー', 7980, 4.7, 4180, '自動エレベーターでトミカが次々走る大迫力プレイセット。誕生日ギフト鉄板。', '🚗'],
+          ['アンパンマン にほんご えいご 二語文も！おしゃべりいっぱいことばずかんPremium', 'セガフェイブ', 8980, 4.8, 6340, 'ペンでタッチするだけで言葉を楽しく学べる知育玩具の不動のベストセラー。', '📚'],
+          ['ヨネックス（YONEX）バドミントン・テニス ラケット＆シャトルセット', 'YONEX', 5480, 4.6, 2890, '公園遊びから部活入門まで。体を動かして楽しめるファミリーホビー人気品。', '🏸'],
+          ['タカラトミー 人生ゲーム（スタンダード版）ボードゲーム', 'タカラトミー', 4280, 4.7, 4920, 'お正月やホームパーティーの定番！時代に合わせて進化を続ける国民的ボドゲ。', '🎲'],
+        ],
+      },
+
+      // -------------------- Qoo10 --------------------
+      qoo10: {
+        electronics: [
+          ['メディキューブ（medicube）AGE-R ブースタープロ 美顔器', 'medicube', 32000, 4.7, 14800, 'Qoo10メガ割の絶対王者！1台6役のツヤ肌ケアで韓国アイドルのような水光肌へ。', '✨'],
+          ['VODANA（ボダナ）グラムウェーブ カールアイロン 40mm', 'VODANA', 8900, 4.6, 9420, '韓国の女神巻き・ヨシンモリが簡単に作れる太め40mmコテ。パステルカラーも可愛い。', '💁‍♀️'],
+          ['リファ（ReFa）ビューテック フィンガーアイロン ST', 'ReFa', 14500, 4.6, 5120, 'コードレスで前髪・おくれ毛のニュアンス作りに最適。持ち運びにも超便利。', '🎀'],
+          ['JBL GO 4 ポータブルBluetoothスピーカー', 'JBL', 6980, 4.6, 3840, '手のひらサイズから響くパワフル重低音。防水防塵でお風呂やキャンプでも活躍。', '🔊'],
+          ['Anker MagGo Power Bank 10000mAh Qi2対応', 'Anker', 9490, 4.6, 4210, 'iPhoneの背面にピタッと吸着してワイヤレス急速充電。スタンド付きで動画視聴も快適。', '🔋'],
+          ['ハンディファン 冷却プレート付き 携帯扇風機 100段階風量', 'CICIBELLA', 2480, 4.5, 16500, 'ペルチェ冷却プレートで瞬時にひんやり！夏のQoo10ランキング常連の必需品。', '❄️'],
+          ['Ulike（ユーライク）Air 10 IPL光美容器 家庭用脱毛器', 'Ulike', 49800, 4.7, 6230, 'サファイア氷感冷却で痛みを抑えながらサロン級ムダ毛ケア。メガ割特価が狙い目。', '💎'],
+          ['LED女優ミラー 3色調光 拡大鏡付き 卓上メイクミラー', 'Qoo10トレンド', 2280, 4.5, 7890, '自然光に近いLEDライトでメイクムラを防止。毎日の韓国風メイクがもっと楽しく。', '🪞'],
+          ['Kodak Mini Shot 2 レトロ インスタントカメラ＆スマホプリンター', 'Kodak', 16800, 4.6, 3420, 'スマホの推し活写真や思い出をチェキ風にすぐ印刷できるレトロ可愛いガジェット。', '📷'],
+          ['SALONIA EMSリフトブラシ 電気ブラシ美顔器', 'SALONIA', 24800, 4.5, 4950, '頭・顔・体を1台で引き締めケア。防水設計でお風呂上がりにもサッと使える。', '⚡'],
+        ],
+        daily: [
+          ['W.DRESSROOM ドレス＆リビングクリアパフューム No.97', 'W.DRESSROOM', 1290, 4.6, 18400, '韓国発の超人気ファブリックミスト。洗い立てのリネンのような清潔感ある香り。', '🫧'],
+          ['EUTHYMOL（ユーシモール）ホワイトニング歯磨き粉 オリジナル', 'EUTHYMOL', 1380, 4.5, 11200, 'レトロ可愛いパッケージと爽快なピンクペースト。SNSでバズり中の韓国トレンド歯磨き。', '🦷'],
+          ['KUNDAL（クンダル）パフュームディフューザー 200ml×2本セット', 'KUNDAL', 2490, 4.6, 14600, 'ベビーパウダーやイランイランなど豊富な香調。置くだけでお部屋が一気に韓国カフェ風。', '💐'],
+          ['アモーレパシフィック メディアン 歯石ケア歯磨き粉 3本セット', 'Median', 1180, 4.6, 15900, 'ツルツルの磨き上がりでリピーター多数。韓国旅行土産の定番がQoo10で手軽に買える。', '✨'],
+          ['圧縮トラベルポーチ 4点セット ファスナー圧縮バッグ', 'Qoo10ベスト', 1980, 4.5, 9840, 'チャックを閉めるだけで衣類が約半分に圧縮！韓国旅行やライブ遠征の必須アイテム。', '🧳'],
+          ['シルク100% ナイトキャップ ロングヘア対応 ゴム・リボンタイプ', 'COCOSILK', 1980, 4.5, 12300, '寝ている間の摩擦ダメージを防いで翌朝トゥルントゥルンの艶髪に。', '🌙'],
+          ['もこもこ韓国風シャギーラグ 洗濯機OK 滑り止め付き', 'Qoo10インテリア', 3480, 4.4, 6720, 'くすみパステルやアイボリーがお部屋を格上げ。ふかふかの踏み心地でコスパ抜群。', '🏠'],
+          ['VUSSEN（ビューセン）28 ホワイトニング歯磨き粉', 'VUSSEN', 1480, 4.6, 8450, '韓国の歯科医師も注目の本格ホワイトニングケア。コーヒー好きさんの強い味方。', '💎'],
+          ['吊り下げ式 化粧ポーチ 大容量 トラベルコスメバッグ', 'Qoo10ベスト', 1490, 4.5, 7630, 'ホテルの洗面台に掛けてそのまま使える。スキンケアボトルも立てて収納可能。', '👝'],
+          ['韓国風 セラミック ウェーブマグカップ＆ソーサーセット', '韓国雑貨', 1890, 4.6, 4890, 'ぽってりフォルムがSNS映え抜群。お家カフェ気分を盛り上げるトレンド食器。', '☕'],
+        ],
+        food: [
+          ['三養（SAMYANG）ブルダック炒め麺 カルボ・チーズ 選べる10袋セット', '三養食品', 1980, 4.7, 26400, 'モチモチ太麺とクセになる旨辛ソース！特にピンクのカルボブルダックは大定番。', '🍜'],
+          ['CJ 美酢（ミチョ）900ml 選べる4本セット（ザクロ・カラマンシー他）', 'CJ FOODS', 2580, 4.7, 21800, '100%果実発酵のお酢ドリンク。炭酸水や牛乳で割るだけで美味しくビューティーケア。', '🍹'],
+          ['bibigo（ビビゴ）王マンドゥ 1kg×2袋 冷凍韓国餃子', 'CJ bibigo', 2980, 4.7, 15900, '春雨と具材がぎっしり詰まったビッグサイズ餃子。焼いてもスープに入れても絶品。', '🥟'],
+          ['TEAZEN（ティーゼン）コンブチャ レモン・ベリー 30包セット', 'TEAZEN', 2380, 4.7, 32100, '水にサッと溶ける発酵炭酸ドリンク。1杯15kcalで韓国アイドル愛飲のダイエット定番。', '🍋'],
+          ['ダルシム（dalsim）ヒアルロン酸・酵素 ゼリー＆シェイク', 'dalsim', 2890, 4.6, 13400, '美味しく続けられる韓国発インナービューティー食品。メガ割でのまとめ買いが大人気。', '🍑'],
+          ['農心（NONGSHIM）辛ラーメン トゥーンバ・ブラック 詰め合わせ', '農心', 2280, 4.6, 11200, '話題の濃厚クリーミー辛ラーメン「トゥーンバ」も楽しめる韓国ラーメン定番セット。', '🌶️'],
+          ['ハニーバターアーモンド・ワサビ・ティラミス 選べる韓国ナッツセット', 'HBAF', 1980, 4.7, 14200, '一度食べたら止まらない甘じょっぱさ！明洞土産の王道フレーバーを食べ比べ。', '🥜'],
+          ['クリスピーチキン＆トマト 冷凍ヤンニョムチキン 1kg', '韓国グルメ', 2780, 4.5, 6840, '甘辛ダレが絡むサクサクの本格韓国チキン。お家でチメクパーティーが楽しめる。', '🍗'],
+          ['オットギ チーズラーメン＆ジンラーメン 選べる食べ比べセット', 'OTTOGI', 1890, 4.6, 9450, '濃厚チェダーチーズパウダーがとろける韓国定番のやみつき袋麺。', '🧀'],
+          ['ベースブレッド（BASE BREAD）完全栄養食パン 16袋スタートセット', 'BASE FOOD', 3980, 4.5, 8120, 'たんぱく質・食物繊維など26種のビタミンミネラル配合。美容・置き換え食に人気。', '🥐'],
+        ],
+        beauty: [
+          ['VT COSMETICS リードルショット100 / 300 導入美容液 50ml', 'VT COSMETICS', 3520, 4.6, 48900, '天然美容針CICA REEDLEが角層へ浸透サポート。Qoo10メガ割総合1位の超ヒット作。', '💉'],
+          ['Anua（アヌア）ドクダミ77% スージングトナー 250ml', 'Anua', 2380, 4.7, 56200, '肌荒れ・赤みを穏やかに整える韓国スキンケアの金字塔。さっぱりなのに潤う名品。', '🌿'],
+          ['Torriden（トリデン）ダイブイン セラム 50ml ヒアルロン酸美容液', 'Torriden', 2420, 4.7, 39400, '5D複合ヒアルロン酸がインナードライ肌にスッと浸透。ベタつかずメイク前にも最適。', '💧'],
+          ['TIRTIR（ティルティル）マスクフィット レッドクッション SPF40', 'TIRTIR', 2970, 4.6, 61500, '72時間崩れにくい圧倒的密着力とツヤ感。日本でも大ブームを巻き起こしたクッション。', '❤️'],
+          ['d\'Alba（ダルバ）ホワイトトリュフ ファーストスプレーセラム 100ml', 'd\'Alba', 2420, 4.7, 33800, 'CAミストの異名を持つ二層式オイルミスト。シュッとひと吹きで極上の水光ツヤ肌。', '✨'],
+          ['ナンバーズイン（numbuzin）5番 白玉グルタチオンC 美容液 30ml', 'numbuzin', 2420, 4.7, 29600, 'グルタチオン×ビタミンCでくすみ・透明感ケア。同シリーズのパックと併用する人続出。', '🍋'],
+          ['rom&nd（ロムアンド）ジューシーラスティングティント', 'rom&nd', 1320, 4.7, 52100, '果汁のような透けツヤ発色と色持ちの良さ。イエベ・ブルベ別に選べる神リップ。', '💄'],
+          ['fwee（フィー）リップアンドチーク ブラーリープリンポット', 'fwee', 1980, 4.7, 18400, 'ぷにぷにスフレ質感でリップにもチークにも使える30色展開の最新バズコスメ。', '🍮'],
+          ['CLIO（クリオ）プロアイパレット エアー 12色アイシャドウ', 'CLIO', 3400, 4.7, 27900, '捨て色なしの絶妙トーンと繊細ラメ。毎日違う韓国アイメイクが楽しめる定番パレット。', '🎨'],
+          ['COSRX（コスアールエックス）RXザ・ビタミンC23セラム 20ml', 'COSRX', 2480, 4.5, 22400, '純粋ビタミンCを23%高配合。毛穴の引き締めとハリ感アップで口コミ絶賛。', '🍊'],
+        ],
+        fashion: [
+          ['DHOLIC（ディーホリック）ハイウエスト センタープレス スラックス', 'DHOLIC', 4290, 4.5, 11200, '脚長効果バツグンの韓国美脚スラックス。カラー・サイズ展開豊富でイロチ買い続出。', '👖'],
+          ['韓国トレンド 厚底ダッドスニーカー 5cmソール 盛れる美脚靴', 'Qoo10ファッション', 3980, 4.5, 14600, 'ボリュームソールなのに超軽量で歩きやすい！スタイルアップを叶える韓国ストリート定番。', '👟'],
+          ['リボンモチーフ シャーリング クロップドカーディガン', '韓国ブランド', 2980, 4.5, 8920, 'バレエコア・韓国ガーリー系の大ヒットトップス。ハイウエストボトムと相性抜群。', '🎀'],
+          ['Matin Kim（マーティンキム）アコーディオン ミニウォレット', 'Matin Kim', 11800, 4.7, 5420, '韓国Z世代に爆発的人気のデザイナーズブランド。メタルプレートがクールな名刺入れ・財布。', '💳'],
+          ['Mardi Mercredi（マルディメクルディ）フラワー刺繍 スウェット', 'Mardi Mercredi', 12900, 4.6, 7850, '大きなデイジー柄がアイコニックな韓国No.1人気スウェット。1枚で主役級コーデ。', '🌼'],
+          ['くしゅくしゅナイロン ギャザーショルダーバッグ 大容量', '韓国トレンド', 2480, 4.5, 9630, 'A4もPCも入るトレンドの雲型・ギャザーバッグ。通学・推し活バッグとして大人気。', '👜'],
+          ['パラシュート ワイドカーゴパンツ ドロスト仕様 2way', '韓国ストリート', 2980, 4.4, 10800, '裾を絞ってシルエット調整OK。ダンス衣装からY2Kコーデまで幅広く活躍。', '✨'],
+          ['EMIS（エミス）ニューロゴ コットンベースボールキャップ', 'EMIS', 6480, 4.7, 4620, '韓国芸能人・アイドル着用率No.1級！絶妙な深さで小顔見えする大人気キャップ。', '🧢'],
+          ['骨格ウェーブ優勝 マーメイドフレアロングスカート', 'Qoo10ファッション', 2780, 4.5, 12100, '腰回りはすっきり、裾は揺れる美シルエット。オールシーズン着回せるモテスカート。', '👗'],
+          ['着圧レギンス グラマラス美脚 段階着圧インナー 2枚セット', 'Qoo10ベスト', 2980, 4.5, 16400, '履くだけでヒップアップ＆すっきり美脚ライン。おうち時間や就寝中のケアにも。', '🦵'],
+        ],
+        hobby: [
+          ['K-POP 最新アルバム（初回限定特典・トレカ付き公式盤）', 'K-POP公式', 3280, 4.8, 19800, 'Qoo10限定の公式ショップ特典トレカ付きが大人気！チャート反映店で推しを応援。', '💿'],
+          ['推し活 うちわケース＆ペンライトリボン デコレーションセット', '推し活グッズ', 1480, 4.7, 8920, 'ライブやコンサートで可愛く目立つ！トレカケースと合わせて揃えるファン多数。', '💖'],
+          ['硬質トレカケース B8サイズ 50枚セット＋デコシール', '推し活グッズ', 1180, 4.7, 11400, '推しのフォトカードを傷から守る透明度の高い硬質ケース。まとめ買いに最適。', '🃏'],
+          ['サンリオ キャラクターズ 韓国限定 ぬいぐるみキーホルダー', 'Sanrio', 2280, 4.8, 6340, 'クロミ・マイメロ・シナモンなど韓国限定デザインのマスコットがQoo10で大人気。', '🎀'],
+          ['3D立体アート ダイヤモンドペインティング キット', 'ホビー雑貨', 1580, 4.6, 5210, '無心でビーズを貼るだけでキラキラのアートが完成。おうち時間の癒やし趣味に。', '💎'],
+          ['Tamagotchi Connection（たまごっちコネクション）復刻デザイン', 'バンダイ', 4480, 4.7, 3890, '平成レトロブームで再燃！バッグにチャーム感覚で付ける韓国トレンドも話題。', '🥚'],
+          ['Nintendo Switch 有機EL用 パステルカラー保護ケース＆肉球キャップ', 'ゲームアクセサリー', 1890, 4.6, 6120, 'Switchを淡色韓国風に可愛くカスタマイズできる保護カバー＆スティックキャップ。', '🎮'],
+          ['モールドール（モール人形）DIY手作りキット ふわふわキーホルダー', '韓国クラフト', 1280, 4.7, 7450, '韓国で大流行中のモールをねじって作るくま・うさぎ人形キット。パーツも豊富。', '🧸'],
+          ['ミニフォトアルバム コレクトブック 2段・64ポケット ハート窓', '推し活グッズ', 1380, 4.6, 9820, 'お気に入りのトレカやチェキを可愛く収納。表紙窓に推しを飾れる定番アイテム。', '📒'],
+          ['韓国語学習 できる韓国語 初級I＆ハングル単語帳セット', '語学・ホビー', 2420, 4.7, 4120, 'K-POPや韓国ドラマを字幕なしで楽しみたい人に大人気の定番入門テキスト。', '📖'],
+        ],
+      },
+    };
+
+    /**
+     * ============================================================================
+     * 3. アプリケーション状態管理 & ストレージキー
+     * ============================================================================
+     */
+    const STORAGE_KEYS = {
+      FAVORITES: 'ec_ranking_nav_favorites_v1',
+      SETTINGS: 'ec_ranking_nav_settings_v1',
+    };
+
+    const state = {
+      site: 'amazon',            // 選択中のサイトID
+      category: 'electronics',   // 選択中のカテゴリID
+      searchQuery: '',           // リスト内絞り込みキーワード
+      sortBy: 'rank',            // 並び替え: rank | price-asc | price-desc | rating-desc
+      favorites: [],             // お気に入り商品配列
+      settings: {
+        amazonTag: '',           // Amazonアソシエイトタグ
+        rakutenAffId: '',        // 楽天アフィリエイトID
+        rakutenAppId: '',        // 楽天アプリケーションID
+        rakutenApiEnabled: false,// 楽天リアルタイムAPI有効フラグ
+      },
+      // 楽天リアルタイムAPIのキャッシュ（カテゴリID -> { items, fetchedAt }）
+      rakutenApiCache: {},
+      isLoading: false,
+      apiNotice: null,           // { type: 'info'|'success'|'warning'|'error', message: string, canRetry?: boolean }
+    };
+
+    /**
+     * ============================================================================
+     * 4. データ変換・URL生成・アフィリエイト処理ユーティリティ
+     * ============================================================================
+     */
+
+    // 生のプリセット配列をリッチな商品オブジェクトに変換
+    function getPresetItems(siteId, categoryId) {
+      const list = RAW_PRESET_DATA[siteId]?.[categoryId] || [];
+      return list.map((row, idx) => ({
+        id: `${siteId}-${categoryId}-${idx + 1}`,
+        rank: idx + 1,
+        site: siteId,
+        category: categoryId,
+        name: row[0],
+        brand: row[1],
+        price: row[2],
+        rating: row[3],
+        reviewCount: row[4],
+        description: row[5],
+        emoji: row[6],
+        imageUrl: null,
+        directUrl: null,
+        isLiveApi: false,
+      }));
+    }
+
+    // サイトごとの検索URL（または商品直接URL）を生成＋アフィリエイトパラメータ自動付与
+    function buildShoppingUrl(targetSiteId, productName, directUrl = null) {
+      const encoded = encodeURIComponent(productName);
+      const { amazonTag, rakutenAffId } = state.settings;
+      const cleanAmazonTag = amazonTag.trim();
+      const cleanRakutenAff = rakutenAffId.trim();
+
+      if (targetSiteId === 'amazon') {
+        let url = directUrl || `https://www.amazon.co.jp/s?k=${encoded}`;
+        if (cleanAmazonTag) {
+          const separator = url.includes('?') ? '&' : '?';
+          url += `${separator}tag=${encodeURIComponent(cleanAmazonTag)}`;
+        }
+        return url;
+      }
+
+      if (targetSiteId === 'rakuten') {
+        // 楽天APIからすでにアフィリエイト付きURLまたは商品直接URLが返っている場合
+        if (directUrl) {
+          // 既にhb.afl.rakuten.co.jp形式ならそのまま使用
+          if (directUrl.includes('hb.afl.rakuten.co.jp')) {
+            return directUrl;
+          }
+          if (cleanRakutenAff) {
+            return `https://hb.afl.rakuten.co.jp/hgc/${encodeURIComponent(cleanRakutenAff)}/?pc=${encodeURIComponent(directUrl)}`;
+          }
+          return directUrl;
+        }
+        const searchUrl = `https://search.rakuten.co.jp/search/mall/${encoded}/`;
+        if (cleanRakutenAff) {
+          return `https://hb.afl.rakuten.co.jp/hgc/${encodeURIComponent(cleanRakutenAff)}/?pc=${encodeURIComponent(searchUrl)}`;
+        }
+        return searchUrl;
+      }
+
+      if (targetSiteId === 'yahoo') {
+        return directUrl || `https://shopping.yahoo.co.jp/search?p=${encoded}`;
+      }
+
+      if (targetSiteId === 'qoo10') {
+        return directUrl || `https://www.qoo10.jp/s/?keyword=${encoded}`;
+      }
+
+      return '#';
+    }
+
+    // 数値を日本円表記にフォーマット
+    function formatPrice(price) {
+      if (typeof price !== 'number' || Number.isNaN(price)) return '価格未定';
+      return `¥${price.toLocaleString('ja-JP')}`;
+    }
+
+    // 星評価アイコンのHTML生成
+    function renderStarsHtml(rating) {
+      const safeRating = Math.max(0, Math.min(5, Number(rating) || 0));
+      const fullStars = Math.floor(safeRating);
+      const hasHalf = safeRating - fullStars >= 0.3 && safeRating - fullStars < 0.8;
+      const adjustedFull = safeRating - fullStars >= 0.8 ? fullStars + 1 : fullStars;
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        if (i <= adjustedFull) {
+          html += '<i class="fa-solid fa-star text-amber-400"></i>';
+        } else if (i === adjustedFull + 1 && hasHalf) {
+          html += '<i class="fa-solid fa-star-half-stroke text-amber-400"></i>';
+        } else {
+          html += '<i class="fa-regular fa-star text-slate-300"></i>';
+        }
+      }
+      return html;
+    }
+
+    // HTMLエスケープ（XSS対策）
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // アフィリエイト設定が1つ以上有効かどうか
+    function hasAffiliateEnabled() {
+      return Boolean(state.settings.amazonTag.trim() || state.settings.rakutenAffId.trim());
+    }
+
+    /**
+     * ============================================================================
+     * 5. localStorage 読み書き
+     * ============================================================================
+     */
+    function loadFromStorage() {
+      try {
+        const savedFavs = localStorage.getItem(STORAGE_KEYS.FAVORITES);
+        if (savedFavs) {
+          const parsed = JSON.parse(savedFavs);
+          if (Array.isArray(parsed)) state.favorites = parsed;
+        }
+      } catch (err) {
+        console.warn('お気に入りデータの読み込みに失敗しました:', err);
+      }
+
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (savedSettings) {
+          const parsed = JSON.parse(savedSettings);
+          state.settings = {
+            amazonTag: parsed.amazonTag || '',
+            rakutenAffId: parsed.rakutenAffId || '',
+            rakutenAppId: parsed.rakutenAppId || '',
+            rakutenApiEnabled: Boolean(parsed.rakutenApiEnabled),
+          };
+        }
+      } catch (err) {
+        console.warn('設定データの読み込みに失敗しました:', err);
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(state.favorites));
+      } catch (err) {
+        console.warn('お気に入り保存エラー:', err);
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      } catch (err) {
+        console.warn('設定保存エラー:', err);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. 楽天市場 リアルタイムランキングAPI連携
+     * ============================================================================
+     */
+    async function fetchRakutenLiveRanking(categoryId, forceRefresh = false) {
+      const appId = state.settings.rakutenAppId.trim();
+      const affId = state.settings.rakutenAffId.trim();
+      const catMeta = CATEGORIES.find((c) => c.id === categoryId);
+
+      // キャッシュがあり強制更新でなければそれを返す
+      if (!forceRefresh && state.rakutenApiCache[categoryId]) {
+        return state.rakutenApiCache[categoryId];
+      }
+
+      const params = new URLSearchParams({
+        format: 'json',
+        genreId: catMeta.rakutenGenreId,
+        applicationId: appId,
+      });
+      if (affId) {
+        params.append('affiliateId', affId);
+      }
+
+      const endpoint = `https://app.rakuten.co.jp/services/api/IchibaItem/Ranking/20220601?${params.toString()}`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+      try {
+        const response = await fetch(endpoint, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          let detail = `HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            if (errJson.error_description) detail = errJson.error_description;
+          } catch (_) {}
+          throw new Error(detail);
+        }
+
+        const data = await response.json();
+        const rawItems = Array.isArray(data.Items) ? data.Items.slice(0, 10) : [];
+        if (rawItems.length === 0) {
+          throw new Error('ランキングデータが0件でした');
+        }
+
+        const mappedItems = rawItems.map((entry, idx) => {
+          const item = entry.Item || entry;
+          // 楽天APIのサムネイルURLを高解像度パラメータへ差し替え
+          let imgUrl = null;
+          if (item.mediumImageUrls && item.mediumImageUrls.length > 0) {
+            const rawUrl = typeof item.mediumImageUrls[0] === 'string'
+              ? item.mediumImageUrls[0]
+              : item.mediumImageUrls[0]?.imageUrl;
+            if (rawUrl) {
+              imgUrl = rawUrl.replace(/\?_ex=\d+x\d+/, '?_ex=400x400');
+            }
+          }
+
+          // 商品名から長い装飾を少し整理しつつオリジナル名も保持
+          const fullName = item.itemName || '楽天市場 人気商品';
+          const shortCaption = item.catchcopy
+            ? item.catchcopy
+            : `${item.shopName || '楽天市場ショップ'}で話題のリアルタイムランキング上位商品。`;
+
+          return {
+            id: `rakuten-live-${categoryId}-${item.itemCode || idx + 1}`,
+            rank: Number(item.rank) || idx + 1,
+            site: 'rakuten',
+            category: categoryId,
+            name: fullName,
+            brand: item.shopName || '楽天市場',
+            price: Number(item.itemPrice) || 0,
+            rating: Number(item.reviewAverage) || 0,
+            reviewCount: Number(item.reviewCount) || 0,
+            description: shortCaption,
+            emoji: catMeta.emoji,
+            imageUrl: imgUrl,
+            directUrl: item.affiliateUrl || item.itemUrl || null,
+            isLiveApi: true,
+          };
+        });
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const cacheRecord = { items: mappedItems, fetchedAt: timeStr };
+        state.rakutenApiCache[categoryId] = cacheRecord;
+        return cacheRecord;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        throw err;
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 7. 表示商品取得（リアルタイムAPI / プリセット切替 + 絞り込み・並び替え）
+     * ============================================================================
+     */
+    async function loadCurrentItems(forceRefresh = false) {
+      state.apiNotice = null;
+
+      // 楽天市場でAPI連携ONかつApp ID入力済みの場合
+      const useRakutenApi =
+        state.site === 'rakuten' &&
+        state.settings.rakutenApiEnabled &&
+        state.settings.rakutenAppId.trim().length > 0;
+
+      if (useRakutenApi) {
+        state.isLoading = true;
+        renderAll();
+
+        try {
+          const result = await fetchRakutenLiveRanking(state.category, forceRefresh);
+          state.isLoading = false;
+          state.apiNotice = {
+            type: 'success',
+            message: `楽天市場リアルタイムAPIから最新TOP10を取得しました（更新時刻: ${result.fetchedAt}）。実画像・最新価格・直接購入リンクを表示中です。`,
+            canRetry: true,
+          };
+          renderAll(result.items);
+          return;
+        } catch (err) {
+          state.isLoading = false;
+          state.apiNotice = {
+            type: 'warning',
+            message: `楽天APIの取得に失敗したため、プリセットのベスト10データを表示しています（理由: ${escapeHtml(err.message)}）。アプリケーションIDの設定をご確認ください。`,
+            canRetry: true,
+          };
+          renderAll(getPresetItems(state.site, state.category));
+          return;
+        }
+      }
+
+      // 楽天市場でAPI連携ONだがApp IDが空のときの親切ガイド
+      if (state.site === 'rakuten' && state.settings.rakutenApiEnabled && !state.settings.rakutenAppId.trim()) {
+        state.apiNotice = {
+          type: 'info',
+          message: '楽天市場リアルタイムAPIが有効ですが、アプリケーションIDが未入力のためプリセットデータを表示中です。「設定」からIDを登録できます。',
+          canRetry: false,
+        };
+      }
+
+      state.isLoading = false;
+      renderAll(getPresetItems(state.site, state.category));
+    }
+
+    // 現在のアクティブな元データ配列を同期的に取得
+    function getCurrentRawItems() {
+      const useRakutenApi =
+        state.site === 'rakuten' &&
+        state.settings.rakutenApiEnabled &&
+        state.settings.rakutenAppId.trim().length > 0 &&
+        state.rakutenApiCache[state.category];
+
+      if (useRakutenApi) {
+        return state.rakutenApiCache[state.category].items;
+      }
+      return getPresetItems(state.site, state.category);
+    }
+
+    // 検索フィルタと並び替えを適用
+    function filterAndSortItems(items) {
+      const q = state.searchQuery.trim().toLowerCase();
+      let filtered = items;
+
+      if (q) {
+        filtered = items.filter((item) => {
+          const target = `${item.name} ${item.brand} ${item.description}`.toLowerCase();
+          return target.includes(q);
+        });
+      }
+
+      const sorted = [...filtered];
+      switch (state.sortBy) {
+        case 'price-asc':
+          sorted.sort((a, b) => a.price - b.price || a.rank - b.rank);
+          break;
+        case 'price-desc':
+          sorted.sort((a, b) => b.price - a.price || a.rank - b.rank);
+          break;
+        case 'rating-desc':
+          sorted.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
+          break;
+        case 'rank':
+        default:
+          sorted.sort((a, b) => a.rank - b.rank);
+          break;
+      }
+      return sorted;
+    }
+
+    /**
+     * ============================================================================
+     * 8. UI描画関数群
+     * ============================================================================
+     */
+
+    // 全体再描画
+    function renderAll(explicitItems = null) {
+      renderHeaderAndHero();
+      renderSiteTabs();
+      renderCategoryBar();
+      renderApiStatusBanner();
+      renderFavoritesBadge();
+
+      if (state.isLoading) {
+        renderLoadingSkeleton();
+        return;
+      }
+
+      const rawItems = explicitItems || getCurrentRawItems();
+      const displayItems = filterAndSortItems(rawItems);
+      renderProductsGrid(displayItems, rawItems.length);
+    }
+
+    // ヘッダー・ヒーローバナーのブランドカラー＆リンク更新
+    function renderHeaderAndHero() {
+      const siteCfg = SITES[state.site];
+      const catCfg = CATEGORIES.find((c) => c.id === state.category);
+      const officialUrl = siteCfg.officialUrls[state.category];
+
+      // ヘッダーロゴバッジ
+      const logoBadge = document.getElementById('brand-logo-badge');
+      logoBadge.className = `w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 transition-colors duration-300 ${siteCfg.logoBg}`;
+
+      // ヘッダー公式リンク
+      const officialLink = document.getElementById('official-ranking-link');
+      officialLink.href = officialUrl;
+      officialLink.className = `hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 hover:shadow-sm ${siteCfg.officialBtn}`;
+      document.getElementById('official-ranking-label').textContent = `${siteCfg.shortName} 公式リアルタイム順位`;
+
+      // 設定ボタンのアクティブドット
+      const settingsDot = document.getElementById('settings-active-dot');
+      const anyFeatureActive = hasAffiliateEnabled() || (state.settings.rakutenApiEnabled && state.settings.rakutenAppId.trim());
+      settingsDot.classList.toggle('hidden', !anyFeatureActive);
+
+      // ヒーローバナー
+      const heroBanner = document.getElementById('site-hero-banner');
+      heroBanner.className = `rounded-2xl p-4 sm:p-5 text-white shadow-md transition-all duration-300 relative overflow-hidden ${siteCfg.heroGradient}`;
+
+      document.getElementById('hero-site-badge').innerHTML = `<i class="${siteCfg.icon}"></i> ${siteCfg.name}`;
+      document.getElementById('hero-title').textContent = `${siteCfg.name} × ${catCfg.name} ベスト10`;
+      document.getElementById('hero-subtitle').textContent = siteCfg.tagline;
+      document.getElementById('hero-bg-icon').innerHTML = `<i class="${siteCfg.icon}"></i>`;
+
+      // データソースバッジ
+      const isLive =
+        state.site === 'rakuten' &&
+        state.settings.rakutenApiEnabled &&
+        state.settings.rakutenAppId.trim() &&
+        Boolean(state.rakutenApiCache[state.category]);
+
+      const sourceBadge = document.getElementById('data-source-badge');
+      if (isLive) {
+        sourceBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 楽天リアルタイムAPI表示中`;
+      } else {
+        sourceBadge.innerHTML = `<i class="fa-solid fa-layer-group text-[10px]"></i> 厳選ベスト10プリセット`;
+      }
+
+      // アフィリエイト有効バッジ
+      document.getElementById('affiliate-status-badge').classList.toggle('hidden', !hasAffiliateEnabled());
+
+      // ヒーロー内公式リンク
+      const heroOfficial = document.getElementById('hero-official-link');
+      heroOfficial.href = officialUrl;
+      document.getElementById('hero-official-link-text').textContent = `${siteCfg.name}の公式リアルタイムランキングへ`;
+    }
+
+    // 4サイト切り替えタブ描画
+    function renderSiteTabs() {
+      const container = document.getElementById('site-tabs-container');
+      container.innerHTML = SITE_ORDER.map((siteId) => {
+        const s = SITES[siteId];
+        const isActive = state.site === siteId;
+        const styleClass = isActive ? s.tabActive : s.tabInactive;
+        return `
+          <button
+            type="button"
+            data-site-id="${s.id}"
+            class="site-tab-btn flex-1 min-w-[110px] sm:min-w-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${styleClass}"
+            aria-pressed="${isActive}"
+          >
+            <i class="${s.icon} text-sm"></i>
+            <span class="truncate">${s.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // 6カテゴリバー描画
+    function renderCategoryBar() {
+      const container = document.getElementById('category-bar');
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const isActive = state.category === cat.id;
+        const activeClass = isActive
+          ? 'bg-slate-900 text-white shadow-sm'
+          : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+        return `
+          <button
+            type="button"
+            data-category-id="${cat.id}"
+            class="category-btn shrink-0 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150 cursor-pointer ${activeClass}"
+            aria-pressed="${isActive}"
+          >
+            <i class="${cat.icon} text-xs sm:text-sm ${isActive ? 'text-amber-300' : 'text-slate-400'}"></i>
+            <span>${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // APIステータスバナー描画
+    function renderApiStatusBanner() {
+      const banner = document.getElementById('api-status-banner');
+      const iconEl = document.getElementById('api-status-icon');
+      const msgEl = document.getElementById('api-status-message');
+      const retryBtn = document.getElementById('api-retry-btn');
+
+      if (!state.apiNotice) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const themes = {
+        success: { box: 'bg-emerald-50 border-emerald-200 text-emerald-900', icon: 'fa-solid fa-circle-check text-emerald-600' },
+        warning: { box: 'bg-amber-50 border-amber-200 text-amber-900', icon: 'fa-solid fa-triangle-exclamation text-amber-600' },
+        info:    { box: 'bg-sky-50 border-sky-200 text-sky-900', icon: 'fa-solid fa-circle-info text-sky-600' },
+        error:   { box: 'bg-rose-50 border-rose-200 text-rose-900', icon: 'fa-solid fa-circle-xmark text-rose-600' },
+      };
+      const t = themes[state.apiNotice.type] || themes.info;
+
+      banner.className = `rounded-xl p-3.5 text-xs sm:text-sm flex items-start justify-between gap-3 border ${t.box}`;
+      iconEl.className = `${t.icon} mt-0.5 text-base shrink-0`;
+      msgEl.innerHTML = state.apiNotice.message;
+      retryBtn.classList.toggle('hidden', !state.apiNotice.canRetry);
+    }
+
+    // ローディングスケルトン描画
+    function renderLoadingSkeleton() {
+      const skeleton = document.getElementById('loading-skeleton');
+      const grid = document.getElementById('products-grid');
+      const empty = document.getElementById('empty-state');
+
+      grid.classList.add('hidden');
+      empty.classList.add('hidden');
+      skeleton.classList.remove('hidden');
+
+      skeleton.innerHTML = Array.from({ length: 6 }).map(() => `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs animate-pulse">
+          <div class="h-36 bg-slate-200"></div>
+          <div class="p-4 space-y-3">
+            <div class="h-3 w-24 bg-slate-200 rounded"></div>
+            <div class="h-4 w-full bg-slate-200 rounded"></div>
+            <div class="h-4 w-3/4 bg-slate-200 rounded"></div>
+            <div class="h-6 w-28 bg-slate-200 rounded"></div>
+            <div class="h-10 w-full bg-slate-200 rounded-xl"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 順位バッジのスタイル生成（1位金、2位銀、3位銅、4〜10位スレート）
+    function getRankBadgeHtml(rank) {
+      if (rank === 1) {
+        return `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-extrabold text-xs shadow-sm ring-2 ring-white">
+            <i class="fa-solid fa-crown text-[11px]"></i> 1位
+          </span>`;
+      }
+      if (rank === 2) {
+        return `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-slate-300 to-slate-400 text-slate-900 font-extrabold text-xs shadow-sm ring-2 ring-white">
+            <i class="fa-solid fa-medal text-[11px]"></i> 2位
+          </span>`;
+      }
+      if (rank === 3) {
+        return `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-600 to-orange-700 text-white font-extrabold text-xs shadow-sm ring-2 ring-white">
+            <i class="fa-solid fa-award text-[11px]"></i> 3位
+          </span>`;
+      }
+      return `
+        <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-slate-800/90 text-white font-bold text-xs shadow-sm ring-2 ring-white">
+          ${rank}位
+        </span>`;
+    }
+
+    // 商品カードグリッド描画
+    function renderProductsGrid(items, totalCount) {
+      const skeleton = document.getElementById('loading-skeleton');
+      const grid = document.getElementById('products-grid');
+      const empty = document.getElementById('empty-state');
+      const countLabel = document.getElementById('result-count-label');
+
+      skeleton.classList.add('hidden');
+      countLabel.textContent = state.searchQuery.trim()
+        ? `${totalCount}件中 ${items.length}件ヒット`
+        : `全${items.length}件表示`;
+
+      if (items.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      const siteCfg = SITES[state.site];
+      const otherSites = SITE_ORDER.filter((id) => id !== state.site);
+
+      grid.innerHTML = items.map((item) => {
+        const isFav = isFavorite(item.id);
+        const mainUrl = buildShoppingUrl(item.site, item.name, item.directUrl);
+        const rankBorderClass = item.rank === 1
+          ? 'border-amber-300 ring-1 ring-amber-200/70'
+          : 'border-slate-200';
+
+        // ビジュアルヘッダー（実画像あり or 絵文字＆グラデーションビジュアル）
+        const visualContent = item.imageUrl
+          ? `
+            <div class="relative h-24 bg-white flex items-center justify-center p-3 border-b border-slate-100 overflow-hidden">
+              <img
+                src="${escapeHtml(item.imageUrl)}"
+                alt="${escapeHtml(item.name)}"
+                loading="lazy"
+                class="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'flex flex-col items-center justify-center text-5xl\\'>${escapeHtml(item.emoji)}</div>';"
+              />
+            </div>
+          `
+          : `
+            <div class="relative h-20 bg-gradient-to-br ${siteCfg.cardHeaderGradient} flex flex-col items-center justify-center p-2 border-b border-slate-100 overflow-hidden">
+              <div class="w-10 h-10 rounded-xl bg-white/90 shadow-sm flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
+                ${escapeHtml(item.emoji)}
+              </div>
+              <span class="mt-1 px-2 py-0 rounded-full bg-white/80 text-[11px] font-bold text-slate-600 border border-slate-200/70 truncate max-w-[80%]">
+                ${escapeHtml(item.brand)}
+              </span>
+            </div>
+          `;
+
+        // 他3サイトの価格比較ミニリンク
+        const compareLinksHtml = otherSites.map((otherId) => {
+          const os = SITES[otherId];
+          const compUrl = buildShoppingUrl(otherId, item.name);
+          return `
+            <a
+              href="${escapeHtml(compUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${os.compareChip}"
+              title="${os.name}で価格を比較する"
+            >
+              <span>${os.shortName}</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[9px] opacity-70"></i>
+            </a>
+          `;
+        }).join('');
+
+        return `
+          <article class="group bg-white rounded-2xl border ${rankBorderClass} shadow-xs hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden">
+            <!-- 上部ビジュアル＆オーバーレイバッジ -->
+            <div class="relative">
+              ${visualContent}
+
+              <!-- 順位バッジ -->
+              <div class="absolute top-2 left-2 z-10">
+                ${getRankBadgeHtml(item.rank)}
+              </div>
+
+              <!-- お気に入りハートボタン -->
+              <button
+                type="button"
+                data-fav-id="${escapeHtml(item.id)}"
+                class="fav-toggle-btn absolute top-2 right-2 z-10 w-8 h-8 rounded-full shadow-sm flex items-center justify-center transition-all duration-150 cursor-pointer ${
+                  isFav
+                    ? 'bg-rose-500 text-white hover:bg-rose-600 scale-105'
+                    : 'bg-white/95 text-slate-400 hover:text-rose-500 hover:bg-white'
+                }"
+                aria-label="${isFav ? 'お気に入りから削除' : 'お気に入りに追加'}"
+                title="${isFav ? 'お気に入り登録済み' : 'お気に入りに追加'}"
+              >
+                <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-sm"></i>
+              </button>
+            </div>
+
+            <!-- 商品詳細ボディ -->
+            <div class="p-3 flex-1 flex flex-col">
+              <!-- ブランド・ショップ名（実画像モード時にも表示） -->
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] font-bold text-slate-500 truncate">
+                  ${escapeHtml(item.brand)}
+                </span>
+                ${item.isLiveApi ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">LIVE</span>' : ''}
+              </div>
+
+              <!-- 商品名 -->
+              <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug line-clamp-1 mb-1">
+                ${escapeHtml(item.name)}
+              </h3>
+
+              <!-- 評価スコア & レビュー件数 -->
+              <div class="flex items-center gap-1.5 text-xs mb-1.5">
+                <div class="flex items-center gap-0.5 text-[11px]">
+                  ${renderStarsHtml(item.rating)}
+                </div>
+                <span class="font-bold text-slate-800">${item.rating > 0 ? item.rating.toFixed(1) : '-'}</span>
+                <span class="text-slate-400">(${item.reviewCount.toLocaleString('ja-JP')}件)</span>
+              </div>
+
+              <!-- おすすめポイント -->
+              <p class="text-xs text-slate-600 leading-relaxed line-clamp-1 mb-2 flex-1">
+                ${escapeHtml(item.description)}
+              </p>
+
+              <!-- 参考価格 -->
+              <div class="flex items-baseline justify-between mb-2 pt-1.5 border-t border-slate-100">
+                <span class="text-[11px] font-medium text-slate-400">${item.isLiveApi ? '現在価格' : '参考価格目安'}</span>
+                <div class="text-right">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">${formatPrice(item.price)}</span>
+                  <span class="text-[10px] text-slate-400 ml-0.5">税込</span>
+                </div>
+              </div>
+
+              <!-- メイン購入ボタン -->
+              <a
+                href="${escapeHtml(mainUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-xs hover:shadow-md active:scale-[0.99] transition-all ${siteCfg.btnPrimary}"
+              >
+                <i class="${siteCfg.icon}"></i>
+                <span>${siteCfg.name}で購入・詳細を見る</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px] opacity-80"></i>
+              </a>
+
+              <!-- 他サイト価格比較ミニリンク -->
+              <div class="mt-3 pt-2.5 border-t border-dashed border-slate-200">
+                <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <i class="fa-solid fa-scale-balanced mr-1"></i>他サイトで価格比較
+                  </span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${compareLinksHtml}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * ============================================================================
+     * 9. お気に入り（ほしい物リスト）機能
+     * ============================================================================
+     */
+    function isFavorite(itemId) {
+      return state.favorites.some((fav) => fav.id === itemId);
+    }
+
+    function toggleFavoriteById(itemId) {
+      const existingIdx = state.favorites.findIndex((f) => f.id === itemId);
+      if (existingIdx >= 0) {
+        const removed = state.favorites[existingIdx];
+        state.favorites.splice(existingIdx, 1);
+        saveFavorites();
+        showToast(`「${truncateText(removed.name, 18)}」をお気に入りから削除しました`, 'info');
+      } else {
+        const currentItems = getCurrentRawItems();
+        const found = currentItems.find((item) => item.id === itemId);
+        if (!found) return;
+        state.favorites.unshift({
+          ...found,
+          savedAt: new Date().toISOString(),
+        });
+        saveFavorites();
+        showToast(`「${truncateText(found.name, 18)}」をお気に入りに保存しました`, 'success');
+      }
+      renderFavoritesBadge();
+      renderProductsGrid(filterAndSortItems(getCurrentRawItems()), getCurrentRawItems().length);
+      if (!document.getElementById('favorites-drawer-backdrop').classList.contains('hidden')) {
+        renderFavoritesDrawer();
+      }
+    }
+
+    function renderFavoritesBadge() {
+      const count = state.favorites.length;
+      document.getElementById('favorites-count-badge').textContent = count;
+      document.getElementById('favorites-drawer-subtitle').textContent = `${count}件の商品を保存中`;
+    }
+
+    function renderFavoritesDrawer() {
+      const container = document.getElementById('favorites-list-container');
+      const clearBtn = document.getElementById('clear-all-favorites-btn');
+
+      renderFavoritesBadge();
+
+      if (state.favorites.length === 0) {
+        clearBtn.classList.add('hidden');
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-14 px-4 space-y-3">
+            <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-300 flex items-center justify-center text-3xl">
+              <i class="fa-regular fa-heart"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-700">お気に入りはまだ空です</p>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              気になる商品の右上のハートマークをタップすると、ここに保存してあとからまとめて比較・購入できます。
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      container.innerHTML = state.favorites.map((item) => {
+        const s = SITES[item.site] || SITES.amazon;
+        const cat = CATEGORIES.find((c) => c.id === item.category);
+        const buyUrl = buildShoppingUrl(item.site, item.name, item.directUrl);
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
+            <div class="flex items-start gap-3">
+              <!-- サムネイルまたは絵文字 -->
+              <div class="w-14 h-14 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden text-2xl">
+                ${
+                  item.imageUrl
+                    ? `<img src="${escapeHtml(item.imageUrl)}" alt="" class="w-full h-full object-contain p-1" onerror="this.parentElement.textContent='${escapeHtml(item.emoji)}';" />`
+                    : escapeHtml(item.emoji || '🛍️')
+                }
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white ${s.logoBg}">${s.shortName}</span>
+                  ${cat ? `<span class="text-[10px] text-slate-400 truncate">${cat.name}</span>` : ''}
+                </div>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
+                  ${escapeHtml(item.name)}
+                </h4>
+                <p class="text-sm font-extrabold text-slate-900 mt-1">${formatPrice(item.price)}</p>
+              </div>
+
+              <!-- 個別削除ボタン -->
+              <button
+                type="button"
+                data-remove-fav-id="${escapeHtml(item.id)}"
+                class="remove-fav-btn w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 flex items-center justify-center shrink-0 transition-colors"
+                aria-label="お気に入りから削除"
+              >
+                <i class="fa-regular fa-trash-can text-xs"></i>
+              </button>
+            </div>
+
+            <!-- 購入＆比較アクション -->
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <a
+                href="${escapeHtml(buyUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs transition-colors ${s.btnPrimary}"
+              >
+                <i class="${s.icon}"></i>
+                <span>${s.name}で見る</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openFavoritesDrawer() {
+      renderFavoritesDrawer();
+      document.getElementById('favorites-drawer-backdrop').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeFavoritesDrawer() {
+      document.getElementById('favorites-drawer-backdrop').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 10. 拡張設定モーダル（アフィリエイトID & 楽天API設定）
+     * ============================================================================
+     */
+    function openSettingsModal() {
+      document.getElementById('input-amazon-tag').value = state.settings.amazonTag;
+      document.getElementById('input-rakuten-aff-id').value = state.settings.rakutenAffId;
+      document.getElementById('input-rakuten-app-id').value = state.settings.rakutenAppId;
+      document.getElementById('input-rakuten-api-enabled').checked = state.settings.rakutenApiEnabled;
+
+      document.getElementById('settings-modal-backdrop').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal-backdrop').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 11. トースト通知 & 汎用ヘルパー
+     * ============================================================================
+     */
+    function truncateText(text, maxLen) {
+      return text.length > maxLen ? `${text.slice(0, maxLen)}…` : text;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styleMap = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        info: 'bg-slate-800 text-white border-slate-600',
+        warning: 'bg-amber-600 text-white border-amber-400',
+      };
+      const iconMap = {
+        success: 'fa-solid fa-circle-check text-emerald-400',
+        info: 'fa-solid fa-circle-info text-sky-400',
+        warning: 'fa-solid fa-triangle-exclamation text-amber-200',
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-medium animate-slide-up ${styleMap[type] || styleMap.info}`;
+      toast.innerHTML = `<i class="${iconMap[type] || iconMap.info}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    /**
+     * ============================================================================
+     * 12. イベントリスナーの登録と初期化
+     * ============================================================================
+     */
+    function bindEvents() {
+      // サイトタブクリック（イベント委譲）
+      document.getElementById('site-tabs-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('.site-tab-btn');
+        if (!btn) return;
+        const newSite = btn.dataset.siteId;
+        if (newSite && newSite !== state.site) {
+          state.site = newSite;
+          loadCurrentItems();
+        }
+      });
+
+      // カテゴリバークリック（イベント委譲）
+      document.getElementById('category-bar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.category-btn');
+        if (!btn) return;
+        const newCat = btn.dataset.categoryId;
+        if (newCat && newCat !== state.category) {
+          state.category = newCat;
+          loadCurrentItems();
+        }
+      });
+
+      // キーワード検索入力
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+        const raw = getCurrentRawItems();
+        renderProductsGrid(filterAndSortItems(raw), raw.length);
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        const raw = getCurrentRawItems();
+        renderProductsGrid(filterAndSortItems(raw), raw.length);
+        searchInput.focus();
+      });
+
+      // 絞り込みリセットボタン（0件時）
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        state.searchQuery = '';
+        state.sortBy = 'rank';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        document.getElementById('sort-select').value = 'rank';
+        const raw = getCurrentRawItems();
+        renderProductsGrid(filterAndSortItems(raw), raw.length);
+      });
+
+      // 並び替え変更
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        const raw = getCurrentRawItems();
+        renderProductsGrid(filterAndSortItems(raw), raw.length);
+      });
+
+      // 商品カード内のお気に入りボタン（イベント委譲）
+      document.getElementById('products-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.fav-toggle-btn');
+        if (!btn) return;
+        toggleFavoriteById(btn.dataset.favId);
+      });
+
+      // 楽天API再取得ボタン
+      document.getElementById('api-retry-btn').addEventListener('click', () => {
+        loadCurrentItems(true);
+      });
+
+      // お気に入りドロワー開閉
+      document.getElementById('open-favorites-btn').addEventListener('click', openFavoritesDrawer);
+      document.getElementById('close-favorites-btn').addEventListener('click', closeFavoritesDrawer);
+      document.getElementById('close-favorites-footer-btn').addEventListener('click', closeFavoritesDrawer);
+      document.getElementById('favorites-drawer-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'favorites-drawer-backdrop') closeFavoritesDrawer();
+      });
+
+      // お気に入りドロワー内の個別削除
+      document.getElementById('favorites-list-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('.remove-fav-btn');
+        if (!btn) return;
+        toggleFavoriteById(btn.dataset.removeFavId);
+      });
+
+      // お気に入り全削除確認モーダル
+      const confirmModal = document.getElementById('confirm-modal-backdrop');
+      document.getElementById('clear-all-favorites-btn').addEventListener('click', () => {
+        confirmModal.classList.remove('hidden');
+      });
+      document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+      });
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        state.favorites = [];
+        saveFavorites();
+        confirmModal.classList.add('hidden');
+        renderFavoritesDrawer();
+        renderProductsGrid(filterAndSortItems(getCurrentRawItems()), getCurrentRawItems().length);
+        showToast('お気に入りをすべて削除しました', 'info');
+      });
+
+      // 拡張設定モーダル開閉
+      document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
+      document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
+      document.getElementById('cancel-settings-btn').addEventListener('click', closeSettingsModal);
+      document.getElementById('settings-modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'settings-modal-backdrop') closeSettingsModal();
+      });
+
+      // 拡張設定の保存
+      document.getElementById('settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.settings = {
+          amazonTag: document.getElementById('input-amazon-tag').value.trim(),
+          rakutenAffId: document.getElementById('input-rakuten-aff-id').value.trim(),
+          rakutenAppId: document.getElementById('input-rakuten-app-id').value.trim(),
+          rakutenApiEnabled: document.getElementById('input-rakuten-api-enabled').checked,
+        };
+        // 設定変更時は楽天APIキャッシュをクリアして最新設定で再取得
+        state.rakutenApiCache = {};
+        saveSettings();
+        closeSettingsModal();
+        showToast('拡張設定を保存して反映しました', 'success');
+        loadCurrentItems(true);
+      });
+
+      // 拡張設定の初期化
+      document.getElementById('reset-settings-btn').addEventListener('click', () => {
+        document.getElementById('input-amazon-tag').value = '';
+        document.getElementById('input-rakuten-aff-id').value = '';
+        document.getElementById('input-rakuten-app-id').value = '';
+        document.getElementById('input-rakuten-api-enabled').checked = false;
+        showToast('入力欄を初期化しました。「保存して反映」で確定します', 'info');
+      });
+
+      // ESCキーでモーダル・ドロワーを閉じる
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          confirmModal.classList.add('hidden');
+          closeSettingsModal();
+          closeFavoritesDrawer();
+        }
+      });
+    }
+
+
+    /* ===== 改良版：追加機能（更新ボタン・詳細分析・一覧表・絞り込み・横断比較） ===== */
+    const $ = (id) => document.getElementById(id);
+    const AUTO_KEY = 'ec_ranking_nav_auto_v1';
+    state.view = 'grid';
+    state.f = { min: 0, max: 0, rating: 0 };
+    state.last = new Date();
+    let autoTimer = null;
+
+    const _lc = loadCurrentItems;
+    loadCurrentItems = async function (f) { await _lc(f); state.last = new Date(); updateStamp(); };
+    const _fs = filterAndSortItems;
+    filterAndSortItems = function (items) {
+      const f = state.f;
+      return _fs(items.filter((i) => (!f.min || i.price >= f.min) && (!f.max || i.price <= f.max) && i.rating >= f.rating));
+    };
+    const _fb = renderFavoritesBadge;
+    renderFavoritesBadge = function () {
+      _fb();
+      const t = state.favorites.reduce((a, i) => a + (i.price || 0), 0);
+      $('favorites-drawer-subtitle').textContent = `${state.favorites.length}件の商品を保存中（合計 ${formatPrice(t)}）`;
+    };
+    const _rp = renderProductsGrid;
+    renderProductsGrid = function (items, total) {
+      _rp(items, total);
+      const grid = $('products-grid');
+      if (items.length) {
+        if (state.view === 'table') { grid.className = 'block'; grid.innerHTML = tableHtml(items); }
+        else { grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5'; decorateCards(grid, items); }
+      }
+      renderStats();
+    };
+
+    function isLiveNow() {
+      return state.site === 'rakuten' && state.settings.rakutenApiEnabled && state.settings.rakutenAppId.trim().length > 0;
+    }
+    function fmtDateTime(d) {
+      return d.toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+    function updateStamp() {
+      const live = isLiveNow() && state.rakutenApiCache[state.category];
+      const stamp = fmtDateTime(state.last || new Date());
+      $('last-updated').textContent = `最終更新 ${stamp}（${live ? '楽天API' : 'プリセット'}）`;
+      const h = $('header-updated');
+      if (h) h.innerHTML = `最終更新<br>${stamp}`;
+    }
+    async function refreshNow(manual) {
+      if (state.isLoading) return;
+      const live = isLiveNow();
+      if (!manual && !live) return;
+      const icon = $('refresh-icon');
+      icon.classList.add('fa-spin');
+      try { await loadCurrentItems(true); } finally { icon.classList.remove('fa-spin'); }
+      if (!manual) return;
+      if (live) {
+        const ok = state.apiNotice && state.apiNotice.type === 'success';
+        showToast(ok ? '楽天の最新ランキングを取得しました' : '取得に失敗したためプリセットを表示中です', ok ? 'success' : 'warning');
+      } else {
+        showToast('表示を更新しました。プリセットは固定データです。最新順位は「公式リアルタイム順位」で確認できます', 'info');
+      }
+    }
+    function setAuto(min) {
+      clearInterval(autoTimer); autoTimer = null;
+      try { localStorage.setItem(AUTO_KEY, String(min)); } catch (_) {}
+      if (min > 0) autoTimer = setInterval(() => refreshNow(false), min * 60000);
+    }
+    function rerender() { const raw = getCurrentRawItems(); renderProductsGrid(filterAndSortItems(raw), raw.length); }
+    function setView(v) {
+      state.view = v;
+      ['grid', 'table'].forEach((k) => {
+        $('view-' + k + '-btn').className = 'px-3 py-2 flex items-center gap-1.5 ' + (k === v ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 hover:bg-slate-50');
+      });
+      rerender();
+    }
+    function applyFilters() {
+      state.f = { min: Number($('f-min').value) || 0, max: Number($('f-max').value) || 0, rating: Number($('f-rating').value) || 0 };
+      rerender();
+    }
+    function openM(id) { $(id).classList.remove('hidden'); document.body.classList.add('overflow-hidden'); }
+    function closeM(id) { $(id).classList.add('hidden'); document.body.classList.remove('overflow-hidden'); }
+
+    function decorateCards(grid, items) {
+      grid.querySelectorAll('article').forEach((a, i) => {
+        const it = items[i]; if (!it) return;
+        const t = a.querySelector('h3');
+        if (t) { t.dataset.detailId = it.id; t.classList.add('cursor-pointer', 'hover:underline'); }
+        const buy = a.querySelector('a[target="_blank"]');
+        if (buy) buy.insertAdjacentHTML('beforebegin', `<button type="button" data-detail-id="${escapeHtml(it.id)}" class="w-full mb-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs"><i class="fa-solid fa-chart-simple"></i>詳細・分析を見る</button>`);
+      });
+    }
+    function tableHtml(items) {
+      const s = SITES[state.site];
+      const rows = items.map((it) => `<tr class="border-t border-slate-100 hover:bg-slate-50"><td class="px-3 py-2 font-extrabold text-slate-700 whitespace-nowrap">${it.rank}位</td><td class="px-3 py-2"><button type="button" data-detail-id="${escapeHtml(it.id)}" class="text-left font-bold text-slate-900 hover:underline">${escapeHtml(it.emoji)} ${escapeHtml(it.name)}</button><div class="text-[11px] text-slate-500 sm:hidden">${escapeHtml(it.brand)}</div></td><td class="px-3 py-2 text-slate-600 hidden sm:table-cell">${escapeHtml(it.brand)}</td><td class="px-3 py-2 font-extrabold whitespace-nowrap">${formatPrice(it.price)}</td><td class="px-3 py-2 whitespace-nowrap"><i class="fa-solid fa-star text-amber-400"></i> ${it.rating > 0 ? it.rating.toFixed(1) : '-'}</td><td class="px-3 py-2 text-slate-600 whitespace-nowrap">${it.reviewCount.toLocaleString('ja-JP')}</td><td class="px-3 py-2"><a href="${escapeHtml(buildShoppingUrl(it.site, it.name, it.directUrl))}" target="_blank" rel="noopener noreferrer" class="inline-flex px-3 py-1.5 rounded-lg text-xs font-bold ${s.btnPrimary}">購入</a></td></tr>`).join('');
+      return `<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto"><table class="w-full text-xs sm:text-sm"><thead class="bg-slate-50 text-slate-500 text-[11px] sm:text-xs"><tr><th class="px-3 py-2 text-left">順位</th><th class="px-3 py-2 text-left">商品</th><th class="px-3 py-2 text-left hidden sm:table-cell">ブランド</th><th class="px-3 py-2 text-left">価格</th><th class="px-3 py-2 text-left">評価</th><th class="px-3 py-2 text-left">レビュー</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
+    function renderStats() {
+      const el = $('stats-panel');
+      const raw = getCurrentRawItems();
+      if (!raw.length) { el.innerHTML = ''; return; }
+      const n = raw.length;
+      const avgP = Math.round(raw.reduce((a, i) => a + i.price, 0) / n);
+      const rated = raw.filter((i) => i.rating > 0);
+      const avgR = rated.length ? rated.reduce((a, i) => a + i.rating, 0) / rated.length : 0;
+      const byP = [...raw].sort((a, b) => a.price - b.price);
+      const lo = byP[0], hi = byP[n - 1];
+      const topR = [...raw].sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount)[0];
+      const topV = [...raw].sort((a, b) => b.reviewCount - a.reviewCount)[0];
+      const totalV = raw.reduce((a, i) => a + i.reviewCount, 0);
+      const brands = new Set(raw.map((i) => i.brand)).size;
+      const nm = (i) => escapeHtml(truncateText(i.name, 18));
+      const tile = (l, v, s) => `<div class="rounded-xl bg-slate-50 border border-slate-100 p-3"><div class="text-[11px] font-bold text-slate-500">${l}</div><div class="text-base sm:text-lg font-extrabold text-slate-900">${v}</div><div class="text-[11px] text-slate-500 truncate">${s}</div></div>`;
+      const bars = [...raw].sort((a, b) => a.rank - b.rank).map((i) => `<button type="button" data-detail-id="${escapeHtml(i.id)}" class="w-full flex items-center gap-2 text-left text-[11px] hover:bg-slate-50 rounded"><span class="w-8 shrink-0 font-bold text-slate-500">${i.rank}位</span><span class="w-5 shrink-0">${escapeHtml(i.emoji)}</span><span class="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden"><span class="block h-full bg-slate-700 rounded-full" style="width:${Math.max(3, Math.round(i.price / hi.price * 100))}%"></span></span><span class="w-20 shrink-0 text-right font-bold text-slate-700">${formatPrice(i.price)}</span></button>`).join('');
+      el.innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        ${tile('平均価格', formatPrice(avgP), `最安 ${formatPrice(lo.price)} 〜 最高 ${formatPrice(hi.price)}`)}
+        ${tile('平均評価', '★' + avgR.toFixed(2), `最高評価: ${nm(topR)}`)}
+        ${tile('総レビュー数', totalV.toLocaleString('ja-JP') + '件', `最多: ${nm(topV)}`)}
+        ${tile('ブランド数', brands + 'ブランド', `${n}商品中`)}
+      </div>
+      <details class="mt-3"><summary class="cursor-pointer text-xs font-bold text-slate-600"><i class="fa-solid fa-chart-bar"></i> 価格バーで10商品を比べる</summary><div class="mt-2 space-y-1.5">${bars}</div></details>`;
+    }
+
+    function findItem(id) {
+      const pool = [...getCurrentRawItems(), ...Object.values(state.rakutenApiCache).flatMap((c) => c.items),
+        ...SITE_ORDER.flatMap((s) => CATEGORIES.flatMap((c) => getPresetItems(s, c.id)))];
+      return pool.find((x) => x.id === id);
+    }
+    function openDetail(id) {
+      const it = findItem(id); if (!it) return;
+      const list = it.isLiveApi && state.rakutenApiCache[it.category] ? state.rakutenApiCache[it.category].items : getPresetItems(it.site, it.category);
+      const n = list.length;
+      const avg = Math.round(list.reduce((a, i) => a + i.price, 0) / n);
+      const rk = (key, asc) => [...list].sort((a, b) => asc ? a[key] - b[key] : b[key] - a[key]).findIndex((x) => x.id === it.id) + 1;
+      const pr = rk('price', true), rr = rk('rating', false), vr = rk('reviewCount', false);
+      const diff = avg ? Math.round((it.price - avg) / avg * 100) : 0;
+      const third = Math.ceil(n / 3);
+      const tier = pr <= third ? 'お手頃価格帯' : pr > n - third ? '高価格帯' : 'ミドル価格帯';
+      const vol = it.reviewCount >= 20000 ? 'レビュー非常に多い' : it.reviewCount >= 5000 ? 'レビュー多い' : 'レビュー標準';
+      const s = SITES[it.site], cat = CATEGORIES.find((c) => c.id === it.category);
+      const canFav = getCurrentRawItems().some((x) => x.id === it.id);
+      const fav = isFavorite(it.id);
+      const visual = it.imageUrl ? `<img src="${escapeHtml(it.imageUrl)}" alt="" class="w-24 h-24 object-contain rounded-xl bg-white border border-slate-100" />` : `<div class="w-24 h-24 rounded-2xl bg-gradient-to-br ${s.cardHeaderGradient} flex items-center justify-center text-5xl shrink-0">${escapeHtml(it.emoji)}</div>`;
+      const tile = (l, v, sub) => `<div class="rounded-xl bg-slate-50 border border-slate-100 p-3"><div class="text-[11px] font-bold text-slate-500">${l}</div><div class="text-lg font-extrabold text-slate-900">${v}</div><div class="text-[11px] text-slate-500">${sub}</div></div>`;
+      const links = SITE_ORDER.map((sid) => `<a href="${escapeHtml(buildShoppingUrl(sid, it.name, sid === it.site ? it.directUrl : null))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold ${sid === it.site ? SITES[sid].btnPrimary : SITES[sid].compareChip + ' border'}"><i class="${SITES[sid].icon}"></i>${SITES[sid].shortName}${sid === it.site ? 'で購入' : 'で比較'}</a>`).join('');
+      $('detail-body').innerHTML = `
+        <div class="flex items-start gap-4">${visual}<div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1"><span class="px-2 py-0.5 rounded text-[10px] font-bold text-white ${s.logoBg}">${s.name}</span><span class="text-[11px] text-slate-500">${cat ? cat.name : ''} ／ ${it.rank}位</span></div>
+          <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(it.name)}</h3>
+          <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(it.brand)}</div>
+          <div class="flex items-center gap-1.5 text-xs mt-1.5">${renderStarsHtml(it.rating)}<b>${it.rating > 0 ? it.rating.toFixed(1) : '-'}</b><span class="text-slate-400">(${it.reviewCount.toLocaleString('ja-JP')}件)</span></div>
+        </div></div>
+        <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(it.description)}</p>
+        <div class="text-2xl font-extrabold text-slate-900">${formatPrice(it.price)}<span class="text-[11px] font-normal text-slate-400 ml-1">税込・${it.isLiveApi ? '取得時点' : '参考目安'}</span></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${tile('価格（安い順）', `${pr}/${n}位`, tier)}
+          ${tile('リスト平均との差', `${diff >= 0 ? '+' : ''}${diff}%`, `平均 ${formatPrice(avg)}`)}
+          ${tile('評価順位', `${rr}/${n}位`, `★${it.rating > 0 ? it.rating.toFixed(1) : '-'}`)}
+          ${tile('レビュー数順位', `${vr}/${n}位`, vol)}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${links}</div>
+        <div class="flex flex-wrap gap-2">
+          ${canFav ? `<button type="button" data-detail-fav="${escapeHtml(it.id)}" class="px-3 py-2 rounded-xl text-xs font-bold border ${fav ? 'bg-rose-500 text-white border-rose-500' : 'bg-rose-50 text-rose-600 border-rose-200'}"><i class="${fav ? 'fa-solid' : 'fa-regular'} fa-heart"></i> ${fav ? 'お気に入り登録済み' : 'お気に入りに追加'}</button>` : ''}
+          <button type="button" data-copy="${escapeHtml(it.name)}" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700"><i class="fa-regular fa-copy"></i> 商品名をコピー</button>
+        </div>
+        <p class="text-[11px] text-slate-400">※順位・平均との差は、同じサイト・カテゴリのベスト${n}内での相対値です。</p>`;
+      openM('detail-modal-backdrop');
+    }
+    function openCompare() {
+      const cat = CATEGORIES.find((c) => c.id === state.category);
+      const lists = SITE_ORDER.map((sid) => (sid === 'rakuten' && isLiveNow() && state.rakutenApiCache[state.category]) ? state.rakutenApiCache[state.category].items : getPresetItems(sid, state.category));
+      $('compare-title').textContent = `${cat.name}：4サイト横断比較`;
+      const head = SITE_ORDER.map((sid) => `<th class="px-2 py-2 text-left text-white ${SITES[sid].logoBg}">${SITES[sid].name}</th>`).join('');
+      let rows = '';
+      for (let r = 0; r < 10; r++) {
+        rows += `<tr class="border-t border-slate-100"><td class="px-2 py-2 font-extrabold text-slate-600 whitespace-nowrap">${r + 1}位</td>` + lists.map((l) => {
+          const i = l[r];
+          return i ? `<td class="px-2 py-2 align-top"><button type="button" data-detail-id="${escapeHtml(i.id)}" class="text-left hover:underline"><div class="font-bold text-slate-900">${escapeHtml(i.emoji)} ${escapeHtml(truncateText(i.name, 24))}</div><div class="text-slate-500">${formatPrice(i.price)} ／ ★${i.rating > 0 ? i.rating.toFixed(1) : '-'}</div></button></td>` : '<td></td>';
+        }).join('') + '</tr>';
+      }
+      const stat = (label, fn) => `<tr class="border-t-2 border-slate-300 bg-slate-50 font-bold"><td class="px-2 py-2">${label}</td>${lists.map((l) => `<td class="px-2 py-2">${l.length ? fn(l) : '-'}</td>`).join('')}</tr>`;
+      rows += stat('平均価格', (l) => formatPrice(Math.round(l.reduce((a, i) => a + i.price, 0) / l.length)));
+      rows += stat('平均評価', (l) => '★' + (l.reduce((a, i) => a + i.rating, 0) / l.length).toFixed(2));
+      rows += stat('最安の商品', (l) => { const m = [...l].sort((a, b) => a.price - b.price)[0]; return `${escapeHtml(truncateText(m.name, 16))}<div class="font-normal text-slate-500">${formatPrice(m.price)}</div>`; });
+      $('compare-body').innerHTML = `<table class="w-full min-w-[720px] text-xs"><thead><tr><th class="px-2 py-2 text-left">順位</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+      openM('compare-modal-backdrop');
+    }
+    function bindExtras() {
+      $('refresh-btn').addEventListener('click', () => refreshNow(true));
+      $('view-grid-btn').addEventListener('click', () => setView('grid'));
+      $('view-table-btn').addEventListener('click', () => setView('table'));
+      ['f-min', 'f-max'].forEach((id) => $(id).addEventListener('input', applyFilters));
+      $('f-rating').addEventListener('change', applyFilters);
+      $('f-reset').addEventListener('click', () => { $('f-min').value = ''; $('f-max').value = ''; $('f-rating').value = '0'; applyFilters(); });
+      $('open-compare-btn').addEventListener('click', openCompare);
+      $('compare-close').addEventListener('click', () => closeM('compare-modal-backdrop'));
+      $('detail-close').addEventListener('click', () => closeM('detail-modal-backdrop'));
+      ['compare-modal-backdrop', 'detail-modal-backdrop', 'help-modal-backdrop'].forEach((id) => $(id).addEventListener('click', (e) => { if (e.target.id === id) closeM(id); }));
+      document.addEventListener('click', (e) => {
+        const d = e.target.closest('[data-detail-id]'); if (d) { openDetail(d.dataset.detailId); return; }
+        const f = e.target.closest('[data-detail-fav]'); if (f) { toggleFavoriteById(f.dataset.detailFav); openDetail(f.dataset.detailFav); return; }
+        const c = e.target.closest('[data-copy]');
+        if (c) { (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copy) : Promise.reject()).then(() => showToast('商品名をコピーしました', 'success')).catch(() => showToast('コピーできませんでした', 'warning')); }
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeM('compare-modal-backdrop'); closeM('detail-modal-backdrop'); closeM('help-modal-backdrop'); } });
+      $('auto-select').addEventListener('change', (e) => setAuto(Number(e.target.value)));
+      let a = 0; try { a = Number(localStorage.getItem(AUTO_KEY)) || 0; } catch (_) {}
+      $('auto-select').value = String(a); setAuto(a);
+      $('help-btn').addEventListener('click', () => openM('help-modal-backdrop'));
+      $('help-close').addEventListener('click', () => closeM('help-modal-backdrop'));
+      setView('grid'); updateStamp();
+    }
+
+    // 初期化エントリーポイント
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      bindEvents();
+      bindExtras();
+      loadCurrentItems();
+    });
+
+    /* ===== 拡張機能：お気に入りJSON保存/復元・商品検討メモ ===== */
+    const MEMO_KEY = 'ec_ranking_nav_memos_v1';
+    state.memos = {};
+    function loadMemos() {
+      try { state.memos = JSON.parse(localStorage.getItem(MEMO_KEY) || '{}') || {}; } catch (_) { state.memos = {}; }
+    }
+    function saveMemos() {
+      try { localStorage.setItem(MEMO_KEY, JSON.stringify(state.memos)); } catch (_) {}
+    }
+
+    function exportFavsJson() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        favorites: state.favorites,
+        memos: state.memos
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shopping-nav-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('お気に入りとメモをJSON保存しました', 'success');
+    }
+
+    function importFavsJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.favorites)) { state.favorites = data.favorites; saveFavorites(); }
+          if (data.memos && typeof data.memos === 'object') { state.memos = data.memos; saveMemos(); }
+          renderFavoritesDrawer();
+          rerender();
+          showToast('JSONから復元しました', 'success');
+        } catch (_) {
+          showToast('JSONの読み込みに失敗しました', 'warning');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // Wrap openDetail to include memo input
+    const _origOpenDetail = openDetail;
+    openDetail = function(id) {
+      _origOpenDetail(id);
+      const body = document.getElementById('detail-body');
+      if (!body) return;
+      const currentMemo = state.memos[id] || '';
+      body.insertAdjacentHTML('beforeend', `
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-bold text-slate-700"><i class="fa-regular fa-note-sticky mr-1 text-amber-500"></i>検討メモ（目標価格・気になる点など）</label>
+          <textarea id="detail-memo-input" rows="2" placeholder="例：セール時に3,000円以下になったら買う"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white">${escapeHtml(currentMemo)}</textarea>
+          <div class="flex justify-end">
+            <button type="button" id="detail-memo-save" data-memo-id="${escapeHtml(id)}"
+              class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold">メモを保存</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('detail-memo-save')?.addEventListener('click', (e) => {
+        const mid = e.currentTarget.dataset.memoId;
+        const val = document.getElementById('detail-memo-input').value.trim();
+        if (val) state.memos[mid] = val;
+        else delete state.memos[mid];
+        saveMemos();
+        showToast('検討メモを保存しました', 'success');
+      });
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadMemos();
+      document.getElementById('export-favs-btn')?.addEventListener('click', exportFavsJson);
+      document.getElementById('import-favs-input')?.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) importFavsJson(e.target.files[0]);
+        e.target.value = '';
+      });
+    });
+  </script>
+</body>
+</html>
