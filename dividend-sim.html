@@ -596,7 +596,7 @@
   <div class="header-row">
     <div>
       <h1>高配当 投資信託(ETF) かんたん比較シミュレーター</h1>
-      <p>Python・bat不要・個別株なし ／ 全40ファンド内蔵・このHTML単体で最新取得＆最新版HTML保存まで完結</p>
+      <p>全40ファンド対応 ／ GitHub自動更新データを読み込み・比較／シミュレーション</p>
     </div>
     <div class="header-right">
       <button type="button" class="btn-manual" onclick="openManual()" title="使い方・各項目の意味・計算のしくみを表示します">📖 取扱説明書</button>
@@ -613,8 +613,8 @@
       <span>① シミュレーション条件（変更すると即座に再計算されます）</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-primary btn-sm" onclick="openManual()">📖 取扱説明書</button>
-        <button class="btn btn-update btn-sm" id="btnFetchAll" onclick="fetchLatestOnline('all')">🔄 全40本を最新取得</button>
-        <button class="btn btn-outline btn-sm" id="btnFetchSel" onclick="fetchLatestOnline('selected')">選択中のみ更新</button>
+        <button class="btn btn-update btn-sm" id="btnFetchAll" onclick="fetchLatestOnline('all')">🔄 GitHub最新データを読込</button>
+        <button class="btn btn-outline btn-sm" id="btnFetchSel" onclick="fetchLatestOnline('selected')">選択中のデータを読込</button>
         <button class="btn btn-save-html btn-sm" onclick="exportUpdatedHTML()" title="最新データ内蔵のHTMLファイル本体を保存（配布・上書き用）">💾 最新版HTMLを保存</button>
         <button class="btn btn-accent btn-sm" onclick="exportXLSX()">Excel(.xlsx)を保存</button>
         <button class="btn btn-outline btn-sm" onclick="openModal(null)">＋ 投信を手動追加</button>
@@ -673,7 +673,7 @@
         <div id="updateMsg">最新データを取得中...</div>
         <div style="display:flex; gap:6px;">
           <button class="btn btn-danger btn-sm" id="btnCancelFetch" style="display:none;" onclick="cancelFetchOnline()">中止</button>
-          <button class="btn btn-outline btn-sm" id="btnRetryFailed" style="display:none;" onclick="fetchLatestOnline('failed')">未取得のみ再試行</button>
+          <button class="btn btn-outline btn-sm" id="btnRetryFailed" style="display:none;" onclick="fetchLatestOnline('failed')">最新データを再読込</button>
           <button class="btn btn-save-html btn-sm" id="btnQuickSaveHtml" style="display:none;" onclick="exportUpdatedHTML()">💾 この最新データ入りのHTMLを保存</button>
         </div>
       </div>
@@ -708,7 +708,7 @@
 
     <div class="fund-grid" id="fundGrid"></div>
     <div class="note-box">
-      ※現在の基準データ：<strong id="asOfNote">2026年11月20日時点</strong>（個別株は除外し分散型ETFのみ収録）。右上の「🔄 全40本を最新取得」で最新利回り・増配率へ更新し、「💾 最新版HTMLを保存」で更新済みの単一HTMLファイルとしてそのまま保存・配布できます。
+      ※現在の基準データ：<strong id="asOfNote">2026年11月20日時点</strong>（個別株は除外し分散型ETFのみ収録）。右上の「🔄 GitHub最新データを読込」で最新利回り・増配率へ更新し、「💾 最新版HTMLを保存」で更新済みの単一HTMLファイルとしてそのまま保存・配布できます。
     </div>
   </section>
 
@@ -992,14 +992,14 @@
 
         <section id="mn7">
           <h3>7. 最新取得・保存・出力</h3>
-          <h4>■ 最新データの取得（要インターネット）</h4>
+          <h4>■ 最新データの同期（要インターネット）</h4>
           <ul>
-            <li><span class="mn-key">🔄 全40本を最新取得</span>：全ファンドを更新。<span class="mn-key">選択中のみ更新</span>：チェック済みだけ更新。</li>
-            <li>Yahoo! Finance から取得し、<b>基準価額・現在利回り（直近約12か月の分配金÷現在価格）・年平均増配率・配当頻度</b>を更新します。経費率は更新されません。</li>
-            <li>進行状況バーが表示されます。途中で <span class="mn-key">中止</span> も可能です。</li>
-            <li>取得できなかったファンドは<b>元の値のまま</b>です。失敗があれば <span class="mn-key">未取得のみ再試行</span> が出ます。</li>
+            <li><span class="mn-key">🔄 GitHub最新データを読込</span>：GitHub Pagesで公開済みの data.json を全ファンド分読み込みます。<span class="mn-key">選択中のデータを読込</span>：チェック済みのファンドだけ画面に反映します。</li>
+            <li>Yahoo! FinanceのデータはGitHub Actionsが毎日取得し、data.jsonに保存します。HTMLはその保存データを読み込んで、<b>基準価額・現在利回り・年平均増配率・配当頻度</b>を更新します。経費率は更新されません。</li>
+            <li>ページを開くと、まず内蔵データで画面を表示し、その後バックグラウンドで最新の公開データを同期します。</li>
+            <li>取得できなかったファンドは<b>元の値のまま</b>です。失敗があれば <span class="mn-key">最新データを再読込</span> が出ます。</li>
             <li>ティッカー未入力（CUSTOM）の手動追加ファンドは更新対象外です。</li>
-            <li>1本でも更新できると、データ基準日が今日に変わります。</li>
+            <li>Yahoo! Financeへの再取得をすぐに行いたい場合は、GitHubの Actions → Update dividend fund data → Run workflow を実行します。ページ内の読込ボタンは公開済みデータの同期です。</li>
           </ul>
           <h4>■ 保存・出力・復元</h4>
           <div class="mn-wrap"><table>
@@ -1046,10 +1046,10 @@
           <h3>9. 困ったときは</h3>
           <div class="mn-wrap"><table>
             <tr><th>症状</th><th>対処</th></tr>
-            <tr><td>「オンライン取得に失敗しました」と出る</td><td>ネット接続の切れ、または取得経路の一時的な制限が原因です。少し時間をおいて再試行するか、<b>未取得のみ再試行</b>を使います。それでも難しい場合は「編集」で手入力、または「JSON読込」を使ってください。</td></tr>
+            <tr><td>GitHub最新データが読み込めない</td><td>GitHub Actionsを1回実行し、リポジトリ直下に data.json が作成されたか確認してください。Pagesへの反映に少し時間がかかる場合があります。既存の内蔵データはそのまま表示されます。</td></tr>
             <tr><td>表やグラフが空っぽ</td><td>ファンドが1本も選ばれていません。セットボタンかチェックで選んでください。</td></tr>
             <tr><td>選んだファンドがグラフに出てこない</td><td>グラフは上位15本（⑦は18本）までです。表の並び替えや選択数の調整をしてください。</td></tr>
-            <tr><td>数値が実際と違う</td><td>データ基準日（右上）時点の値です。「最新取得」で更新するか、「編集」で直接修正できます。</td></tr>
+            <tr><td>数値が実際と違う</td><td>データ基準日（右上）時点の値です。GitHub Actionsで更新されたデータを同期するか、「編集」で直接修正できます。</td></tr>
             <tr><td>編集内容がおかしくなった</td><td>「初期値に戻す」で元の状態に戻せます（編集内容は消えます）。</td></tr>
             <tr><td>評価マークが課税区分で変わらない</td><td>仕様です。評価は税引前の利回り・増配率で判定します。</td></tr>
           </table></div>
@@ -2698,109 +2698,56 @@ function exportXLSX() {
 
 
 // ==========================================
-// オンライン最新データ取得（update_html_data.py の処理をHTML内へ完全統合）
+// GitHub Actionsで定期更新された最新データを読み込む
 // ==========================================
 let fetchAbortFlag = false;
-let preferredProxyIdx = 0;
 let lastFailedIds = [];
+const REMOTE_DATA_URL = new URL('data.json', window.location.href).toString();
 
 function cancelFetchOnline() {
   fetchAbortFlag = true;
-  document.getElementById('updateMsg').textContent = '中止を要求しました... 現在の処理が完了次第停止します';
+  document.getElementById('updateMsg').textContent = '読込を中止しました。';
 }
 
-async function fetchYahooChart(ticker) {
-  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=11y&interval=1mo&events=div`;
-  // 公開CORSプロキシ3系統を自動フォールバック（成功した経路を優先記憶）
-  const builders = [
-    u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
-    u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
-  ];
-
-  for (let offset = 0; offset < builders.length; offset++) {
-    if (fetchAbortFlag) return null;
-    const idx = (preferredProxyIdx + offset) % builders.length;
-    const url = builders[idx](target);
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const json = await res.json();
-      const result = json && json.chart && json.chart.result && json.chart.result[0];
-      if (result && result.meta && result.meta.regularMarketPrice) {
-        preferredProxyIdx = idx;
-        return result;
-      }
-    } catch (e) {
-      // 次のプロキシを試行
-    }
+// 公開済み data.json を同一GitHub Pagesから取得（CORSプロキシ不要）
+async function readPublishedData() {
+  const url = `${REMOTE_DATA_URL}?_=${Date.now()}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json || !Array.isArray(json.funds)) throw new Error('data.jsonの形式が正しくありません');
+    return json;
+  } finally {
+    clearTimeout(timer);
   }
-  return null;
 }
 
-// Yahoo Finance応答から現在株価・直近12ヶ月利回り・年平均増配率・配当頻度を算出
-function parseYahooMetrics(result) {
-  const currPrice = Number(result.meta.regularMarketPrice);
-  if (!currPrice || currPrice <= 0) return null;
-
-  const divObj = result.events && result.events.dividends ? result.events.dividends : {};
-  const divList = Object.values(divObj)
-    .map(d => ({ ts: Number(d.date) * 1000, amt: Number(d.amount) }))
-    .filter(d => d.amt > 0)
-    .sort((a, b) => a.ts - b.ts);
-
-  const nowMs = Date.now();
-  const cutoffTtm = nowMs - 366 * 86400 * 1000;
-  const ttmDivs = divList.filter(d => d.ts >= cutoffTtm);
-  const ttmDps = ttmDivs.reduce((s, d) => s + d.amt, 0);
-  const ttmCount = ttmDivs.length;
-  const yieldPct = Number(((ttmDps / currPrice) * 100).toFixed(2));
-
-  // 進行中の今年を除外した完了年の年間分配金合計からCAGR算出
-  const currYear = new Date().getFullYear();
-  const yearly = {};
-  divList.forEach(d => {
-    const y = new Date(d.ts).getFullYear();
-    if (y < currYear) yearly[y] = (yearly[y] || 0) + d.amt;
+function mergePublishedFunds(remoteFunds, mode) {
+  const remoteByTicker = new Map(remoteFunds.map(f => [String(f.ticker || '').toUpperCase(), f]));
+  let updated = 0;
+  let failed = [];
+  funds.forEach(local => {
+    if (!local.ticker || local.ticker === 'CUSTOM') return;
+    if (mode === 'selected' && !selectedIds.has(local.id)) return;
+    const remote = remoteByTicker.get(String(local.ticker).toUpperCase());
+    if (!remote || !remote.ok) {
+      if (mode !== 'selected' || selectedIds.has(local.id)) failed.push(local.id);
+      return;
+    }
+    // 既存の手入力項目・カテゴリ等は維持し、市場データ項目のみ更新
+    ['price', 'yieldPct', 'cagrPct', 'freq', 'isMonthly'].forEach(k => {
+      if (remote[k] !== null && remote[k] !== undefined) local[k] = remote[k];
+    });
+    updated++;
   });
-  const yrs = Object.keys(yearly).map(Number).sort((a, b) => a - b);
-  let cagrPct = null;
-  if (yrs.length >= 2) {
-    // 設立初年度（年途中上場で極端に少ない年）による歪みを抑制
-    const startIdx = (yrs.length >= 4 && yearly[yrs[0]] < yearly[yrs[1]] * 0.5) ? 1 : 0;
-    const firstY = yrs[startIdx];
-    const firstD = yearly[firstY];
-    const endD = ttmDps > 0 ? ttmDps : yearly[yrs[yrs.length - 1]];
-    const span = Math.max(1, currYear - firstY);
-    if (firstD > 0 && endD > 0) {
-      cagrPct = Number(((Math.pow(endD / firstD, 1 / span) - 1) * 100).toFixed(2));
-      cagrPct = Math.max(-30, Math.min(30, cagrPct));
-    }
-  }
-
-  let freq = null;
-  let isMonthly = null;
-  if (ttmCount >= 10) { freq = `毎月(年${ttmCount}回)`; isMonthly = true; }
-  else if (ttmCount >= 1) { freq = `年${ttmCount}回`; isMonthly = false; }
-
-  return { price: Number(currPrice.toFixed(2)), yieldPct, cagrPct, freq, isMonthly };
+  lastFailedIds = failed;
+  return { updated, failed };
 }
 
 async function fetchLatestOnline(mode = 'all') {
-  const failedSet = new Set(lastFailedIds);
-  const targets = funds.filter(f => {
-    if (!f.ticker || f.ticker === 'CUSTOM') return false;
-    if (mode === 'failed') return failedSet.has(f.id);
-    return mode === 'all' || selectedIds.has(f.id);
-  });
-  if (!targets.length) {
-    alert('更新対象のファンドがありません。');
-    return;
-  }
-
   const btnAll = document.getElementById('btnFetchAll');
   const btnSel = document.getElementById('btnFetchSel');
   const btnCancel = document.getElementById('btnCancelFetch');
@@ -2809,73 +2756,47 @@ async function fetchLatestOnline(mode = 'all') {
   const bar = document.getElementById('updateBar');
   const msg = document.getElementById('updateMsg');
   const fill = document.getElementById('updateFill');
-
+  if (mode === 'failed') mode = 'all'; // data.jsonは全銘柄一括スナップショット
   fetchAbortFlag = false;
-  btnAll.disabled = true;
-  btnSel.disabled = true;
-  btnCancel.style.display = 'inline-block';
-  btnRetry.style.display = 'none';
-  btnQuickSave.style.display = 'none';
-  bar.classList.add('show');
-  fill.style.width = '0%';
-
-  let doneCount = 0;
-  let okCount = 0;
-  const failedNames = [];
-  const newFailedIds = [];
-  const CONCURRENCY = 3; // 3本同時取得で高速化しつつアクセス過多を防止
-
-  let cursor = 0;
-  async function worker() {
-    while (cursor < targets.length && !fetchAbortFlag) {
-      const f = targets[cursor++];
-      msg.textContent = `最新データを取得中 (${doneCount + 1}/${targets.length}): ${f.ticker} ...`;
-      const res = await fetchYahooChart(f.ticker);
-      if (res) {
-        const m = parseYahooMetrics(res);
-        if (m) {
-          f.price = m.price;
-          if (m.yieldPct > 0) f.yieldPct = m.yieldPct;
-          if (m.cagrPct !== null) f.cagrPct = m.cagrPct;
-          if (m.freq) { f.freq = m.freq; f.isMonthly = m.isMonthly; }
-          okCount++;
-        } else {
-          failedNames.push(f.ticker);
-          newFailedIds.push(f.id);
-        }
-      } else if (!fetchAbortFlag) {
-        failedNames.push(f.ticker);
-        newFailedIds.push(f.id);
-      }
-      doneCount++;
-      fill.style.width = `${Math.round((doneCount / targets.length) * 100)}%`;
-      // 連続アクセス制限を避けるため小休止
-      await new Promise(r => setTimeout(r, 120));
+  btnAll.disabled = true; btnSel.disabled = true;
+  btnCancel.style.display = 'none'; btnRetry.style.display = 'none';
+  btnQuickSave.style.display = 'none'; bar.classList.add('show'); fill.style.width = '35%';
+  msg.textContent = 'GitHubに保存された最新データを読み込んでいます...';
+  try {
+    const json = await readPublishedData();
+    if (fetchAbortFlag) return;
+    const result = mergePublishedFunds(json.funds, mode);
+    if (result.updated > 0) {
+      dataAsOf = json.asOf || json.updatedAt || dataAsOf;
+      renderAsOfDate(); renderFundGrid(); recalcAndRender(); saveState();
+      fill.style.width = '100%';
+      msg.textContent = `読込完了：${result.updated}本を更新（データ基準日：${formatJaDate(dataAsOf)}）` +
+        (result.failed.length ? ` ／ ${result.failed.length}本は保存データなしのため既存値を維持` : '');
+      btnQuickSave.style.display = 'inline-block';
+    } else {
+      msg.textContent = '更新可能なデータがありません。しばらく後に再度お試しください。';
     }
+  } catch (e) {
+    msg.textContent = `最新データを読み込めませんでした（${e.message}）。GitHub Actionsの実行状況と data.json の公開を確認してください。画面内の既存データは保持しています。`;
+  } finally {
+    btnAll.disabled = false; btnSel.disabled = false;
+    btnCancel.style.display = 'none';
   }
+}
 
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, targets.length) }, () => worker()));
-
-  btnAll.disabled = false;
-  btnSel.disabled = false;
-  btnCancel.style.display = 'none';
-  lastFailedIds = newFailedIds;
-  btnRetry.style.display = lastFailedIds.length > 0 ? 'inline-block' : 'none';
-
-  if (okCount > 0) {
-    dataAsOf = getTodayIso();
-    renderAsOfDate();
-    renderFundGrid();
-    recalcAndRender();
-    btnQuickSave.style.display = 'inline-block';
-    const failNote = failedNames.length
-      ? ` ※未取得(${failedNames.length}本: ${failedNames.slice(0, 6).join(', ')}${failedNames.length > 6 ? '…' : ''})は既存値を維持`
-      : '';
-    msg.textContent = `${fetchAbortFlag ? '途中停止' : '更新完了'}：${okCount}/${targets.length}本を最新化（基準日：${formatJaDate(dataAsOf)}）${failNote}`;
-  } else {
-    msg.textContent = fetchAbortFlag
-      ? '最新データの取得を中止しました。'
-      : 'オンライン取得に失敗しました（公開プロキシの一時制限またはオフライン）。時間をおいて「未取得のみ再試行」を押すか、「編集」「JSON読込」をご利用ください。';
+// 起動時は画面を先に表示し、バックグラウンドで公開データを同期
+async function loadPublishedDataOnStart() {
+  const msg = document.getElementById('updateMsg');
+  try {
+    const json = await readPublishedData();
+    const result = mergePublishedFunds(json.funds, 'all');
+    if (result.updated > 0) {
+      dataAsOf = json.asOf || json.updatedAt || dataAsOf;
+      renderAsOfDate(); renderFundGrid(); recalcAndRender(); saveState();
+      if (msg) msg.textContent = `自動同期済み：${result.updated}本（${formatJaDate(dataAsOf)}）`;
+    } else if (msg) msg.textContent = '公開データに更新対象がありません。';
+  } catch (e) {
+    if (msg) msg.textContent = '保存済みの内蔵データで表示中（GitHub最新データは未取得）。';
   }
 }
 
@@ -2997,6 +2918,7 @@ loadState();
 populateCategories();
 renderFundGrid();
 recalcAndRender();
+loadPublishedDataOnStart();
 </script>
 </body>
 </html>
