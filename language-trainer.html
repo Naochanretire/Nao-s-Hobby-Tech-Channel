@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多言語ニュース語学学習 v9（IndexedDB・単語帳・音声強化）</title>
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
+<style>
+  :root {
+    --box-height: 540px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", "Meiryo", sans-serif;
+    background: #0f172a;
+    color: #f1f5f9;
+    margin: 0;
+    padding: 10px 16px;
+  }
+
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #1e293b;
+    padding: 6px 12px;
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    align-items: center;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+    font-size: 0.8rem;
+  }
+  .settings {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    align-items: center;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #334155;
+    font-size: 0.8rem;
+  }
+  .lang-checks { display: flex; flex-wrap: wrap; gap: 7px; }
+  .lang-checks label { cursor: pointer; display: flex; align-items: center; gap: 3px; }
+  button, select, input[type="text"] {
+    font-family: inherit;
+  }
+  button, select {
+    background: #3b82f6;
+    color: #fff;
+    border: none;
+    padding: 4px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+  button:disabled { opacity: 0.5; cursor: wait; }
+  button.secondary { background: #475569; }
+  button.active { background: #10b981; }
+  button.vocab-btn { background: #7c3aed; }
+  button.vocab-btn:hover { background: #6d28d9; }
+  button.manual-btn { background: #0f766e; }
+  button.manual-btn:hover { background: #0d9488; }
+  button.tts-btn { background: #0284c7; width: 100%; margin-top: 6px; padding: 6px 10px; flex-shrink: 0; }
+  button.tts-btn.playing { background: #d97706; }
+  #status { font-size: 0.78rem; color: #38bdf8; margin-left: auto; }
+
+  #pastePanel {
+    display: none;
+    background: #1e293b;
+    border: 1px solid #3b82f6;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+  #pastePanel.open { display: block; }
+  #pasteInput {
+    width: 100%;
+    height: 120px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    resize: vertical;
+  }
+
+  .news-card {
+    background: #1e293b;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 1px solid #334155;
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #38bdf8;
+    font-size: 0.92rem;
+  }
+  .card-actions { display: flex; align-items: center; gap: 10px; }
+  .card-top a { color: #94a3b8; text-decoration: none; font-size: 0.85rem; }
+  .card-top a:hover { color: #e2e8f0; text-decoration: underline; }
+  .meta-badge {
+    font-size: 0.72rem;
+    font-weight: normal;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #94a3b8;
+    border: 1px solid #334155;
+  }
+  .meta-badge.full { color: #34d399; border-color: #065f46; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .lang-box {
+    background: #0f172a;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #1e293b;
+    min-width: 0;
+    min-height: 0;
+    height: var(--box-height);
+    overflow: hidden;
+  }
+  body.expand-all .lang-box {
+    height: auto;
+    overflow: visible;
+  }
+
+  .lang-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .badge { font-size: 0.85rem; font-weight: bold; color: #fbbf24; }
+  .hint { font-size: 0.72rem; color: #94a3b8; }
+
+  .text-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #64748b #0f172a;
+    padding: 4px 10px 10px 2px;
+    margin-bottom: 6px;
+    border-top: 1px solid #1e293b;
+    border-bottom: 1px solid #1e293b;
+    outline: none;
+  }
+  .text-wrap:focus { border-color: #3b82f6; }
+  body.expand-all .text-wrap {
+    flex: none;
+    overflow-y: visible;
+    border-bottom: none;
+  }
+  .text-wrap::-webkit-scrollbar { width: 8px; }
+  .text-wrap::-webkit-scrollbar-track { background: #0f172a; border-radius: 4px; }
+  .text-wrap::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+  .text-wrap::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  .zh-line {
+    padding: 5px 6px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    cursor: text;
+    border-left: 2px solid #1e293b;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .news-text p {
+    margin: 0 0 10px 0;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border-left: 2px solid transparent;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .news-text p:last-child { margin-bottom: 0; }
+  .tts-active {
+    background: rgba(56, 189, 248, 0.14) !important;
+    border-left-color: #38bdf8 !important;
+  }
+
+  .pinyin {
+    display: none;
+    font-size: 0.88rem;
+    color: #34d399;
+    line-height: 1.4;
+    margin-bottom: 2px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    user-select: none;
+  }
+  body.show-all-pinyin .pinyin { display: block; }
+
+  #zhPopup {
+    position: fixed;
+    z-index: 1000;
+    display: none;
+    max-width: 360px;
+    min-width: 220px;
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.6);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+  #zhPopup.open { display: block; }
+  .zh-pop-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .zh-pop-word {
+    font-size: 1.08rem;
+    font-weight: bold;
+    color: #f8fafc;
+    word-break: break-word;
+  }
+  .zh-pop-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .zh-pop-btn {
+    background: #334155;
+    color: #e2e8f0;
+    border: none;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .zh-pop-btn:hover { background: #475569; }
+  .zh-pop-btn.save { background: #7c3aed; color: #fff; }
+  .zh-pop-btn.save:hover { background: #6d28d9; }
+  .zh-pop-btn.saved { background: #10b981; color: #fff; }
+  .zh-pop-lang {
+    display: inline-block;
+    font-size: 0.72rem;
+    color: #fbbf24;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-bottom: 4px;
+  }
+  .zh-pop-pinyin {
+    color: #34d399;
+    font-size: 0.92rem;
+    margin-bottom: 6px;
+    word-break: break-word;
+  }
+  .zh-pop-pinyin:empty { display: none; }
+  .zh-pop-meaning {
+    color: #e2e8f0;
+    border-top: 1px solid #334155;
+    padding-top: 6px;
+    font-size: 0.9rem;
+    word-break: break-word;
+  }
+  .zh-pop-dict {
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #94a3b8;
+  }
+  .zh-sentence {
+    font-size: 1.04rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .blur .news-text, .blur .zh-sentence, .blur .pinyin { filter: blur(6px); user-select: none; }
+
+  /* 共通モーダル */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.78);
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-dialog {
+    width: min(880px, 100%);
+    max-height: 88vh;
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid #38bdf8;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .65);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #0f172a;
+    border-bottom: 1px solid #334155;
+    gap: 8px;
+  }
+  .modal-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: #38bdf8;
+  }
+  .modal-body {
+    padding: 14px 18px 18px;
+    overflow-y: auto;
+    line-height: 1.65;
+    font-size: 0.9rem;
+  }
+  .manual-body h3 {
+    margin: 16px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #334155;
+    font-size: 0.96rem;
+    color: #fbbf24;
+  }
+  .manual-body h3:first-child { margin-top: 2px; }
+  .manual-body p { margin: 6px 0; color: #e2e8f0; }
+  .manual-body ul, .manual-body ol { margin: 6px 0 10px; padding-left: 20px; }
+  .manual-body li { margin-bottom: 4px; }
+  .manual-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px;
+    font-size: 0.85rem;
+  }
+  .manual-table th, .manual-table td {
+    border: 1px solid #334155;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .manual-table th {
+    background: #0f172a;
+    color: #38bdf8;
+    white-space: nowrap;
+  }
+  .manual-tip {
+    background: #0f172a;
+    border-left: 3px solid #34d399;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin: 8px 0;
+    font-size: 0.86rem;
+  }
+  .manual-kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    background: #334155;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: #f8fafc;
+  }
+
+  /* 単語帳モーダル */
+  .vocab-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .vocab-search {
+    flex: 1 1 180px;
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 0.85rem;
+  }
+  .vocab-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vocab-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .vocab-main { min-width: 0; flex: 1; }
+  .vocab-phrase { font-size: 1rem; font-weight: bold; color: #f8fafc; word-break: break-word; }
+  .vocab-reading { font-size: 0.84rem; color: #34d399; }
+  .vocab-meaning { font-size: 0.88rem; color: #e2e8f0; margin-top: 2px; word-break: break-word; }
+  .vocab-dict { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
+  .vocab-meta { font-size: 0.72rem; color: #fbbf24; margin-bottom: 2px; }
+  .vocab-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  #studyResources {
+    background: #172554;
+    border: 1px solid #3b82f6;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 14px 0 8px;
+  }
+  .resources-heading {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 0 0 5px; color: #bfdbfe; font-size: 0.85rem; font-weight: bold;
+  }
+  .resources-heading small { color: #94a3b8; font-size: .72rem; font-weight: normal; }
+  .resource-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 5px;
+  }
+  .resource-card {
+    background: #0f172a; border: 1px solid #334155; border-radius: 6px;
+    padding: 5px 8px; min-width: 0;
+  }
+  .resource-card h3 { margin: 0 0 3px; color: #fbbf24; font-size: .78rem; line-height: 1.2; }
+  .resource-card p { display: none; }
+  .resource-links { display: flex; flex-wrap: wrap; gap: 4px; }
+  .resource-links a {
+    display: inline-block; background: #2563eb; color: #fff; text-decoration: none;
+    border-radius: 4px; padding: 2px 6px; font-size: .72rem; font-weight: bold; line-height: 1.3;
+  }
+  .resource-links a:hover { background: #1d4ed8; text-decoration: underline; }
+  .resource-links a.secondary-link { background: #475569; }
+  @media (max-width: 600px) {
+    #studyResources { padding: 6px; }
+    .resource-card { padding: 5px 6px; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="settings">
+      <strong>🎧 多言語ニュース <span style="font-size:0.75rem;color:#34d399;">v9</span></strong>
+      <label>ソース:
+        <select id="sourceSelect" onchange="localStorage.setItem('news_source', this.value)">
+          <option value="guardian">The Guardian 国際</option>
+          <option value="nhk">NHK 主要ニュース（日本語）</option>
+          <option value="bbc">BBC World News（英語）</option>
+          <option value="npr">NPR News（英語）</option>
+        </select>
+      </label>
+      <div class="lang-checks" id="langChecks"></div>
+      <label>件数:
+        <select id="countSelect">
+          <option value="3">3話</option>
+          <option value="6" selected>6話</option>
+          <option value="10">10話</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" id="fullTextCheck" checked> 元記事から全文を自動取得
+      </label>
+      <button id="reloadBtn" onclick="loadNews()">🔄 最新ニュースを取得</button>
+      <span id="status">待機中</span>
+    </div>
+
+    <button onclick="playAllSequential()">▶ 全話連続再生</button>
+    <button class="secondary" onclick="stopAll()">■ 停止</button>
+    <button class="secondary" id="pinyinBtn" onclick="toggleAllPinyin()">Pinyin: 非表示</button>
+    <button class="secondary" id="scrollBtn" onclick="toggleExpandAll()">表示: 縦スクロール枠</button>
+    <label>枠の高さ:
+      <select id="heightSelect" onchange="applyBoxHeight()">
+        <option value="380px">低め (380px)</option>
+        <option value="540px" selected>標準 (540px)</option>
+        <option value="680px">高め (680px)</option>
+        <option value="820px">特大 (820px)</option>
+      </select>
+    </label>
+    <button class="secondary" onclick="document.body.classList.toggle('blur')">聴解テスト（ぼかし）</button>
+    <button class="secondary" onclick="document.getElementById('pastePanel').classList.toggle('open')">📋 記事コピペ翻訳</button>
+    <label>速度:
+      <select id="rateSelect">
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1.0" selected>1.0x</option>
+        <option value="1.2">1.2x</option>
+      </select>
+    </label>
+    <button class="vocab-btn" id="vocabOpenBtn" onclick="openVocabModal()">📒 単語帳 (0)</button>
+    <button class="manual-btn" onclick="openManual()">📖 取扱説明書</button>
+  </div>
+
+  <div id="pastePanel">
+    <div style="margin-bottom:6px; font-size:0.88rem; color:#94a3b8;">
+      元記事ページ等からコピーした全文を貼り付けると、選択中の全言語（ピンイン・音声付き）に変換して先頭に追加します。
+    </div>
+    <textarea id="pasteInput" placeholder="ここにニュース記事の全文を貼り付け..."></textarea>
+    <button onclick="buildCustomCard()">✨ この文章を多言語教材化</button>
+    <button class="secondary" onclick="document.getElementById('pasteInput').value=''">クリア</button>
+  </div>
+
+  <div id="cardsContainer"></div>
+
+  <section id="studyResources" aria-label="おすすめ語学学習サイト">
+    <div class="resources-heading">📚 語学学習サイト・リンク集
+      <small>中国語・英語・韓国語・スペイン語・フランス語・ドイツ語／初中級向け</small>
+    </div>
+    <div class="resource-grid">
+      <article class="resource-card">
+        <h3>🌐 6か国語共通・基礎を体系的に</h3>
+        <p>文法・会話・発音を日本語で確認。ニュース学習と組み合わせる基本教材。</p>
+        <div class="resource-links">
+          <a href="https://www.coelang.tufs.ac.jp/modules/" target="_blank" rel="noopener">東外大 言語モジュール</a>
+          <a href="https://heygow.com/jahome/" target="_blank" rel="noopener" class="secondary-link">HEYGOW 音声・フレーズ</a>
+          <a href="https://www.nhk.jp/p/rs/" target="_blank" rel="noopener" class="secondary-link">NHK 語学講座</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇨🇳 中国語</h3>
+        <p>発音・文法の復習に加え、ピンインやHSK語彙を練習。</p>
+        <div class="resource-links">
+          <a href="https://www.coelang.tufs.ac.jp/modules/zh/" target="_blank" rel="noopener">東外大 中国語</a>
+          <a href="https://chugokulab.com/" target="_blank" rel="noopener" class="secondary-link">中国語ラボ</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇺🇸 英語</h3>
+        <p>ニュース英語・日常会話・発音をやさしく学習。ニュースの聞き取り練習にも最適。</p>
+        <div class="resource-links">
+          <a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a>
+          <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener" class="secondary-link">VOA Learning English</a>
+          <a href="https://www.coelang.tufs.ac.jp/modules/en/" target="_blank" rel="noopener" class="secondary-link">東外大 英語</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇰🇷 韓国語</h3>
+        <p>ハングル・文法・日常会話を段階的に学習。</p>
+        <div class="resource-links">
+          <a href="https://hanguk.jp/lessons/" target="_blank" rel="noopener">寝る前HANGUK</a>
+          <a href="https://www.sejonghakdang.org/" target="_blank" rel="noopener" class="secondary-link">ヌリ・世宗学堂</a>
+          <a href="https://www.coelang.tufs.ac.jp/modules/ko/" target="_blank" rel="noopener" class="secondary-link">東外大 韓国語</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇪🇸 スペイン語</h3>
+        <p>文法・基本表現・語彙を日本語で学べる講座と、辞書・活用表で学習。</p>
+        <div class="resource-links">
+          <a href="https://www.nhk.jp/p/rs/NRZWXVGQ19/" target="_blank" rel="noopener">NHK まいにちスペイン語</a>
+          <a href="https://www.spanishdict.com/" target="_blank" rel="noopener" class="secondary-link">SpanishDict 辞書・活用</a>
+          <a href="https://www.coelang.tufs.ac.jp/modules/es/" target="_blank" rel="noopener" class="secondary-link">東外大 スペイン語</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇫🇷 フランス語</h3>
+        <p>動画と練習問題でA1～B2のリスニング・語彙・文法を強化。</p>
+        <div class="resource-links">
+          <a href="https://apprendre.tv5monde.com/ja" target="_blank" rel="noopener">TV5MONDE 学習</a>
+          <a href="https://www.coelang.tufs.ac.jp/modules/fr/" target="_blank" rel="noopener" class="secondary-link">東外大 フランス語</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇩🇪 ドイツ語</h3>
+        <p>動画・会話・文法・演習をまとめて学べる総合コース。</p>
+        <div class="resource-links">
+          <a href="https://learngerman.dw.com/" target="_blank" rel="noopener">DW Learn German</a>
+          <a href="https://www.coelang.tufs.ac.jp/modules/de/" target="_blank" rel="noopener" class="secondary-link">東外大 ドイツ語</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 語句選択ポップアップ -->
+  <div id="zhPopup" role="dialog" aria-label="語句詳細">
+    <div class="zh-pop-lang" id="zhPopLang"></div>
+    <div class="zh-pop-head">
+      <div class="zh-pop-word" id="zhPopWord"></div>
+      <div class="zh-pop-actions">
+        <button type="button" class="zh-pop-btn save" id="zhPopSave" title="単語帳に保存">＋保存</button>
+        <button type="button" class="zh-pop-btn" id="zhPopSpeak" title="選択語句を読み上げ">🔊</button>
+        <button type="button" class="zh-pop-btn" onclick="hideZhPopup()" title="閉じる">✕</button>
+      </div>
+    </div>
+    <div class="zh-pop-pinyin" id="zhPopPinyin"></div>
+    <div class="zh-pop-meaning" id="zhPopMeaning"></div>
+    <div class="zh-pop-dict" id="zhPopDict"></div>
+  </div>
+
+  <!-- 単語帳モーダル -->
+  <div id="vocabModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="vocabTitle" onclick="if (event.target === this) hideVocabModal();">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="vocabTitle">📒 保存した単語帳</h2>
+        <button type="button" class="secondary" onclick="hideVocabModal()">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div class="vocab-controls">
+          <select id="vocabLangFilter" onchange="renderVocabList()">
+            <option value="all">すべての言語</option>
+          </select>
+          <input type="text" id="vocabSearch" class="vocab-search" placeholder="語句・意味で検索..." oninput="renderVocabList()">
+          <button type="button" onclick="exportVocabCSV()">CSV出力</button>
+          <button type="button" class="secondary" onclick="exportVocabJSON()">JSON出力</button>
+          <button type="button" class="secondary" onclick="clearAllVocab()">全削除</button>
+        </div>
+        <div id="vocabList" class="vocab-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 取扱説明書モーダル -->
+  <div id="manualModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle" onclick="if (event.target === this) hideManual();">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="manualTitle">📖 多言語ニュース語学学習 v9 取扱説明書</h2>
+        <button type="button" class="secondary" onclick="hideManual()">✕ 閉じる</button>
+      </div>
+      <div class="modal-body manual-body">
+        <h3>1. v9 の主な変更点（単一HTML・GitHub Pages対応）</h3>
+        <ul>
+          <li><strong>IndexedDB 対応（大容量キャッシュ）：</strong>前回取得したニュースの保存先を <code>localStorage</code>（約5MB上限）から <code>IndexedDB</code>（<code>lang_news_db_v9</code>）に移行しました。件数や言語数を増やしても安定して保存できます（旧 <code>localStorage</code> からの自動移行・フォールバック対応）。</li>
+          <li><strong>単語帳機能の追加：</strong>語句選択ポップアップに<strong>「＋保存」</strong>ボタンを追加し、語句・ピンイン/読み・訳・辞書候補を <code>IndexedDB</code> に保存できるようになりました。ツールバーの<strong>「📒 単語帳 (件数)」</strong>から一覧確認・検索・出力が可能です。</li>
+          <li><strong>音声読み上げのハイライト強化：</strong>読み上げ中の文・段落が青い枠（ハイライト）で自動追従し、ボタン表示も<strong>「🔊 再生中...」</strong>に切り替わります。</li>
+        </ul>
+
+        <h3>2. 基本の使い方</h3>
+        <ol>
+          <li>上部バーの<strong>「ソース」</strong>からニュース配信元（The Guardian / NHK / BBC / NPR）を選びます。</li>
+          <li>表示したい<strong>言語のチェックボックス</strong>（中国語・英語・日本語・韓国語・スペイン語・フランス語・ドイツ語）を選択します。</li>
+          <li><strong>「件数」</strong>（3話 / 6話 / 10話）を選び、<strong>「🔄 最新ニュースを取得」</strong>を押します。完了した記事から順にカードが表示され、次回起動時は前回取得したニュースがそのまま復元されます。</li>
+        </ol>
+        <div class="manual-tip">
+          設定（ソース・言語・件数・全文自動取得・枠の高さ）は <code>localStorage</code>、前回取得ニュースと単語帳は <code>IndexedDB</code> に自動保存されます。
+        </div>
+
+        <h3>3. ツールバー機能一覧</h3>
+        <table class="manual-table">
+          <thead>
+            <tr><th>項目・ボタン</th><th>説明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>元記事から全文を自動取得</strong></td><td>RSSが短い要約のみの場合、元記事ページから本文の自動抽出を試みます（最大5,000字）。カード上部のバッジで「API全文 / 元記事全文 / RSS長文 / RSS要約」を確認できます。</td></tr>
+            <tr><td><strong>▶ 全話連続再生 / ■ 停止</strong></td><td>表示中の全カードの音声を自動スクロール・文単位ハイライトしながら順番に読み上げます。個別再生したい場合は各言語枠下の<strong>「🔊 音声読み上げ」</strong>を押します。</td></tr>
+            <tr><td><strong>Pinyin: 非表示 / 全表示中</strong></td><td>中国語カード内のピンイン（声調付き）を一括で表示・非表示に切り替えます。</td></tr>
+            <tr><td><strong>表示: 縦スクロール枠 / 全文展開中</strong></td><td>各言語を固定高さのスクロール枠に収める表示と、記事全文を縦に展開する表示を切り替えます。</td></tr>
+            <tr><td><strong>枠の高さ</strong></td><td>縦スクロール枠の高さを 380px / 540px / 680px / 820px から調整します。</td></tr>
+            <tr><td><strong>聴解テスト（ぼかし）</strong></td><td>本文とピンインにぼかしを掛けます。音声だけで内容を聞き取る練習に使えます。</td></tr>
+            <tr><td><strong>📋 記事コピペ翻訳</strong></td><td>コピーした任意の文章を貼り付け、選択中の全言語に翻訳して先頭にカードを追加します。</td></tr>
+            <tr><td><strong>速度</strong></td><td>音声読み上げ速度を 0.5x / 0.75x / 1.0x / 1.2x から選択します。</td></tr>
+            <tr><td><strong>📒 単語帳 (件数)</strong></td><td>保存した語句の一覧表示・言語別絞り込み・キーワード検索・音声再生・個別削除・全削除・CSV/JSON出力を行います。</td></tr>
+          </tbody>
+        </table>
+
+        <h3>4. 語句選択ポップアップ辞書（全言語対応）</h3>
+        <p>本文内を<strong>ドラッグ選択</strong>または<strong>ダブルクリック</strong>するとポップアップが表示されます（通常の単クリックでは表示されません）。</p>
+        <ul>
+          <li><strong>中国語：</strong>ピンイン ＋ 日本語訳 ＋ 品詞・別訳候補</li>
+          <li><strong>英語・韓国語・欧州言語：</strong>日本語訳 ＋ 品詞・別訳候補（韓国語等はローマ字読み）</li>
+          <li><strong>日本語：</strong>英語訳 ＋ 品詞・別訳候補</li>
+          <li><strong>＋保存：</strong>現在の語句・読み・意味・辞書候補を <code>IndexedDB</code> の単語帳に保存します（保存後は<strong>「✓保存済」</strong>に変わり、同一言語・同一語句は上書き更新されます）。</li>
+          <li><strong>🔊：</strong>選択した語句を読み上げます。</li>
+        </ul>
+        <p>ポップアップは右上の <strong>✕</strong>、枠外のクリック、または <span class="manual-kbd">Esc</span> キーで閉じられます。</p>
+
+        <h3>5. 単語帳の使い方（v9新機能）</h3>
+        <ol>
+          <li>語句選択ポップアップで<strong>「＋保存」</strong>を押すと、ツールバーの<strong>「📒 単語帳 (件数)」</strong>の件数が増えます。</li>
+          <li><strong>「📒 単語帳」</strong>を開くと、保存した語句を新しい順で確認できます。</li>
+          <li>上部の<strong>言語フィルタ</strong>や<strong>検索欄</strong>（語句・読み・意味・辞書候補が対象）で絞り込み、<strong>🔊</strong> で発音を確認できます。</li>
+          <li><strong>CSV出力</strong>（Excelやスプレッドシート向け・UTF-8 BOM付き）または <strong>JSON出力</strong>（バックアップ・別端末移行向け）でダウンロードできます。</li>
+          <li>不要な語句は右側の<strong>「削除」</strong>、すべて消したい場合は<strong>「全削除」</strong>を使用します。</li>
+        </ol>
+
+        <h3>6. おすすめの学習手順</h3>
+        <ol>
+          <li><strong>聴解テスト（ぼかし）</strong>をONにして、まず音声だけで記事の大意を聞き取る。</li>
+          <li>ぼかしを解除し、ハイライト表示を追いながら日本語訳や英語訳と見比べて精読する。</li>
+          <li>分からない語句だけをドラッグ選択して意味・ピンイン・発音を確認し、必要な語句は<strong>「＋保存」</strong>で単語帳に追加する。</li>
+          <li>速度を <strong>0.5x → 0.75x → 1.0x</strong> に上げながらシャドーイングし、後で<strong>「📒 単語帳」</strong>から復習する。</li>
+        </ol>
+
+        <h3>7. おすすめ語学学習サイトの使い方</h3>
+        <p>画面の一番下に<strong>「📚 語学学習サイト・リンク集」</strong>を配置しています。サイト名をクリックすると別タブで開き、アプリ画面はそのまま残ります。外部サイトで基礎を学びつつ、このアプリでニュース精読・聴解・単語帳復習を行うと効果的です。</p>
+        <table class="manual-table">
+          <thead>
+            <tr><th>分類</th><th>掲載サイト・学習内容</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>共通</strong></td><td>東外大 言語モジュール、HEYGOW 音声・フレーズ、NHK 語学講座</td></tr>
+            <tr><td><strong>中国語</strong></td><td>東外大 中国語モジュール、中国語ラボ</td></tr>
+            <tr><td><strong>英語</strong></td><td>BBC Learning English、VOA Learning English、東外大 英語モジュール</td></tr>
+            <tr><td><strong>韓国語</strong></td><td>寝る前HANGUK、ヌリ・世宗学堂、東外大 韓国語モジュール</td></tr>
+            <tr><td><strong>スペイン語</strong></td><td>NHK まいにちスペイン語、SpanishDict 辞書・活用、東外大 スペイン語モジュール</td></tr>
+            <tr><td><strong>フランス語</strong></td><td>TV5MONDE 学習、東外大 フランス語モジュール</td></tr>
+            <tr><td><strong>ドイツ語</strong></td><td>DW Learn German、東外大 ドイツ語モジュール</td></tr>
+          </tbody>
+        </table>
+
+        <h3>8. 注意事項・うまく動かないとき</h3>
+        <ul>
+          <li>ニュース取得・翻訳・ピンイン変換にはインターネット接続が必要です。</li>
+          <li>音声読み上げはブラウザ標準機能（Web Speech API）を使用します。特定言語の音が出ない場合は、OSの設定で該当言語の音声パックが導入されているか確認してください。</li>
+          <li><code>IndexedDB</code> のデータ（前回ニュース・単語帳）はブラウザごとに保存されます。別端末へ移したい場合やブラウザの履歴・サイトデータを消去する前は、単語帳の<strong>JSON出力</strong>または<strong>CSV出力</strong>でバックアップしてください。</li>
+          <li>外部プロキシや翻訳サービスの一時的な混雑時は、カード右上の<strong>「元記事リンク ↗」</strong>から本文をコピーし、<strong>「📋 記事コピペ翻訳」</strong>をご利用ください。</li>
+          <li>取扱説明書・単語帳・ポップアップは <span class="manual-kbd">Esc</span> キーまたは枠外クリックでも閉じられます。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+const SOURCES = {
+  guardian: { url: "https://www.theguardian.com/world/rss", srcLang: "en", label: "The Guardian", useGuardianApi: true },
+  nhk:      { url: "https://www.nhk.or.jp/rss/news/cat0.xml", srcLang: "ja", label: "NHK" },
+  bbc:      { url: "https://feeds.bbci.co.uk/news/world/rss.xml", srcLang: "en", label: "BBC" },
+  npr:      { url: "https://feeds.npr.org/1001/rss.xml", srcLang: "en", label: "NPR" }
+};
+
+const LANGS = [
+  { key: "zh", code: "zh-CN", bcp47: "zh-CN", name: "🇨🇳 中国語 (简)", defaultOn: true },
+  { key: "en", code: "en",    bcp47: "en-US", name: "🇺🇸 英語 (EN)",   defaultOn: true },
+  { key: "ja", code: "ja",    bcp47: "ja-JP", name: "🇯🇵 日本語 (JA)", defaultOn: true },
+  { key: "ko", code: "ko",    bcp47: "ko-KR", name: "🇰🇷 韓国語 (KO)", defaultOn: false },
+  { key: "es", code: "es",    bcp47: "es-ES", name: "🇪🇸 スペイン語",   defaultOn: false },
+  { key: "fr", code: "fr",    bcp47: "fr-FR", name: "🇫🇷 フランス語",   defaultOn: false },
+  { key: "de", code: "de",    bcp47: "de-DE", name: "🇩🇪 ドイツ語",     defaultOn: false },
+];
+
+const MAX_ARTICLE_CHARS = 5000;
+const LEGACY_CACHE_KEY = "news_cached_articles_v1";
+const DB_NAME = "lang_news_db_v9";
+const DB_VERSION = 1;
+
+let isSeqPlaying = false;
+let currentLoadToken = 0;
+let currentPopupEntry = null;
+let vocabCache = [];
+let activeTtsBtn = null;
+
+// --- IndexedDB ユーティリティ ---
+function openNewsDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("cache")) db.createObjectStore("cache");
+      if (!db.objectStoreNames.contains("vocab")) {
+        const store = db.createObjectStore("vocab", { keyPath: "id" });
+        store.createIndex("langKey", "langKey", { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbPut(storeName, value, key) {
+  const db = await openNewsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    const store = tx.objectStore(storeName);
+    if (key !== undefined) store.put(value, key);
+    else store.put(value);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbGet(storeName, key) {
+  const db = await openNewsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGetAll(storeName) {
+  const db = await openNewsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbDelete(storeName, key) {
+  const db = await openNewsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).delete(key);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbClear(storeName) {
+  const db = await openNewsDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).clear();
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// --- モーダル開閉 ---
+function openManual() {
+  hideZhPopup();
+  document.getElementById("manualModal").classList.add("open");
+}
+function hideManual() {
+  document.getElementById("manualModal").classList.remove("open");
+}
+async function openVocabModal() {
+  hideZhPopup();
+  await refreshVocabCache();
+  renderVocabList();
+  document.getElementById("vocabModal").classList.add("open");
+}
+function hideVocabModal() {
+  document.getElementById("vocabModal").classList.remove("open");
+}
+
+function initUI() {
+  const savedLangs = JSON.parse(localStorage.getItem("news_langs") || "null");
+  document.getElementById("countSelect").value = localStorage.getItem("news_count") || "6";
+  document.getElementById("sourceSelect").value = localStorage.getItem("news_source") || "guardian";
+  document.getElementById("heightSelect").value = localStorage.getItem("news_box_height_v2") || "540px";
+  const savedFull = localStorage.getItem("news_full_text");
+  if (savedFull !== null) document.getElementById("fullTextCheck").checked = savedFull === "1";
+
+  applyBoxHeight();
+
+  document.getElementById("langChecks").innerHTML = LANGS.map(l => {
+    const checked = savedLangs ? savedLangs.includes(l.key) : l.defaultOn;
+    return `<label><input type="checkbox" value="${l.key}" ${checked ? "checked" : ""}>${l.name}</label>`;
+  }).join("");
+
+  const filterEl = document.getElementById("vocabLangFilter");
+  filterEl.innerHTML = `<option value="all">すべての言語</option>` +
+    LANGS.map(l => `<option value="${l.key}">${l.name}</option>`).join("");
+}
+
+function applyBoxHeight() {
+  const val = document.getElementById("heightSelect").value;
+  document.documentElement.style.setProperty("--box-height", val);
+  localStorage.setItem("news_box_height_v2", val);
+}
+
+function getSelectedLangs() {
+  const keys = Array.from(document.querySelectorAll("#langChecks input:checked")).map(el => el.value);
+  return LANGS.filter(l => keys.includes(l.key));
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+}
+
+async function fetchWithTimeout(url, timeoutMs = 9000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+function formatPubDate(dateStr) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function withTimestamp(url) {
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}t=${Date.now()}`;
+}
+
+async function fetchViaProxy(targetUrl, timeoutMs = 5500) {
+  const enc = encodeURIComponent(targetUrl);
+  const cb = Date.now();
+  const tasks = [
+    async () => {
+      const res = await fetchWithTimeout(`https://api.cors.lol/?url=${enc}`, timeoutMs);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (!text || text.length < 50) throw new Error("empty");
+      return text;
+    },
+    async () => {
+      const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}&_cb=${cb}`, timeoutMs);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (!text || text.length < 50) throw new Error("empty");
+      return text;
+    },
+    async () => {
+      const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, timeoutMs);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      if (!text || text.length < 50) throw new Error("empty");
+      return text;
+    },
+    async () => {
+      const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${enc}&_cb=${cb}`, timeoutMs);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.contents || data.contents.length < 50) throw new Error("empty");
+      return data.contents;
+    }
+  ];
+  try { return await Promise.any(tasks.map(fn => fn())); } catch (_) { return null; }
+}
+
+function htmlToParagraphs(rawHtml) {
+  const doc = new DOMParser().parseFromString(rawHtml || "", "text/html");
+  doc.querySelectorAll("script, style, noscript, img, figure, iframe, svg, nav, footer, aside").forEach(el => el.remove());
+  doc.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
+  doc.querySelectorAll("p, div, li, h1, h2, h3").forEach(el => el.append("\n"));
+  return (doc.body.textContent || "")
+    .replace(/Continue reading\.\.\./gi, "")
+    .split(/\n+/)
+    .map(s => s.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+async function fetchFullArticleText(articleUrl, title) {
+  if (!articleUrl || articleUrl === "#") return null;
+  const html = await fetchViaProxy(articleUrl, 7000);
+  if (!html) return null;
+
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script, style, noscript, nav, header, footer, aside, form, figure, figcaption, iframe, svg, button").forEach(el => el.remove());
+
+  const selectors = [
+    "#maincontent article p",
+    ".article-body-commercial-selector p",
+    "article [data-component='text-block'] p",
+    "#storytext p",
+    ".content--detail-body p, .content--detail-more p, #news_textbody, #news_textmore",
+    "article p",
+    "main p"
+  ];
+
+  let paragraphs = [];
+  for (const sel of selectors) {
+    const nodes = Array.from(doc.querySelectorAll(sel));
+    const texts = nodes
+      .map(n => n.textContent.replace(/\s+/g, " ").trim())
+      .filter(t => t.length >= 25 && !/^(Copyright|©|All rights reserved|Sign up|Subscribe)/i.test(t));
+    if (texts.join("\n").length >= 250) {
+      paragraphs = texts;
+      break;
+    }
+  }
+  if (!paragraphs.length) return null;
+
+  const unique = [...new Set(paragraphs)];
+  let body = "";
+  for (const p of unique) {
+    if (body.length + p.length + 1 > MAX_ARTICLE_CHARS) break;
+    body = body ? `${body}\n${p}` : p;
+  }
+  if (!body) return null;
+  return title && !body.startsWith(title) ? `${title}\n${body}` : body;
+}
+
+function parseRssXml(xmlText, count) {
+  const cleaned = String(xmlText || "").replace(/^\uFEFF/, "").trim();
+  const xml = new DOMParser().parseFromString(cleaned, "text/xml");
+  if (xml.querySelector("parsererror")) return null;
+
+  let nodes = Array.from(xml.querySelectorAll("item"));
+  const isAtom = !nodes.length;
+  if (isAtom) nodes = Array.from(xml.querySelectorAll("entry"));
+  if (!nodes.length) return null;
+
+  return nodes.slice(0, count).map(it => {
+    const title = htmlToParagraphs(it.querySelector("title")?.textContent || "");
+    const link = isAtom
+      ? (it.querySelector("link[href]")?.getAttribute("href") || "#")
+      : (it.querySelector("link")?.textContent || "#").trim();
+    const pubDate = (
+      it.querySelector("pubDate")?.textContent ||
+      it.querySelector("published")?.textContent ||
+      it.querySelector("updated")?.textContent ||
+      it.getElementsByTagNameNS("*", "date")[0]?.textContent || ""
+    ).trim();
+
+    const encodedNode = it.getElementsByTagNameNS("*", "encoded")[0];
+    const encodedText = htmlToParagraphs(encodedNode?.textContent || "");
+    const contentText = htmlToParagraphs(it.querySelector("content")?.textContent || "");
+    const descText = htmlToParagraphs(
+      it.querySelector("description")?.textContent ||
+      it.querySelector("summary")?.textContent || ""
+    );
+    const body = [encodedText, contentText, descText].sort((a, b) => b.length - a.length)[0] || "";
+    const text = body && !body.startsWith(title) ? `${title}\n${body}` : (body || title);
+    return { title, link, text, pubDate };
+  });
+}
+
+async function fetchGuardianDirect(count) {
+  const url = `https://content.guardianapis.com/search?section=world&order-by=newest&page-size=${count}&show-fields=bodyText,trailText&api-key=test`;
+  const res = await fetchWithTimeout(url, 9000);
+  if (!res.ok) throw new Error(`Guardian API HTTP ${res.status}`);
+  const data = await res.json();
+  const results = data?.response?.results;
+  if (!Array.isArray(results) || !results.length) throw new Error("Guardian API empty");
+
+  return results.map(it => {
+    const title = (it.webTitle || "").trim();
+    const rawBody = (it.fields?.bodyText || htmlToParagraphs(it.fields?.trailText || "") || "").trim();
+    const body = rawBody.length > MAX_ARTICLE_CHARS ? rawBody.slice(0, MAX_ARTICLE_CHARS) : rawBody;
+    const text = body && !body.startsWith(title) ? `${title}\n${body}` : (body || title);
+    return { title, link: it.webUrl || "#", text, pubDate: it.webPublicationDate || "" };
+  });
+}
+
+function mapRss2JsonItems(items, count) {
+  return items.slice(0, count).map(it => {
+    const title = htmlToParagraphs(it.title || "");
+    const contentText = htmlToParagraphs(it.content || "");
+    const descText = htmlToParagraphs(it.description || "");
+    const body = contentText.length >= descText.length ? contentText : descText;
+    const text = body && !body.startsWith(title) ? `${title}\n${body}` : (body || title);
+    return { title, link: it.link || "#", text, pubDate: it.pubDate || "" };
+  });
+}
+
+async function fetchRssItems(source, count) {
+  const errors = [];
+  if (source.useGuardianApi) {
+    try {
+      const items = await fetchGuardianDirect(count);
+      return { items, via: "Guardian公式API直接", errors };
+    } catch (e) { errors.push(`Guardian API: ${e.message}`); }
+  }
+
+  const enc = encodeURIComponent(source.url);
+  const cb = Date.now();
+  const xmlProxies = [
+    { name: "cors.lol", run: async () => {
+      const res = await fetchWithTimeout(`https://api.cors.lol/?url=${enc}`, 5500);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = parseRssXml(await res.text(), count);
+      if (!items) throw new Error("XML parse failed");
+      return { items, via: "cors.lol", errors };
+    }},
+    { name: "allorigins-raw", run: async () => {
+      const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}&_cb=${cb}`, 5500);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = parseRssXml(await res.text(), count);
+      if (!items) throw new Error("XML parse failed");
+      return { items, via: "allorigins-raw", errors };
+    }},
+    { name: "codetabs", run: async () => {
+      const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, 5500);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = parseRssXml(await res.text(), count);
+      if (!items) throw new Error("XML parse failed");
+      return { items, via: "codetabs", errors };
+    }},
+    { name: "allorigins-get", run: async () => {
+      const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${enc}&_cb=${cb}`, 5500);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const items = parseRssXml(data.contents, count);
+      if (!items) throw new Error("XML parse failed");
+      return { items, via: "allorigins-get", errors };
+    }}
+  ];
+
+  try {
+    return await Promise.any(xmlProxies.map(p => p.run().catch(e => { errors.push(`${p.name}: ${e.message}`); throw e; })));
+  } catch (_) {}
+
+  try {
+    const bustedEnc = encodeURIComponent(withTimestamp(source.url));
+    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${bustedEnc}`, 6000);
+    const data = await res.json();
+    if (data.status === "ok" && data.items?.length) {
+      return { items: mapRss2JsonItems(data.items, count), via: "rss2json (最新取得)", errors };
+    }
+    errors.push(`rss2json(fresh): ${data.message || data.status}`);
+  } catch (e) { errors.push(`rss2json(fresh): ${e.message}`); }
+
+  try {
+    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${enc}`, 6000);
+    const data = await res.json();
+    if (data.status === "ok" && data.items?.length) {
+      return { items: mapRss2JsonItems(data.items, count), via: "rss2json (キャッシュ)", errors };
+    }
+    errors.push(`rss2json(cache): ${data.message || data.status}`);
+  } catch (e) { errors.push(`rss2json(cache): ${e.message}`); }
+
+  throw new Error(`全経路で取得失敗 (${errors.join(" / ")})`);
+}
+
+function splitIntoChunks(text, maxEncodedLen = 1400) {
+  const paras = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const chunks = [];
+  let buf = "";
+  const pushPart = (part) => {
+    const candidate = buf ? `${buf}\n${part}` : part;
+    if (buf && encodeURIComponent(candidate).length > maxEncodedLen) {
+      chunks.push(buf);
+      buf = part;
+    } else {
+      buf = candidate;
+    }
+  };
+  for (const p of paras) {
+    if (encodeURIComponent(p).length <= maxEncodedLen) pushPart(p);
+    else {
+      const sentences = p.match(/[^。！？\.!\?]+[。！？\.!\?]?/g) || [p];
+      for (const s of sentences) {
+        if (encodeURIComponent(s).length <= maxEncodedLen) pushPart(s);
+        else {
+          for (let i = 0; i < s.length; i += 120) pushPart(s.slice(i, i + 120));
+        }
+      }
+    }
+  }
+  if (buf) chunks.push(buf);
+  return chunks;
+}
+
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < items.length) {
+      const cur = idx++;
+      results[cur] = await fn(items[cur], cur);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+async function translateText(text, targetCode, sourceLang = "auto") {
+  if (sourceLang !== "auto" && sourceLang === targetCode) return text;
+  const chunks = splitIntoChunks(text, 1400);
+  const translatedChunks = await mapWithConcurrency(chunks, 4, async chunk => {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetCode}&dt=t&q=${encodeURIComponent(chunk)}`;
+    try {
+      const res = await fetchWithTimeout(url, 10000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return data[0].map(part => part[0]).join("");
+    } catch (_) { return chunk; }
+  });
+  return translatedChunks.join("\n");
+}
+
+function renderBody(text, key) {
+  if (key === "zh") {
+    const lines = text.replace(/([。！？；])/g, "$1\n").split(/\n+/).map(s => s.trim()).filter(Boolean);
+    return lines.map(line => {
+      const py = window.pinyinPro ? window.pinyinPro.pinyin(line) : "";
+      return `<div class="zh-line" data-tts-unit="1">
+        <div class="pinyin">${escapeHtml(py)}</div>
+        <div class="zh-sentence">${escapeHtml(line)}</div>
+      </div>`;
+    }).join("");
+  }
+  const paras = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  return `<div class="news-text">${paras.map(p => `<p data-tts-unit="1">${escapeHtml(p)}</p>`).join("")}</div>`;
+}
+
+function createCardElement(cardData) {
+  const { label, link, badgeLabel, isFull, translations } = cardData;
+  const section = document.createElement("section");
+  section.className = "news-card";
+
+  const linkHtml = link && link !== "#"
+    ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener">元記事リンク ↗</a>`
+    : `<span style="font-size:0.8rem;color:#94a3b8;">手動貼付</span>`;
+  const badgeHtml = badgeLabel
+    ? `<span class="meta-badge ${isFull ? "full" : ""}">${escapeHtml(badgeLabel)}</span>`
+    : "";
+
+  section.innerHTML = `
+    <div class="card-top">
+      <span>${escapeHtml(label)} ${badgeHtml}</span>
+      <div class="card-actions">${linkHtml}</div>
+    </div>
+    <div class="grid"></div>
+  `;
+
+  const grid = section.querySelector(".grid");
+  for (const { lang, translated } of translations) {
+    const box = document.createElement("div");
+    box.className = "lang-box";
+    box.dataset.langKey = lang.key;
+    box.dataset.langCode = lang.code;
+    box.dataset.bcp47 = lang.bcp47;
+    box.dataset.langName = lang.name;
+
+    const hintText = lang.key === "zh"
+      ? "※語句をドラッグ選択でPinyin・意味・単語帳保存"
+      : (lang.key === "ja" ? "※語句をドラッグ選択で英訳・保存" : "※語句をドラッグ選択で意味・保存");
+    box.innerHTML = `
+      <div class="lang-header"><span class="badge">${lang.name}</span><span class="hint">${hintText}</span></div>
+      <div class="text-wrap" tabindex="0">${renderBody(translated, lang.key)}</div>
+      <button class="tts-btn" data-bcp47="${lang.bcp47}" onclick="speakBrowser(this)">🔊 音声読み上げ</button>
+    `;
+    box.querySelector(".text-wrap").dataset.plain = translated;
+    grid.appendChild(box);
+  }
+  return section;
+}
+
+async function buildCardElement(label, link, text, selectedLangs, sourceLang, sourceBadgeText = "", isFullText = false) {
+  const translations = await Promise.all(
+    selectedLangs.map(async lang => ({ lang, translated: await translateText(text, lang.code, sourceLang) }))
+  );
+  const cardData = { label, link, badgeLabel: sourceBadgeText, isFull: isFullText, translations };
+  const element = createCardElement(cardData);
+  element._cardData = cardData;
+  return element;
+}
+
+// --- ニュースキャッシュ（IndexedDB優先＋旧localStorage互換） ---
+async function saveCachedNews(cards, meta) {
+  const payload = {
+    savedAt: new Date().toLocaleString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+    sourceLabel: meta.sourceLabel,
+    via: meta.via,
+    cards
+  };
+  try {
+    await idbPut("cache", payload, "latest_news");
+  } catch (e) {
+    console.warn("IndexedDB保存失敗、localStorageへフォールバック:", e);
+    try { localStorage.setItem(LEGACY_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
+  }
+}
+
+async function restoreCachedNews() {
+  const status = document.getElementById("status");
+  const container = document.getElementById("cardsContainer");
+  let data = null;
+
+  try {
+    data = await idbGet("cache", "latest_news");
+  } catch (_) {}
+
+  if (!data) {
+    const raw = localStorage.getItem(LEGACY_CACHE_KEY);
+    if (raw) {
+      try {
+        data = JSON.parse(raw);
+        idbPut("cache", data, "latest_news").catch(() => {});
+      } catch (_) {}
+    }
+  }
+
+  if (!data || !Array.isArray(data.cards) || !data.cards.length) {
+    status.textContent = "待機中（「🔄 最新ニュースを取得」を押してください）";
+    container.innerHTML = `<p style="color:#94a3b8; text-align:center; padding:24px;">前回のニュースデータはありません。上部の「🔄 最新ニュースを取得」ボタンを押して読み込んでください。</p>`;
+    return;
+  }
+
+  container.innerHTML = "";
+  for (const cardData of data.cards) {
+    container.appendChild(createCardElement(cardData));
+  }
+  status.textContent = `前回分を表示中 (${data.savedAt} / ${data.sourceLabel} / IndexedDB)`;
+}
+
+async function loadNews() {
+  stopAll();
+  const loadToken = ++currentLoadToken;
+  const btn = document.getElementById("reloadBtn");
+  const status = document.getElementById("status");
+  const container = document.getElementById("cardsContainer");
+
+  const selectedLangs = getSelectedLangs();
+  if (!selectedLangs.length) return alert("言語を1つ以上選択してください。");
+
+  const count = parseInt(document.getElementById("countSelect").value, 10);
+  const srcKey = document.getElementById("sourceSelect").value;
+  const wantFullText = document.getElementById("fullTextCheck").checked;
+  const source = SOURCES[srcKey];
+
+  localStorage.setItem("news_langs", JSON.stringify(selectedLangs.map(l => l.key)));
+  localStorage.setItem("news_count", String(count));
+  localStorage.setItem("news_source", srcKey);
+  localStorage.setItem("news_full_text", wantFullText ? "1" : "0");
+
+  btn.disabled = true;
+  const t0 = performance.now();
+  container.innerHTML = "";
+  status.textContent = `${source.label} を取得中...`;
+
+  try {
+    const { items: articles, via, errors } = await fetchRssItems(source, count);
+    if (loadToken !== currentLoadToken) return;
+    status.title = errors && errors.length ? `スキップ経路: ${errors.join(" / ")}` : "初回経路で正常取得";
+
+    let doneCount = 0;
+    const cachedCards = new Array(articles.length);
+    status.textContent = `0 / ${articles.length} 記事を処理中... (${via})`;
+
+    const slots = articles.map(() => {
+      const slot = document.createElement("div");
+      container.appendChild(slot);
+      return slot;
+    });
+
+    await mapWithConcurrency(articles, 3, async (art, idx) => {
+      if (loadToken !== currentLoadToken) return;
+      let finalText = art.text;
+      let isFull = art.text.length >= 600;
+      let badge = source.useGuardianApi && via.includes("API") ? "API全文" : (isFull ? "RSS長文" : "RSS要約");
+
+      if (wantFullText && art.text.length < 700) {
+        const fetched = await fetchFullArticleText(art.link, art.title);
+        if (fetched && fetched.length > art.text.length) {
+          finalText = fetched;
+          isFull = true;
+          badge = "元記事全文";
+        }
+      }
+
+      const pubStr = formatPubDate(art.pubDate);
+      const badgeLabel = pubStr ? `${pubStr} | ${badge} (${finalText.length}字)` : `${badge} (${finalText.length}字)`;
+
+      const cardEl = await buildCardElement(`#${String(idx + 1).padStart(2, "0")}`, art.link, finalText, selectedLangs, source.srcLang, badgeLabel, isFull);
+      if (loadToken !== currentLoadToken) return;
+      cachedCards[idx] = cardEl._cardData;
+      slots[idx].replaceWith(cardEl);
+      doneCount++;
+      status.textContent = `${doneCount} / ${articles.length} 記事完了 (${via})`;
+    });
+
+    if (loadToken === currentLoadToken) {
+      await saveCachedNews(cachedCards.filter(Boolean), { sourceLabel: source.label, via });
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      status.textContent = `完了 (${sec}秒 / ${via})`;
+    }
+  } catch (e) {
+    if (loadToken === currentLoadToken) {
+      status.textContent = "取得エラー";
+      container.innerHTML = `<p style="color:#f87171;">取得に失敗しました: ${escapeHtml(e.message)}</p>`;
+    }
+  } finally {
+    if (loadToken === currentLoadToken) btn.disabled = false;
+  }
+}
+
+async function buildCustomCard() {
+  const raw = document.getElementById("pasteInput").value.trim();
+  if (!raw) return alert("文章を貼り付けてください。");
+  const selectedLangs = getSelectedLangs();
+  if (!selectedLangs.length) return alert("言語を1つ以上選択してください。");
+
+  const status = document.getElementById("status");
+  status.textContent = "貼付テキストを翻訳中...";
+  try {
+    const cardEl = await buildCardElement("📋 貼付記事", "#", raw, selectedLangs, "auto", `貼付 (${raw.length}字)`, true);
+    document.getElementById("cardsContainer").prepend(cardEl);
+    document.getElementById("pastePanel").classList.remove("open");
+    status.textContent = "貼付記事を追加しました";
+  } catch (e) {
+    status.textContent = "翻訳エラー: " + e.message;
+  }
+}
+
+// --- 音声読み上げ（ハイライト付き） ---
+function getRate() { return parseFloat(document.getElementById("rateSelect").value || "1.0"); }
+
+function clearTtsHighlight() {
+  document.querySelectorAll(".tts-active").forEach(el => el.classList.remove("tts-active"));
+  if (activeTtsBtn) {
+    activeTtsBtn.classList.remove("playing");
+    activeTtsBtn.textContent = "🔊 音声読み上げ";
+    activeTtsBtn = null;
+  }
+}
+
+function toggleAllPinyin() {
+  const shown = document.body.classList.toggle("show-all-pinyin");
+  const btn = document.getElementById("pinyinBtn");
+  btn.classList.toggle("active", shown);
+  btn.textContent = shown ? "Pinyin: 全表示中" : "Pinyin: 非表示";
+}
+
+function toggleExpandAll() {
+  const expanded = document.body.classList.toggle("expand-all");
+  const btn = document.getElementById("scrollBtn");
+  btn.classList.toggle("active", expanded);
+  btn.textContent = expanded ? "表示: 全文展開中" : "表示: 縦スクロール枠";
+}
+
+function stopAll() {
+  isSeqPlaying = false;
+  window.speechSynthesis.cancel();
+  clearTtsHighlight();
+}
+
+function speakBrowser(btn, onEndCallback) {
+  window.speechSynthesis.cancel();
+  clearTtsHighlight();
+
+  const box = btn.closest(".lang-box");
+  const units = Array.from(box.querySelectorAll("[data-tts-unit='1']"));
+  const lang = btn.dataset.bcp47;
+
+  activeTtsBtn = btn;
+  btn.classList.add("playing");
+  btn.textContent = "🔊 再生中...";
+
+  if (!units.length) {
+    const rawText = box.querySelector(".text-wrap").dataset.plain || "";
+    const uttr = new SpeechSynthesisUtterance(rawText);
+    uttr.lang = lang;
+    uttr.rate = getRate();
+    uttr.onend = uttr.onerror = () => { clearTtsHighlight(); if (onEndCallback) onEndCallback(); };
+    window.speechSynthesis.speak(uttr);
+    return;
+  }
+
+  let idx = 0;
+  const next = () => {
+    document.querySelectorAll(".tts-active").forEach(el => el.classList.remove("tts-active"));
+    if (idx >= units.length) {
+      clearTtsHighlight();
+      if (onEndCallback) onEndCallback();
+      return;
+    }
+    const unit = units[idx];
+    const targetTextEl = unit.querySelector(".zh-sentence") || unit;
+    const text = targetTextEl.textContent.trim();
+    unit.classList.add("tts-active");
+    unit.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    if (!text) { idx++; next(); return; }
+    const uttr = new SpeechSynthesisUtterance(text);
+    uttr.lang = lang;
+    uttr.rate = getRate();
+    uttr.onend = uttr.onerror = () => { idx++; next(); };
+    window.speechSynthesis.speak(uttr);
+  };
+  next();
+}
+
+function playAllSequential() {
+  stopAll();
+  const items = Array.from(document.querySelectorAll(".tts-btn"));
+  if (!items.length) return;
+  isSeqPlaying = true;
+  let i = 0;
+  const playNext = () => {
+    if (!isSeqPlaying || i >= items.length) { isSeqPlaying = false; return; }
+    items[i].scrollIntoView({ behavior: "smooth", block: "center" });
+    speakBrowser(items[i], () => { i++; playNext(); });
+  };
+  playNext();
+}
+
+// --- 単語帳（IndexedDB） ---
+function updateVocabButtonCount() {
+  const btn = document.getElementById("vocabOpenBtn");
+  if (btn) btn.textContent = `📒 単語帳 (${vocabCache.length})`;
+}
+
+async function refreshVocabCache() {
+  try {
+    vocabCache = (await idbGetAll("vocab")).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  } catch (_) {
+    vocabCache = [];
+  }
+  updateVocabButtonCount();
+}
+
+async function saveCurrentPopupWord() {
+  if (!currentPopupEntry || !currentPopupEntry.phrase) return;
+  const item = {
+    ...currentPopupEntry,
+    id: `${currentPopupEntry.langKey}:${currentPopupEntry.phrase.toLowerCase()}`,
+    savedAt: Date.now()
+  };
+  try {
+    await idbPut("vocab", item);
+    await refreshVocabCache();
+    const saveBtn = document.getElementById("zhPopSave");
+    saveBtn.textContent = "✓保存済";
+    saveBtn.classList.add("saved");
+  } catch (e) {
+    alert("単語帳への保存に失敗しました: " + e.message);
+  }
+}
+
+function renderVocabList() {
+  const listEl = document.getElementById("vocabList");
+  const langFilter = document.getElementById("vocabLangFilter").value;
+  const q = document.getElementById("vocabSearch").value.trim().toLowerCase();
+
+  const filtered = vocabCache.filter(it => {
+    if (langFilter !== "all" && it.langKey !== langFilter) return false;
+    if (q) {
+      const hay = `${it.phrase} ${it.reading || ""} ${it.meaning || ""} ${it.dict || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<p style="color:#94a3b8; text-align:center; padding:18px;">該当する単語はありません。本文の語句をドラッグ選択して「＋保存」を押すと追加できます。</p>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(it => {
+    const dateStr = it.savedAt ? new Date(it.savedAt).toLocaleString("ja-JP", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+    return `<div class="vocab-item">
+      <div class="vocab-main">
+        <div class="vocab-meta">${escapeHtml(it.langName || it.langKey)} ${dateStr ? "・ " + escapeHtml(dateStr) : ""}</div>
+        <div class="vocab-phrase">${escapeHtml(it.phrase)}</div>
+        ${it.reading ? `<div class="vocab-reading">${escapeHtml(it.reading)}</div>` : ""}
+        <div class="vocab-meaning">${escapeHtml(it.meaning || "")}</div>
+        ${it.dict ? `<div class="vocab-dict">${escapeHtml(it.dict)}</div>` : ""}
+      </div>
+      <div class="vocab-actions">
+        <button type="button" class="zh-pop-btn" onclick="speakVocabById('${escapeHtml(it.id).replace(/'/g, "&#39;")}')">🔊</button>
+        <button type="button" class="zh-pop-btn" onclick="deleteVocabById('${escapeHtml(it.id).replace(/'/g, "&#39;")}')">削除</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function speakVocabById(id) {
+  const item = vocabCache.find(x => x.id === id);
+  if (item) speakPhrase(item.phrase, item.bcp47);
+}
+
+async function deleteVocabById(id) {
+  await idbDelete("vocab", id);
+  await refreshVocabCache();
+  renderVocabList();
+}
+
+async function clearAllVocab() {
+  if (!vocabCache.length) return;
+  if (!confirm("保存した単語をすべて削除しますか？")) return;
+  await idbClear("vocab");
+  await refreshVocabCache();
+  renderVocabList();
+}
+
+function triggerDownload(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportVocabCSV() {
+  if (!vocabCache.length) return alert("エクスポートする単語がありません。");
+  const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
+  const rows = [["lang", "phrase", "reading", "meaning", "dict", "savedAt"].join(",")];
+  for (const it of vocabCache) {
+    rows.push([esc(it.langKey), esc(it.phrase), esc(it.reading), esc(it.meaning), esc(it.dict), esc(new Date(it.savedAt || Date.now()).toISOString())].join(","));
+  }
+  triggerDownload("vocabulary.csv", "\uFEFF" + rows.join("\n"), "text/csv;charset=utf-8");
+}
+
+function exportVocabJSON() {
+  if (!vocabCache.length) return alert("エクスポートする単語がありません。");
+  triggerDownload("vocabulary.json", JSON.stringify(vocabCache, null, 2), "application/json;charset=utf-8");
+}
+
+// --- 全言語対応 語句選択ポップアップ ---
+const wordLookupCache = new Map();
+let zhPopupReqId = 0;
+
+function hideZhPopup() {
+  document.getElementById("zhPopup").classList.remove("open");
+}
+
+function speakPhrase(phrase, bcp47) {
+  if (!phrase) return;
+  window.speechSynthesis.cancel();
+  const uttr = new SpeechSynthesisUtterance(phrase);
+  uttr.lang = bcp47 || "en-US";
+  uttr.rate = getRate();
+  window.speechSynthesis.speak(uttr);
+}
+
+async function lookupWordMeaning(phrase, srcCode, targetCode) {
+  const cacheKey = `${srcCode}|${targetCode}|${phrase}`;
+  if (wordLookupCache.has(cacheKey)) return wordLookupCache.get(cacheKey);
+
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(srcCode)}&tl=${encodeURIComponent(targetCode)}&dt=t&dt=bd&dt=rm&q=${encodeURIComponent(phrase)}`;
+  const res = await fetchWithTimeout(url, 8000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+
+  const main = Array.isArray(data[0]) ? data[0].map(p => p[0] || "").join("") : "";
+  let reading = "";
+  if (Array.isArray(data[0])) {
+    const romaParts = data[0].map(p => p[3]).filter(Boolean);
+    if (romaParts.length) reading = romaParts.join(" ").trim();
+  }
+  const dictLines = [];
+  if (Array.isArray(data[1])) {
+    for (const entry of data[1].slice(0, 3)) {
+      const pos = entry[0] ? `[${entry[0]}] ` : "";
+      const terms = Array.isArray(entry[1]) ? entry[1].slice(0, 4).join("、") : "";
+      if (terms) dictLines.push(`${pos}${terms}`);
+    }
+  }
+  const result = { main, dict: dictLines.join(" / "), reading };
+  wordLookupCache.set(cacheKey, result);
+  return result;
+}
+
+function positionZhPopup(rect) {
+  const pop = document.getElementById("zhPopup");
+  pop.classList.add("open");
+  const pad = 10;
+  const pw = pop.offsetWidth || 260;
+  const ph = pop.offsetHeight || 110;
+  let left = rect.left + (rect.width / 2) - (pw / 2);
+  left = Math.max(pad, Math.min(left, window.innerWidth - pw - pad));
+  let top = rect.bottom + 8;
+  if (top + ph > window.innerHeight - pad) top = Math.max(pad, rect.top - ph - 8);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+}
+
+async function handleZhSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+
+  const anchorEl = sel.anchorNode?.nodeType === 1 ? sel.anchorNode : sel.anchorNode?.parentElement;
+  const focusEl = sel.focusNode?.nodeType === 1 ? sel.focusNode : sel.focusNode?.parentElement;
+  const anchorTextArea = anchorEl?.closest(".zh-sentence, .news-text");
+  const focusTextArea = focusEl?.closest(".zh-sentence, .news-text");
+  if (!anchorTextArea || !focusTextArea) return;
+
+  const box = anchorTextArea.closest(".lang-box");
+  if (!box || box !== focusTextArea.closest(".lang-box")) return;
+
+  const langKey = box.dataset.langKey || "en";
+  const srcCode = box.dataset.langCode || "auto";
+  const bcp47 = box.dataset.bcp47 || "en-US";
+  const langName = box.dataset.langName || "";
+  const targetCode = langKey === "ja" ? "en" : "ja";
+
+  const rawSel = sel.toString();
+  const phrase = (langKey === "zh" || langKey === "ja")
+    ? rawSel.replace(/\s+/g, "").trim()
+    : rawSel.replace(/\s+/g, " ").trim();
+
+  if (!phrase || phrase.length > 200 || !/[\p{L}\p{N}]/u.test(phrase)) return;
+
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  if (!rect.width && !rect.height) return;
+
+  const reqId = ++zhPopupReqId;
+  const pyEl = document.getElementById("zhPopPinyin");
+  const initialReading = langKey === "zh" && window.pinyinPro ? window.pinyinPro.pinyin(phrase) : "";
+  const saveBtn = document.getElementById("zhPopSave");
+
+  currentPopupEntry = { langKey, langName, bcp47, phrase, reading: initialReading, meaning: "", dict: "" };
+  saveBtn.textContent = "＋保存";
+  saveBtn.classList.remove("saved");
+  saveBtn.onclick = saveCurrentPopupWord;
+
+  document.getElementById("zhPopLang").textContent = langKey === "ja" ? `${langName} → 英訳` : `${langName} → 日本語`;
+  document.getElementById("zhPopWord").textContent = phrase;
+  pyEl.textContent = initialReading;
+  document.getElementById("zhPopMeaning").textContent = "意味を取得中...";
+  document.getElementById("zhPopDict").textContent = "";
+  document.getElementById("zhPopSpeak").onclick = () => speakPhrase(phrase, bcp47);
+
+  positionZhPopup(rect);
+
+  try {
+    const { main, dict, reading } = await lookupWordMeaning(phrase, srcCode, targetCode);
+    if (reqId !== zhPopupReqId) return;
+    let finalReading = initialReading;
+    if (langKey !== "zh" && reading && reading.toLowerCase() !== phrase.toLowerCase()) {
+      finalReading = reading;
+      pyEl.textContent = reading;
+    }
+    currentPopupEntry.reading = finalReading;
+    currentPopupEntry.meaning = main || "";
+    currentPopupEntry.dict = dict || "";
+    document.getElementById("zhPopMeaning").textContent = main || "訳を取得できませんでした";
+    document.getElementById("zhPopDict").textContent = dict;
+    positionZhPopup(rect);
+  } catch (_) {
+    if (reqId !== zhPopupReqId) return;
+    document.getElementById("zhPopMeaning").textContent = "意味の取得に失敗しました";
+  }
+}
+
+let zhMouseDownPos = null;
+document.addEventListener("mousedown", (e) => {
+  if (e.target.closest("#zhPopup, #manualModal, #vocabModal")) return;
+  hideZhPopup();
+  zhMouseDownPos = { x: e.clientX, y: e.clientY };
+});
+document.addEventListener("mouseup", (e) => {
+  if (e.target.closest("#zhPopup, #manualModal, #vocabModal")) return;
+  const dx = zhMouseDownPos ? Math.abs(e.clientX - zhMouseDownPos.x) : 0;
+  const dy = zhMouseDownPos ? Math.abs(e.clientY - zhMouseDownPos.y) : 0;
+  const isDrag = dx >= 4 || dy >= 4;
+  const isDoubleClick = e.detail >= 2;
+  zhMouseDownPos = null;
+  if (!isDrag && !isDoubleClick) { hideZhPopup(); return; }
+  setTimeout(() => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) { hideZhPopup(); return; }
+    handleZhSelection();
+  }, 10);
+});
+document.addEventListener("touchend", (e) => {
+  if (e.target.closest("#zhPopup, #manualModal, #vocabModal")) return;
+  setTimeout(() => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) { hideZhPopup(); return; }
+    handleZhSelection();
+  }, 80);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    hideZhPopup();
+    hideManual();
+    hideVocabModal();
+  }
+});
+
+initUI();
+refreshVocabCache();
+restoreCachedNews();
+</script>
+</body>
+</html>
