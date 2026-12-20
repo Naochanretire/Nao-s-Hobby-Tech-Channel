@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-20",
-  "updatedAt": "2026-12-20T01:20:48+00:00",
+  "asOf": "2026-12-21",
+  "updatedAt": "2026-12-20T22:49:46+00:00",
   "source": "Yahoo Finance Chart API",
   "successCount": 40,
   "totalCount": 40,
@@ -21,9 +21,9 @@
       "ticker": "VYM",
       "ok": true,
       "price": 157.88,
-      "yieldPct": 2.33,
-      "cagrPct": 5.24,
-      "freq": "年4回",
+      "yieldPct": 1.73,
+      "cagrPct": 2.15,
+      "freq": "年3回",
       "isMonthly": false
     },
     {
@@ -101,9 +101,9 @@
       "ticker": "VYMI",
       "ok": true,
       "price": 94.57,
-      "yieldPct": 4.95,
-      "cagrPct": 13.19,
-      "freq": "年5回",
+      "yieldPct": 3.96,
+      "cagrPct": 10.69,
+      "freq": "年4回",
       "isMonthly": false
     },
     {
@@ -231,9 +231,9 @@
       "ticker": "PFF",
       "ok": true,
       "price": 27.37,
-      "yieldPct": 6.63,
-      "cagrPct": -1.81,
-      "freq": "毎月(年13回)",
+      "yieldPct": 6.39,
+      "cagrPct": -2.18,
+      "freq": "毎月(年12回)",
       "isMonthly": true
     },
     {
@@ -241,9 +241,9 @@
       "ticker": "HYG",
       "ok": true,
       "price": 76.04,
-      "yieldPct": 6.75,
-      "cagrPct": 1.18,
-      "freq": "毎月(年13回)",
+      "yieldPct": 6.25,
+      "cagrPct": 0.41,
+      "freq": "毎月(年12回)",
       "isMonthly": true
     },
     {
@@ -251,9 +251,9 @@
       "ticker": "AGG",
       "ok": true,
       "price": 95.54,
-      "yieldPct": 4.56,
-      "cagrPct": 5.35,
-      "freq": "毎月(年13回)",
+      "yieldPct": 4.21,
+      "cagrPct": 4.51,
+      "freq": "毎月(年12回)",
       "isMonthly": true
     },
     {
@@ -271,9 +271,9 @@
       "ticker": "TLT",
       "ok": true,
       "price": 80.34,
-      "yieldPct": 5.28,
-      "cagrPct": 3.17,
-      "freq": "毎月(年13回)",
+      "yieldPct": 4.85,
+      "cagrPct": 2.31,
+      "freq": "毎月(年12回)",
       "isMonthly": true
     },
     {
@@ -281,9 +281,9 @@
       "ticker": "EMB",
       "ok": true,
       "price": 89.72,
-      "yieldPct": 5.58,
-      "cagrPct": -0.61,
-      "freq": "毎月(年12回)",
+      "yieldPct": 5.16,
+      "cagrPct": -1.4,
+      "freq": "毎月(年11回)",
       "isMonthly": true
     },
     {
