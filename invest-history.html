@@ -90,6 +90,7 @@
     <button class="hdr-btn" onclick="copyShareUrl()" title="現在の表示期間・選択銘柄のURLをコピーします">URL共有</button>
     <button class="hdr-btn" onclick="toggleTheme()" id="themeBtn">ダーク切替</button>
     <button class="hdr-btn" onclick="openManual()">📖 取扱説明書</button>
+    <a class="hdr-btn" href="./index.html" style="text-decoration:none;padding:5px 10px;border:1px solid rgba(255,255,255,0.35);border-radius:5px;display:inline-flex;align-items:center;">🏠 ポータル</a>
   </div>
 </div>
 
@@ -143,43 +144,51 @@
 <div id="manualModal" class="modal-backdrop" onclick="if(event.target===this)closeManual()">
   <div class="modal">
     <div class="modal-head">
-      <h2>📖 資産・マクロ指標 ダッシュボード 取扱説明書（GitHub単一HTML版）</h2>
+      <h2>📖 資産・マクロ指標 推移ダッシュボード 取扱説明書（2015年〜単一HTML版）</h2>
       <button class="hdr-btn" onclick="closeManual()">閉じる ✕</button>
     </div>
     <div class="modal-body">
-      <h3>1. アプリ概要と収録データ</h3>
+      <h3>1. アプリ概要と収録データ（2015年〜）</h3>
       <ul>
-        <li><strong>単一HTML完結型：</strong>サーバーや外部JSONなしで、GitHub Pages またはローカルブラウザ単体で動作します。</li>
-        <li><strong>収録期間：</strong><code>2015年1月〜</code>（約12年分・軽量化版）。内蔵データ以降の日次分は「データ更新」で追記できます。</li>
-        <li><strong>厳選26資産・指標：</strong>
-          株式・暗号資産14銘柄（S&P500 / NASDAQ100 / NYダウ / SOX / FANG+ / オルカンVT / MSCIコクサイ / VYM / SCHD / 日経225 / TOPIX / インドSENSEX / 新興国EEM / BTC）、
-          マクロ・コモディティ6指標（米10年債 / 日10年債 / ドル円TTM / 金 / WTI原油 / 東証REIT）、
-          日米経済6指標（日米GDP / CPI / 失業率）。
+        <li><strong>単一HTML完結型：</strong>サーバーや外部JSON不要で、GitHub Pages（HTTPS）およびローカルブラウザ単体で動作します。</li>
+        <li><strong>収録期間・初期表示：</strong><code>2015年1月1日〜最新</code>（全26資産・欠損なし）。起動直後から2015年1月〜最新月の全期間を表示します。</li>
+        <li><strong>収録26資産・指標：</strong>
+          <ul>
+            <li><strong>株式・暗号資産（14）：</strong>S&amp;P500 / NASDAQ100 / NYダウ / SOX半導体 / FANG+ / 全世界株式(VT) / MSCIコクサイ(TOK) / 米国高配当(VYM・SCHD) / 日経225 / TOPIX / インド株(SENSEX) / 新興国株(EEM) / ビットコイン(BTC-USD)</li>
+            <li><strong>マクロ・コモディティ（6）：</strong>米国10年債利回り / 日本10年債利回り / ドル円(TTM) / 金先物 / WTI原油先物 / 東証REIT</li>
+            <li><strong>日米経済指標（6）：</strong>米国・日本の名目GDP / CPI（消費者物価）/ 失業率</li>
+          </ul>
         </li>
       </ul>
-      <h3>2. 基本操作とグラフの見方</h3>
+
+      <h3>2. 期間指定・プリセット・表示モード</h3>
       <ul>
-        <li><strong>期間指定：</strong>開始年月〜終了年月を自由に指定できるほか、<code>1年 / 3年 / 5年 / 10年 / 年初来 / 全期間</code>ボタンで素早く切り替えできます。</li>
-        <li><strong>プリセット＆銘柄検索：</strong>「US/JPお勧め」「高配当・オルカン」などのプリセットに加え、個別銘柄メニュー内の検索欄で絞り込み・一括選択が可能です。</li>
-        <li><strong>円換算モード（ON/OFF）：</strong>米ドル建て資産（米国株・VT・金・原油・BTC等）にドル円(TTM)を掛けて、円ベースでの推移・変化率・CAGR・最大DDを比較できます（インド株SENSEXはルピー建てのため現地通貨のまま表示）。</li>
-        <li><strong>対数軸モード（ON/OFF）：</strong>長期の複利成長率やFANG+・ビットコインなど値幅の大きい資産を視覚的に比較したいときに便利です。</li>
-        <li><strong>インタラクティブ操作：</strong>グラフ上のドラッグでズーム、凡例クリックで一時的な表示切替、ダブルクリックでズーム解除ができます。</li>
+        <li><strong>期間指定：</strong>開始年月（最短 <code>2015-01</code>）〜終了年月を自由に指定できます。クイックボタン（<code>1年 / 3年 / 5年 / 10年 / 年初来 / 全期間</code>）で即切替でき、<strong>「全期間」</strong>を押すと開始を <code>2015-01</code>・終了を最新月へ一括リセットします。</li>
+        <li><strong>プリセット＆銘柄検索：</strong><code>US/JPお勧め</code>（初期選択）／<code>USお勧め</code>／<code>JPお勧め</code>／<code>高配当・オルカン</code>／<code>全26資産</code>／<code>全解除</code>に加え、「個別銘柄の選択・解除」パネル内の検索欄で絞り込み・一括選択／解除が可能です。</li>
+        <li><strong>円換算（ON/OFF）：</strong>米ドル建て13資産（米国株・VT・MSCIコクサイ・VYM・SCHD・新興国EEM・BTC・金・WTI原油）にドル円(TTM)を乗じて円ベースで比較します（換算銘柄は末尾に <code>[円]</code> 表示。インド株SENSEXはルピー建てのため現地通貨のまま）。</li>
+        <li><strong>対数軸（ON/OFF）：</strong>グラフ1（株式・暗号資産）の縦軸を対数スケールに切替えます。2015年からの長期複利推移や値幅の大きい資産の比較に適しています。</li>
       </ul>
-      <h3>3. 変化率・リスク指標一覧表</h3>
+
+      <h3>3. 3つのグラフと操作方法</h3>
       <ul>
-        <li><strong>列ソート：</strong>任意の列見出しをクリックすると昇順・降順で並び替えられます。</li>
-        <li><strong>追加リスク指標：</strong>従来の期間別騰落率に加え、選択期間の<strong>年率リターン（CAGR）</strong>と<strong>最大ドローダウン（最大DD：期間中の高値からの最大下落率）</strong>を自動計算します。</li>
+        <li><strong>グラフ1（株式・投信・暗号資産）：</strong>選択期間の起点を <code>100</code> とした指数推移（円換算・対数軸対応）。</li>
+        <li><strong>グラフ2（マクロ・コモディティ）：</strong>為替・金・原油・REIT（左軸：起点=100、円換算対応）と日米10年債利回り（右軸：<code>%</code>）を2軸表示。</li>
+        <li><strong>グラフ3（日米経済指標）：</strong>GDP・CPI（左軸：起点からの変化 <code>%</code>）と失業率（右軸：実数値 <code>%</code>）を2軸表示。</li>
+        <li><strong>操作：</strong>ドラッグで拡大ズーム、ダブルクリックでズーム解除、凡例クリックで一時的な表示／非表示切替、カーソル合わせで同日全銘柄の比較表示ができます。</li>
       </ul>
-      <h3>4. 最新データの取得と保存（データ更新）</h3>
+
+      <h3>4. 期間別 変化率・リスク指標一覧表</h3>
       <ul>
-        <li>ヘッダーの<strong>「データ更新」</strong>を押すと、Yahoo Finance・みずほ銀行TTM・財務省国債金利から最新の日次データを取得し、内蔵データに連続性チェック付きで追記します。</li>
-        <li>取得した差分はお使いのブラウザ（<code>localStorage</code>）に自動保存され、次回アクセス時も引き継がれます。元に戻したい場合は<strong>「更新取消」</strong>を押してください。</li>
-        <li>日米のGDP・CPI・失業率（月次・四半期指標）は自動取得対象外のため、前回値を継続します。</li>
+        <li><strong>表示項目（全13列）：</strong>開始日・期末日・期末値・選択期間騰落率・<strong>年率リターン（CAGR）</strong>・<strong>最大ドローダウン（最大DD：期間中の高値からの最大下落率）</strong>・3年前比・1年前比・6カ月前・3カ月前・1カ月前・1週間前を自動計算します。</li>
+        <li><strong>並び替え・単位：</strong>任意の列見出しクリックで昇順／降順ソート。価格は変化率（<code>%</code>）、金利・失業率はポイント差（<code>pt</code>）表示。ドル円(TTM)は比較基準として常に強調表示されます。</li>
       </ul>
-      <h3>5. Excel書き出し・URL共有・設定保存</h3>
+
+      <h3>5. データ更新・Excel出力・ヘッダー機能</h3>
       <ul>
-        <li><strong>Excel書き出し (.xlsx)：</strong>ブラウザ上で即座に「変化率一覧」「Normalized_Base100」「Prices_Daily」の3シートを含むExcelファイルを生成・ダウンロードします。</li>
-        <li><strong>URL共有＆自動保存：</strong>選択中の期間・銘柄・円換算・対数軸設定は自動でブラウザに保存され、「URL共有」ボタンで現在の表示条件をそのままリンク共有できます。</li>
+        <li><strong>データ更新／更新取消：</strong>Yahoo Finance・みずほ銀行TTM・財務省国債金利から内蔵データ以降の日次分を連続性チェック付きで取得・追記し、ブラウザ（<code>localStorage</code>）に保存します。元に戻す場合は<strong>「更新取消」</strong>を押してください（GDP・CPI・失業率は自動取得対象外のため前回値継続）。</li>
+        <li><strong>Excel書き出し (.xlsx)：</strong>現在の期間・選択銘柄・円換算条件で「<code>変化率・リスク一覧</code>」「<code>Normalized_Base100</code>」「<code>Prices_Daily</code>」の3シート入りExcelファイル（<code>invest_history_開始_終了.xlsx</code>）をダウンロードします。</li>
+        <li><strong>URL共有／設定保存：</strong>期間・銘柄・円換算・対数軸設定はブラウザに自動保存され、<strong>「URL共有」</strong>で同一条件のリンクをコピーできます。</li>
+        <li><strong>ダーク切替／🏠 ポータル：</strong>ライト・ダーク表示の切替（自動保存）と、ポータル画面（<code>./index.html</code>）への移動ができます。説明書は背景クリックまたは <code>Esc</code> キーで閉じられます。</li>
       </ul>
     </div>
   </div>
@@ -508,7 +517,7 @@ const rawSet = new Set(PAYLOAD.raw_keys);
 const macroSet = new Set(PAYLOAD.macro_keys);
 const econSet = new Set(PAYLOAD.econ_keys);
 const usdSet = new Set(PAYLOAD.usd_keys);
-const STATE_LS_KEY = 'assetDashboard.uiState.v2';
+const STATE_LS_KEY = 'assetDashboard.uiState.v3';
 const THEME_LS_KEY = 'assetDashboard.theme.v1';
 
 const STATE = {
@@ -544,7 +553,7 @@ function rebuildYmSelectors(selectLatestEnd = false) {
   const optHtml = yms.map(ym => `<option value="${ym}">${ym}</option>`).join('');
   startYmEl.innerHTML = optHtml;
   endYmEl.innerHTML = optHtml;
-  startYmEl.value = (prevS && yms.includes(prevS)) ? prevS : (yms.includes('2021-01') ? '2021-01' : yms[0]);
+  startYmEl.value = (prevS && yms.includes(prevS)) ? prevS : yms[0];
   endYmEl.value = (!selectLatestEnd && prevE && yms.includes(prevE)) ? prevE : yms[yms.length - 1];
 }
 
@@ -594,11 +603,14 @@ function toggleFiltered(checked) {
 
 function setQuickRange(range) {
   const yms = Array.from(startYmEl.options).map(o => o.value);
-  const [ey, em] = endYmEl.value.split('-').map(Number);
-  let target = yms[0];
-  if (range === 'YTD') target = `${ey}-01`;
-  else if (typeof range === 'number') target = `${ey - range}-${String(em).padStart(2, '0')}`;
-  startYmEl.value = yms.find(v => v >= target) || yms[0];
+  if (range === 'ALL') {
+    startYmEl.value = yms[0];
+    endYmEl.value = yms[yms.length - 1];
+  } else {
+    const [ey, em] = endYmEl.value.split('-').map(Number);
+    const target = (range === 'YTD') ? `${ey}-01` : `${ey - range}-${String(em).padStart(2, '0')}`;
+    startYmEl.value = yms.find(v => v >= target) || yms[0];
+  }
   saveUiState();
   renderAll();
 }

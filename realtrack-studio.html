@@ -172,6 +172,13 @@
     .range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--amber-light); border: 2px solid var(--bg-base); cursor: pointer; }
 
     /* YouTube */
+
+    .yt-speed-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 10px; background: rgba(15, 20, 30, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+    .speed-slider-inline { display: flex; align-items: center; gap: 8px; }
+    .speed-step-btn { min-width: 44px; min-height: 28px; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); }
+    .speed-step-btn:hover { background: var(--bg-hover); border-color: var(--amber); color: var(--amber-light); }
+    .classic-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
     .yt-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .yt-layout.yt-expanded { grid-template-columns: 1fr; }
     .yt-layout.yt-expanded .yt-side-tips { display: none; }
@@ -394,8 +401,8 @@
           <span class="source-tab-desc">波形シーク・音程維持スロー再生・3バンドEQ</span>
         </button>
         <button type="button" class="source-tab" data-source="midi" role="tab" aria-selected="false">
-          <span class="source-tab-title">🎼 MIDI (.mid) ＆ クラシック名曲（20曲）</span>
-          <span class="source-tab-desc">ピアノ10曲＋ギター10曲。.mid読込で指板＆鍵盤リアルタイム発光</span>
+          <span class="source-tab-title">🎼 MIDI (.mid) ＆ 内蔵名曲（20曲）</span>
+          <span class="source-tab-desc">ピアノ10曲＋ギター10曲内蔵！.mid読込で指板＆鍵盤リアルタイム発光</span>
         </button>
       </div>
 
@@ -456,15 +463,30 @@
               <input type="text" id="ytUrlInput" class="input" placeholder="YouTubeのURLまたは動画ID（例: https://youtu.be/xxxxx）を貼り付け">
               <button type="button" class="btn btn-amber" id="ytLoadBtn">読み込む</button>
             </div>
-            <div class="preset-row" id="ytQuickSpeedRow" style="margin-bottom:10px; align-items:center; justify-content:space-between;">
-              <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
-                <span style="font-size:0.78rem; font-weight:800; color:var(--text-secondary);">YouTube速度：</span>
+            <div class="yt-speed-bar" id="ytQuickSpeedRow">
+              <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span style="font-size:0.78rem; font-weight:800; color:var(--text-secondary);">YouTube速度（0.25x〜2.00x / 1%刻み）：</span>
+                  <span id="ytSpeedReadout" style="font-family:var(--font-mono); font-size:0.86rem; font-weight:900; color:var(--amber-light);">100% (1.00x)</span>
+                  <span id="ytActualRateBadge" class="badge badge-cyan" style="font-size:0.7rem;">実適用: 1.00x</span>
+                </div>
+                <button type="button" class="btn btn-cyan btn-sm" id="ytExpandBtn">⛶ 動画を拡大</button>
+              </div>
+              <div class="speed-slider-inline">
+                <button type="button" class="speed-step-btn" id="ytSpeedMinusBtn" title="1%遅くする">-1%</button>
+                <input type="range" id="ytSpeedSlider" class="range" min="0.25" max="2.00" step="0.01" value="1" aria-label="YouTube再生速度スライダー（1%刻み）">
+                <button type="button" class="speed-step-btn" id="ytSpeedPlusBtn" title="1%速くする">+1%</button>
+              </div>
+              <div class="preset-row">
+                <button type="button" class="chip-btn" data-ytspeed="0.25">0.25x</button>
                 <button type="button" class="chip-btn" data-ytspeed="0.5">0.5x</button>
                 <button type="button" class="chip-btn" data-ytspeed="0.75">0.75x</button>
                 <button type="button" class="chip-btn active" data-ytspeed="1">1.0x</button>
                 <button type="button" class="chip-btn" data-ytspeed="1.25">1.25x</button>
+                <button type="button" class="chip-btn" data-ytspeed="1.5">1.5x</button>
+                <button type="button" class="chip-btn" data-ytspeed="1.75">1.75x</button>
+                <button type="button" class="chip-btn" data-ytspeed="2">2.0x</button>
               </div>
-              <button type="button" class="btn btn-cyan btn-sm" id="ytExpandBtn">⛶ 動画を拡大</button>
             </div>
             <div class="yt-frame-box" id="ytFrameBox">
               <div id="ytPlayerMount" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); font-size:0.9rem; padding:16px; text-align:center;">
@@ -477,7 +499,7 @@
             <ul style="padding-left:18px; font-size:0.82rem; color:var(--text-secondary); display:flex; flex-direction:column; gap:7px;">
               <li>下の<strong>マイYouTube練習曲リスト</strong>のURLをクリックすると別タブでYouTubeへ直接飛び、<strong>「▶ アプリ内で練習」</strong>で埋め込み再生・コード同期・BPM設定が行えます。</li>
               <li><strong>「＋ 新しいYouTube曲を追加」</strong>から好きな曲を登録でき、ブラウザに自動保存されます。</li>
-              <li>速度はYouTube標準の <strong>0.5x / 0.75x / 1.0x / 1.25x</strong> に対応（音程自動維持）。<span class="kbd">A</span> / <span class="kbd">B</span> / <span class="kbd">L</span> で区間リピートも可能です。</li>
+              <li>速度スライダーは <strong>0.25x〜2.00x（25%〜200%・1%刻み）</strong> に対応（音程自動維持）。YouTube再生時はYouTube APIの対応ステップへ自動最適化されます。<span class="kbd">A</span> / <span class="kbd">B</span> / <span class="kbd">L</span> で区間リピートも可能です。</li>
               <li>下の「コード＆TABプロンプター」のコードを押すと、指板と鍵盤で押さえ方を即座に確認できます。</li>
             </ul>
             <div id="ytApiStatus" style="font-size:0.78rem; color:var(--cyan-light); font-weight:700;">ステータス：リストから曲を選択またはURLを入力してください</div>
@@ -556,7 +578,7 @@
         </div>
       </div>
 
-      <!-- TAB 3: MIDI & CLASSICS (20 songs: 10 piano + 10 guitar) -->
+      <!-- TAB 3: MIDI & BUILT-IN 20 SONGS (Piano 10 + Guitar 10) -->
       <div class="source-pane" id="pane-midi">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -567,6 +589,11 @@
               <option value="cleanGuitar">クリーンギター</option>
               <option value="odGuitar">オーバードライブギター</option>
             </select>
+            <div class="preset-row" id="midiCategoryFilter" role="group" aria-label="MIDI曲カテゴリフィルタ">
+              <button type="button" class="chip-btn active" data-midifilter="all">すべて (20曲)</button>
+              <button type="button" class="chip-btn" data-midifilter="piano">🎹 ピアノ (10曲)</button>
+              <button type="button" class="chip-btn" data-midifilter="guitar">🎸 ギター (10曲)</button>
+            </div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <input type="file" id="midiFileInput" accept=".mid,.midi" hidden>
@@ -575,7 +602,7 @@
         </div>
         <div class="dropzone" id="midiDropzone" style="padding:12px;">
           <span style="font-size:0.82rem; color:var(--text-secondary);" id="midiStatusText">
-            下のクラシック名曲（ピアノ10曲・ギター10曲の全20曲）を選ぶか、お手持ちの標準MIDIファイル（.mid Format 0/1）をドロップしてください
+            下の内蔵MIDI楽曲（ピアノ10曲＋ギター10曲＝合計20曲）を選ぶか、お手持ちの標準MIDIファイル（.mid Format 0/1）をドロップしてください
           </span>
         </div>
         <div class="classics-grid" id="classicsGrid"></div>
@@ -606,22 +633,27 @@
 
       <div class="transport-subgrid">
         <div class="sub-box">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:0.82rem; font-weight:800;">⏱ 再生速度（音程維持）</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:0.82rem; font-weight:800;">⏱ 再生速度（音程維持・25%〜200% / 1%刻み）</span>
             <span style="font-family:var(--font-mono); font-weight:900; color:var(--amber-light);" id="speedReadout">100% (1.00x)</span>
           </div>
           <div class="preset-row" id="speedPresets">
+            <button type="button" class="chip-btn" data-speed="0.25">25%</button>
             <button type="button" class="chip-btn" data-speed="0.5">50%</button>
-            <button type="button" class="chip-btn" data-speed="0.7">70%</button>
             <button type="button" class="chip-btn" data-speed="0.75">75%</button>
             <button type="button" class="chip-btn" data-speed="0.8">80%</button>
             <button type="button" class="chip-btn" data-speed="0.9">90%</button>
             <button type="button" class="chip-btn active" data-speed="1">100%</button>
-            <button type="button" class="chip-btn" data-speed="1.1">110%</button>
             <button type="button" class="chip-btn" data-speed="1.25">125%</button>
+            <button type="button" class="chip-btn" data-speed="1.5">150%</button>
+            <button type="button" class="chip-btn" data-speed="1.75">175%</button>
+            <button type="button" class="chip-btn" data-speed="2">200%</button>
           </div>
-          <input type="range" id="speedSlider" class="range" min="50" max="125" step="1" value="100" aria-label="再生速度スライダー（1％刻み）">
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:5px;">50%〜125%・1%刻み。YouTube動画はYouTube側の対応速度（0.5 / 0.75 / 1.0 / 1.25倍）に自動調整されます。</div>
+          <div class="speed-slider-inline">
+            <button type="button" class="speed-step-btn" id="speedMinusBtn" title="1%遅くする">-1%</button>
+            <input type="range" id="speedSlider" class="range" min="0.25" max="2.00" step="0.01" value="1" aria-label="再生速度スライダー（1%刻み）">
+            <button type="button" class="speed-step-btn" id="speedPlusBtn" title="1%速くする">+1%</button>
+          </div>
         </div>
 
         <div class="sub-box">
@@ -755,7 +787,7 @@
           </div>
           <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px; font-size:0.8rem;">
             <label style="color:var(--text-secondary); white-space:nowrap;">達成速度(%):</label>
-            <input type="number" id="projectAchievedSpeed" class="input" min="25" max="150" value="70" style="width:82px; min-height:32px; padding:4px 8px;">
+            <input type="number" id="projectAchievedSpeed" class="input" min="25" max="200" value="70" style="width:82px; min-height:32px; padding:4px 8px;">
             <button type="button" class="btn btn-surface btn-sm" id="syncAchievedSpeedBtn">現在速度を反映</button>
           </div>
           <textarea id="projectNotesInput" class="textarea" rows="2" placeholder="練習メモ（つまずいた箇所、使用音色、ピックの角度など）" style="min-height:60px;"></textarea>
@@ -810,8 +842,8 @@
           <ol>
             <li>画面最上部の<strong>メトロノーム</strong>でテンポや拍子を確認できます。</li>
             <li>ヘッダーのボタンで表示したい楽器（<strong>エレキギター / キーボード / 両方表示</strong>）を選びます。</li>
-            <li>3つの音源タブ（<strong>YouTube実曲 / ローカル音源 / MIDI＆クラシック</strong>）から練習したい曲を読み込みます。</li>
-            <li><strong>再生速度（50%〜125%・1%刻み）</strong>や<strong>A-B区間リピート</strong>で難しいフレーズを細かく調整しながら反復練習します。</li>
+            <li>3つの音源タブ（<strong>YouTube実曲 / ローカル音源 / MIDI＆内蔵名曲20曲</strong>）から練習したい曲を読み込みます。</li>
+            <li><strong>再生速度スライダー（0.25x〜2.00x / 25%〜200%・1%刻み）</strong>や<strong>A-B区間リピート</strong>で、難しいフレーズを極スローから倍速まで自在に反復練習します。</li>
           </ol>
         </section>
         <section class="manual-sec" id="man-metronome">
@@ -827,16 +859,22 @@
         <section class="manual-sec" id="man-sources">
           <h4>🎵 2. 3つの音源ソースの使い方</h4>
           <ul>
-            <li><strong>▶️ YouTube実曲プレイヤー</strong>：マイYouTube練習曲リスト（初期20曲）から曲カードを押すと動画読込・コード進行・BPM同期が行えます。追加・検索・フィルタ・JSON書出/読込にも対応しています。</li>
-            <li><strong>🎧 ローカル音源 (MP3 / WAV / M4A / OGG)</strong>：ファイルをドロップすると波形シークや3バンドEQ（LOW / MID / HIGH）が使えます。</li>
-            <li><strong>🎼 MIDI (.mid) ＆ クラシック名曲（全20曲）</strong>：ピアノ10曲（トルコ行進曲、乙女の祈り、エリーゼのために、カノン、ノクターン第2番、月の光、月光ソナタ第1楽章、ジムノペディ第1番、G線上のアリア、平均律クラヴィーア曲集よりプレリュード）と、ギター10曲（禁じられた遊び、グリーンスリーブス、アメイジング・グレイス、スカボロー・フェア、歓喜の歌、メヌエット、ブーレ、聖者の行進、ハウス・オブ・ザ・ライジング・サン、フィンガースタイル練習曲）を収録。再生に合わせて指板と48鍵盤がリアルタイム発光します。</li>
+            <li><strong>▶️ YouTube実曲プレイヤー</strong>：マイYouTube練習曲リスト（初期20曲）から曲カードを押すと動画読込・コード進行・BPM同期が行えます。動画上部の速度スライダー（0.25x〜2.00x・1%刻み）や「⛶ 動画を拡大」ボタンも利用でき、追加・検索・フィルタ・JSON書出/読込にも対応しています。</li>
+            <li><strong>🎧 ローカル音源 (MP3 / WAV / M4A / OGG)</strong>：ファイルをドロップすると波形シーク、0.25x〜2.00xの完全1%刻み音程維持再生、3バンドEQ（LOW / MID / HIGH）が使えます。</li>
+            <li><strong>🎼 MIDI (.mid) ＆ 内蔵名曲（全20曲：ピアノ10曲＋ギター10曲）</strong>：カテゴリフィルタ（<strong>すべて / ピアノ / ギター</strong>）で絞り込み可能。再生に合わせて12フレット指板と48鍵盤がリアルタイム発光し、0.25x〜2.00xの完全1%刻み速度調整にも対応します。
+              <div style="margin-top:6px; font-size:0.79rem; color:var(--text-secondary);">
+                <strong>🎹 ピアノ（10曲）：</strong>トルコ行進曲／乙女の祈り／エリーゼのために／カノン／ノクターン第2番／月の光／月光ソナタ第1楽章／ジムノペディ第1番／G線上のアリア／プレリュード ハ長調 (BWV 846)<br>
+                <strong>🎸 ギター（10曲）：</strong>禁じられた遊び／アルハンブラの思い出／ブーレ ホ短調 (BWV 996)／ソル「月光」／カルカッシ エチュード第7番／ラグリマ（涙）／ブルース・シャッフル (A)／ペンタトニック・ロックリード (Am)／パワーコード・ハードロックリフ (Em)／ジャズ II-V-I ウォーキング＆コンピング (C)
+              </div>
+            </li>
           </ul>
-          <div class="manual-tip">🎹 ピアノ10曲・🎸ギター10曲の合計20曲です。曲カードを選ぶと音色・コード案内が切り替わります。自分の標準MIDI（.mid）も読み込めます。</div>
         </section>
         <section class="manual-sec" id="man-transport">
-          <h4>🔁 3. 再生コントロール・速度・A-Bリピート・ブックマーク</h4>
+          <h4>🔁 3. 再生コントロール・速度（0.25x〜2.00x）・A-Bリピート・ブックマーク</h4>
           <ul>
-            <li><strong>再生速度（音程維持）</strong>：スライダーを左右に動かすと50%〜125%を1%刻みで設定できます。ローカル音源・MIDIは設定値で再生します。YouTube動画はYouTube側の仕様により0.5x / 0.75x / 1.0x / 1.25xの対応速度へ自動調整されます。</li>
+            <li><strong>再生速度（音程維持・25%〜200% / 0.25x〜2.00x）</strong>：スライダーおよび <strong>-1% / +1%</strong> ボタンで <strong>1%刻み</strong> に微調整でき、25%〜200%のプリセットボタンからも一発切替できます。YouTubeタブ上部の速度スライダーと下部トランスポートは完全連動しています。
+              <div class="manual-tip" style="margin-top:6px;">ℹ️ <strong>YouTube再生速度の仕様について：</strong>ローカル音源およびMIDIは完全1%刻み（0.25x〜2.00x）で再生されます。YouTube動画もスライダーで0.25x〜2.00x（1%刻み）を操作できますが、YouTube埋め込みプレイヤーの仕様により、動画側が対応する最も近いステップ（通常 0.25x / 0.5x / 0.75x / 1.0x / 1.25x / 1.5x / 1.75x / 2.0x 等）へ自動適用され、「実適用」バッジに表示されます。</div>
+            </li>
             <li><strong>A-B区間リピート</strong>：A地点（<span class="kbd">A</span>）・B地点（<span class="kbd">B</span>）をセットすると自動ループ。-0.5 / +0.5秒で微調整できます。</li>
             <li><strong>セクションブックマーク</strong>：現在時刻を保存でき、<strong>🔁ボタン</strong>で次のブックマークまでを一発A-Bループ設定できます。</li>
           </ul>
@@ -1098,65 +1136,48 @@
         return { notes, duration: notes.length ? Math.max(...notes.map(n => n.start + n.dur)) + 0.6 : 4 };
       }
 
-
-      function makeGuitarClassic(id, title, subtitle, bpm, melody, chordNames) {
-        const steps = [];
-        let beat = 0;
-        melody.forEach((item, i) => {
-          const fret = item[0], dur = item[1] || 0.75, stringNo = item[2] === undefined ? 5 : item[2];
-          steps.push({ b: beat, m: GUITAR_OPEN_MIDI[stringNo] + fret, d: dur, h: stringNo <= 1 ? 'lh' : 'rh', v: 0.82, str: stringNo, fret });
-          beat += item[3] || 1;
-          if (i % 4 === 0) {
-            const bassString = i % 8 === 0 ? 0 : 1;
-            const bassFret = [0, 3, 5, 7][Math.floor(i / 4) % 4];
-            steps.push({ b: Math.max(0, beat - 0.85), m: GUITAR_OPEN_MIDI[bassString] + bassFret, d: 0.8, h: 'lh', v: 0.58, str: bassString, fret: bassFret });
-          }
-        });
-        const chords = chordNames.map((ch, i) => ({ time: i * Math.max(2, (beat * 60 / bpm) / chordNames.length), section: `セクション${i + 1}`, chord: ch, tab: 'メロディとベースのタイミングを合わせる' }));
-        return { id, title, subtitle: `Guitar • ${subtitle}`, tone: 'cleanGuitar', chords, data: buildSequenceFromSteps(bpm, steps) };
-      }
-
+      // Built-in MIDI library: 20 songs total (10 Piano + 10 Guitar)
       const CLASSICS = [
+        // ==================== PIANO (10 songs) ====================
         // 1. Turkish March
         (() => {
           const s = [];
           [[0,71,.25],[.25,69,.25],[.5,68,.25],[.75,69,.25],[1,72,1],[2,74,.25],[2.25,72,.25],[2.5,71,.25],[2.75,72,.25],[3,76,1],[4,77,.25],[4.25,76,.25],[4.5,75,.25],[4.75,76,.25],[5,83,.25],[5.25,81,.25],[5.5,80,.25],[5.75,81,.25],[6,83,.25],[6.25,81,.25],[6.5,80,.25],[6.75,81,.25],[7,84,1],[8,81,.5],[8.5,84,.5],[9,79,.5],[9.5,81,.5],[10,76,.5],[10.5,79,.5],[11,74,.5],[11.5,76,.5],[12,72,.5],[12.5,71,.5],[13,69,1.5]].forEach(([b,m,d])=>s.push({b,m,d,h:'rh'}));
           [1,3,5,7,9,11,13,14].forEach((b,idx)=>{ const r=(idx===5||idx===6)?52:57; const c=r===52?[56,59]:[60,64]; s.push({b,m:r,d:.45,h:'lh',v:.65}); c.forEach(x=>s.push({b:b+.5,m:x,d:.4,h:'lh',v:.55})); });
-          return { id:'c-turkish', title:'モーツァルト「トルコ行進曲」', subtitle:'Piano / Keyboard • 軽快な16分音符モチーフ', tone:'piano', chords:[{time:0,section:'テーマA',chord:'Am',tab:'シ-ラ-ソ#-ラ-ド'},{time:4.1,section:'展開',chord:'E7',tab:'ドミナント進行で駆け上がる'},{time:6.8,section:'解決',chord:'Am',tab:'Aマイナーへ着地'}], data:buildSequenceFromSteps(116,s) };
+          return { id:'c-turkish', category:'piano', title:'モーツァルト「トルコ行進曲」', subtitle:'Piano • 軽快な16分音符モチーフ', tone:'piano', chords:[{time:0,section:'テーマA',chord:'Am',tab:'シ-ラ-ソ#-ラ-ド'},{time:4.1,section:'展開',chord:'E7',tab:'ドミナント進行で駆け上がる'},{time:6.8,section:'解決',chord:'Am',tab:'Aマイナーへ着地'}], data:buildSequenceFromSteps(116,s) };
         })(),
         // 2. Maiden's Prayer
-        { id:'c-maiden', title:'バダジェフスカ「乙女の祈り」', subtitle:'Piano / Keyboard • 華やかな上昇アルペジオ', tone:'piano', chords:[{time:0,section:'メイン',chord:'C',tab:'ド-ミ-ソ-ドと上昇'},{time:2.8,section:'広がり',chord:'F',tab:'ファ-ラ-ド-ファ'},{time:5.7,section:'橋渡し',chord:'G7',tab:'ソ-シ-レ-ファ'},{time:8.5,section:'解決',chord:'C',tab:'柔らかく和音で着地'}], data:buildSequenceFromSteps(84,[{b:0,m:48,d:1.5,h:'lh'},{b:0,m:60,d:.5,h:'rh'},{b:.5,m:64,d:.5,h:'rh'},{b:1,m:67,d:.5,h:'rh'},{b:1.5,m:72,d:.5,h:'rh'},{b:2,m:55,d:1.5,h:'lh'},{b:2,m:76,d:1,h:'rh'},{b:3,m:74,d:.5,h:'rh'},{b:3.5,m:72,d:.5,h:'rh'},{b:4,m:53,d:1.5,h:'lh'},{b:4,m:65,d:.5,h:'rh'},{b:4.5,m:69,d:.5,h:'rh'},{b:5,m:72,d:.5,h:'rh'},{b:5.5,m:77,d:.5,h:'rh'},{b:6,m:60,d:1.5,h:'lh'},{b:6,m:76,d:1,h:'rh'},{b:7,m:74,d:1,h:'rh'},{b:8,m:55,d:1.5,h:'lh'},{b:8,m:67,d:.5,h:'rh'},{b:8.5,m:71,d:.5,h:'rh'},{b:9,m:74,d:.5,h:'rh'},{b:9.5,m:77,d:.5,h:'rh'},{b:10,m:59,d:1.5,h:'lh'},{b:10,m:76,d:.5,h:'rh'},{b:10.5,m:74,d:.5,h:'rh'},{b:11,m:71,d:1,h:'rh'},{b:12,m:48,d:2,h:'lh'},{b:12,m:55,d:2,h:'lh'},{b:12,m:64,d:2,h:'rh'},{b:12,m:67,d:2,h:'rh'},{b:12,m:72,d:2.5,h:'rh'}]) },
+        { id:'c-maiden', category:'piano', title:'バダジェフスカ「乙女の祈り」', subtitle:'Piano • 華やかな上昇アルペジオ', tone:'piano', chords:[{time:0,section:'メイン',chord:'C',tab:'ド-ミ-ソ-ドと上昇'},{time:2.8,section:'広がり',chord:'F',tab:'ファ-ラ-ド-ファ'},{time:5.7,section:'橋渡し',chord:'G7',tab:'ソ-シ-レ-ファ'},{time:8.5,section:'解決',chord:'C',tab:'柔らかく和音で着地'}], data:buildSequenceFromSteps(84,[{b:0,m:48,d:1.5,h:'lh'},{b:0,m:60,d:.5,h:'rh'},{b:.5,m:64,d:.5,h:'rh'},{b:1,m:67,d:.5,h:'rh'},{b:1.5,m:72,d:.5,h:'rh'},{b:2,m:55,d:1.5,h:'lh'},{b:2,m:76,d:1,h:'rh'},{b:3,m:74,d:.5,h:'rh'},{b:3.5,m:72,d:.5,h:'rh'},{b:4,m:53,d:1.5,h:'lh'},{b:4,m:65,d:.5,h:'rh'},{b:4.5,m:69,d:.5,h:'rh'},{b:5,m:72,d:.5,h:'rh'},{b:5.5,m:77,d:.5,h:'rh'},{b:6,m:60,d:1.5,h:'lh'},{b:6,m:76,d:1,h:'rh'},{b:7,m:74,d:1,h:'rh'},{b:8,m:55,d:1.5,h:'lh'},{b:8,m:67,d:.5,h:'rh'},{b:8.5,m:71,d:.5,h:'rh'},{b:9,m:74,d:.5,h:'rh'},{b:9.5,m:77,d:.5,h:'rh'},{b:10,m:59,d:1.5,h:'lh'},{b:10,m:76,d:.5,h:'rh'},{b:10.5,m:74,d:.5,h:'rh'},{b:11,m:71,d:1,h:'rh'},{b:12,m:48,d:2,h:'lh'},{b:12,m:55,d:2,h:'lh'},{b:12,m:64,d:2,h:'rh'},{b:12,m:67,d:2,h:'rh'},{b:12,m:72,d:2.5,h:'rh'}]) },
         // 3. Für Elise
         (() => {
           const s = [];
           [[0,76,.5],[.5,75,.5],[1,76,.5],[1.5,75,.5],[2,76,.5],[2.5,71,.5],[3,74,.5],[3.5,72,.5],[4,69,1.4],[5.5,60,.5],[6,64,.5],[6.5,69,.5],[7,71,1.4],[8.5,64,.5],[9,68,.5],[9.5,71,.5],[10,72,1.4],[11.5,64,.5],[12,76,.5],[12.5,75,.5],[13,76,.5],[13.5,75,.5],[14,76,.5],[14.5,71,.5],[15,74,.5],[15.5,72,.5],[16,69,2]].forEach(([b,m,d])=>s.push({b,m,d,h:'rh'}));
           [[4,45,.5],[4.5,52,.5],[5,57,.5],[7,40,.5],[7.5,52,.5],[8,56,.5],[10,45,.5],[10.5,52,.5],[11,57,.5],[16,45,.6],[16.5,52,.6],[17,57,1.2]].forEach(([b,m,d])=>s.push({b,m,d,h:'lh',v:.65}));
-          return { id:'c-elise', title:'ベートーヴェン「エリーゼのために」', subtitle:'Piano / Keyboard • 永遠の名曲冒頭テーマ', tone:'piano', chords:[{time:0,section:'冒頭',chord:'Am',tab:'ミ-レ#-ミ-レ#-ミ-シ-レ-ド-ラ'},{time:3.9,section:'中間',chord:'E7',tab:'左手：ミ-ミ-ソ#'},{time:6.7,section:'再現',chord:'Am',tab:'再びメインモチーフへ'}], data:buildSequenceFromSteps(108,s) };
+          return { id:'c-elise', category:'piano', title:'ベートーヴェン「エリーゼのために」', subtitle:'Piano • 永遠の名曲冒頭テーマ', tone:'piano', chords:[{time:0,section:'冒頭',chord:'Am',tab:'ミ-レ#-ミ-レ#-ミ-シ-レ-ド-ラ'},{time:3.9,section:'中間',chord:'E7',tab:'左手：ミ-ミ-ソ#'},{time:6.7,section:'再現',chord:'Am',tab:'再びメインモチーフへ'}], data:buildSequenceFromSteps(108,s) };
         })(),
         // 4. Canon in D
         (() => {
           const s = [];
           [{bass:50,rh:[66,69,74]},{bass:57,rh:[64,69,73]},{bass:59,rh:[62,66,71]},{bass:54,rh:[61,66,69]},{bass:55,rh:[62,67,71]},{bass:50,rh:[62,66,69]},{bass:55,rh:[62,67,71]},{bass:57,rh:[64,69,73]}].forEach((p,i)=>{ const b0=i*2; s.push({b:b0,m:p.bass,d:1.9,h:'lh',v:.72}); s.push({b:b0,m:p.rh[2],d:.9,h:'rh',v:.85}); s.push({b:b0+.5,m:p.rh[1],d:.6,h:'rh',v:.65}); s.push({b:b0+1,m:p.rh[0],d:.6,h:'rh',v:.65}); s.push({b:b0+1.5,m:p.rh[1],d:.5,h:'rh',v:.7}); });
-          return { id:'c-canon', title:'パッヘルベル「カノン (Canon in D)」', subtitle:'Keyboard & Guitar • 王道コード進行の基礎', tone:'epiano', chords:[{time:0,section:'前半',chord:'D',tab:'D → A → Bm → F#m'},{time:6.3,section:'後半',chord:'G',tab:'G → D → G → A'}], data:buildSequenceFromSteps(76,s) };
+          return { id:'c-canon', category:'piano', title:'パッヘルベル「カノン (Canon in D)」', subtitle:'Piano / Keyboard • 王道コード進行の基礎', tone:'epiano', chords:[{time:0,section:'前半',chord:'D',tab:'D → A → Bm → F#m'},{time:6.3,section:'後半',chord:'G',tab:'G → D → G → A'}], data:buildSequenceFromSteps(76,s) };
         })(),
-        // 5. Chopin - Nocturne Op.9-2 (NEW Piano Classic)
+        // 5. Chopin - Nocturne Op.9-2
         (() => {
           const s = [];
-          // Simple playable Eb major style arrangement (transposed to C/Am feel or Eb)
           const bars = [
-            { lh:[51,55,58], rh:[[0.5,70,2.2],[2.7,67,0.3],[3,67,2.0]] }, // Eb
-            { lh:[51,55,60], rh:[[0,65,1.2],[1.2,63,0.6],[1.8,62,1.2],[3,63,2.0]] }, // Cm/Eb
-            { lh:[46,53,58], rh:[[0,62,1.0],[1,63,0.5],[1.5,65,1.0],[2.5,67,1.5]] }, // Bb
-            { lh:[51,55,58], rh:[[0,67,2.5],[2.5,63,0.5],[3,62,1.0]] }  // Eb
+            { lh:[51,55,58], rh:[[0.5,70,2.2],[2.7,67,0.3],[3,67,2.0]] },
+            { lh:[51,55,60], rh:[[0,65,1.2],[1.2,63,0.6],[1.8,62,1.2],[3,63,2.0]] },
+            { lh:[46,53,58], rh:[[0,62,1.0],[1,63,0.5],[1.5,65,1.0],[2.5,67,1.5]] },
+            { lh:[51,55,58], rh:[[0,67,2.5],[2.5,63,0.5],[3,62,1.0]] }
           ];
           bars.forEach((bar, i) => {
             const b0 = i * 4;
             bar.lh.forEach((m, j) => s.push({ b: b0 + j * 1.2, m, d: 1.4, h: 'lh', v: 0.6 }));
             bar.rh.forEach(([off, m, d]) => s.push({ b: b0 + off, m, d, h: 'rh', v: 0.85 }));
           });
-          return { id:'c-nocturne', title:'ショパン「ノクターン 第2番 (Op.9-2)」', subtitle:'Piano • 優美なレガートと歌う右手の旋律', tone:'piano', chords:[{time:0,section:'主題',chord:'Eb',tab:'シ♭からソへ優しく歌い出す'},{time:4.0,section:'揺らぎ',chord:'Cm',tab:'左手の三連符アルペジオ'},{time:8.0,section:'展開',chord:'Bb',tab:'音階を上り下り'},{time:12.0,section:'終止',chord:'Eb',tab:'静かに着地'}], data:buildSequenceFromSteps(62,s) };
+          return { id:'c-nocturne', category:'piano', title:'ショパン「ノクターン 第2番 (Op.9-2)」', subtitle:'Piano • 優美なレガートと歌う右手の旋律', tone:'piano', chords:[{time:0,section:'主題',chord:'Eb',tab:'シ♭からソへ優しく歌い出す'},{time:4.0,section:'揺らぎ',chord:'Cm',tab:'左手の三連符アルペジオ'},{time:8.0,section:'展開',chord:'Bb',tab:'音階を上り下り'},{time:12.0,section:'終止',chord:'Eb',tab:'静かに着地'}], data:buildSequenceFromSteps(62,s) };
         })(),
-        // 6. Debussy - Clair de Lune (NEW Piano Classic)
+        // 6. Debussy - Clair de Lune
         (() => {
           const s = [];
           const motif = [
@@ -1166,9 +1187,9 @@
             [12,44,3.5,'lh'],[12,51,3.5,'lh'],[12.5,60,2.5,'rh']
           ];
           motif.forEach(([b,m,d,h]) => s.push({ b, m, d, h, v: h==='lh'?0.58:0.8 }));
-          return { id:'c-clair', title:'ドビュッシー「月の光 (Clair de Lune)」', subtitle:'Piano • 幻想的な響きとペダルワーク', tone:'piano', chords:[{time:0,section:'冒頭',chord:'Db',tab:'静謐な和音からソ#を響かせる'},{time:4.0,section:'下降',chord:'F#m',tab:'柔らかく滑らかに下降'},{time:8.0,section:'余韻',chord:'Bbm7',tab:'弱音で繊細に'}], data:buildSequenceFromSteps(58,s) };
+          return { id:'c-clair', category:'piano', title:'ドビュッシー「月の光 (Clair de Lune)」', subtitle:'Piano • 幻想的な響きとペダルワーク', tone:'piano', chords:[{time:0,section:'冒頭',chord:'Db',tab:'静謐な和音からソ#を響かせる'},{time:4.0,section:'下降',chord:'F#m',tab:'柔らかく滑らかに下降'},{time:8.0,section:'余韻',chord:'Bbm7',tab:'弱音で繊細に'}], data:buildSequenceFromSteps(58,s) };
         })(),
-        // 7. Beethoven - Moonlight Sonata 1st mvt (NEW Piano Classic)
+        // 7. Beethoven - Moonlight Sonata 1st mvt
         (() => {
           const s = [];
           const prog = [
@@ -1184,14 +1205,14 @@
             }
           });
           s.push({ b:12, m:69, d:2.2, h:'rh', v:0.85 });
-          return { id:'c-moonlight', title:'ベートーヴェン「月光ソナタ 第1楽章」', subtitle:'Piano • 瞑想的な3連符アルペジオ', tone:'piano', chords:[{time:0,section:'導入',chord:'C#m',tab:'ソ#-ド#-ミの3連符を均一に'},{time:4.6,section:'転回',chord:'C#m7',tab:'ベース音が半音ずつ下降'},{time:9.2,section:'展開',chord:'A',tab:'AメジャーからDへの切ない響き'}], data:buildSequenceFromSteps(52,s) };
+          return { id:'c-moonlight', category:'piano', title:'ベートーヴェン「月光ソナタ 第1楽章」', subtitle:'Piano • 瞑想的な3連符アルペジオ', tone:'piano', chords:[{time:0,section:'導入',chord:'C#m',tab:'ソ#-ド#-ミの3連符を均一に'},{time:4.6,section:'転回',chord:'C#m7',tab:'ベース音が半音ずつ下降'},{time:9.2,section:'展開',chord:'A',tab:'AメジャーからDへの切ない響き'}], data:buildSequenceFromSteps(52,s) };
         })(),
-        // 8. Satie - Gymnopédie No.1 (NEW Piano Classic)
+        // 8. Satie - Gymnopédie No.1
         (() => {
           const s = [];
           const chords = [
-            { b:0, bass:43, ch:[59,62,66] }, // Gmaj7
-            { b:3, bass:38, ch:[57,61,66] }, // Dmaj7
+            { b:0, bass:43, ch:[59,62,66] },
+            { b:3, bass:38, ch:[57,61,66] },
             { b:6, bass:43, ch:[59,62,66] },
             { b:9, bass:38, ch:[57,61,66] }
           ];
@@ -1201,18 +1222,43 @@
           });
           const mel = [[3,78,1],[4,81,1],[5,79,1],[6,78,1],[7,73,1],[8,71,1],[9,73,1],[10,74,1],[11,69,2]];
           mel.forEach(([b,m,d]) => s.push({ b, m, d, h:'rh', v:0.82 }));
-          return { id:'c-gymno', title:'サティ「ジムノペディ 第1番」', subtitle:'Piano • 浮遊感のあるワルツ伴奏', tone:'epiano', chords:[{time:0,section:'前奏',chord:'Gmaj7',tab:'左手でゆったりとGmaj7→Dmaj7'},{time:3.0,section:'旋律',chord:'Dmaj7',tab:'右手は力まず素直なタッチで'},{time:6.0,section:'循環',chord:'Gmaj7',tab:'3拍子の揺れをキープ'}], data:buildSequenceFromSteps(68,s) };
+          return { id:'c-gymno', category:'piano', title:'サティ「ジムノペディ 第1番」', subtitle:'Piano • 浮遊感のあるワルツ伴奏', tone:'epiano', chords:[{time:0,section:'前奏',chord:'Gmaj7',tab:'左手でゆったりとGmaj7→Dmaj7'},{time:3.0,section:'旋律',chord:'Dmaj7',tab:'右手は力まず素直なタッチで'},{time:6.0,section:'循環',chord:'Gmaj7',tab:'3拍子の揺れをキープ'}], data:buildSequenceFromSteps(68,s) };
         })(),
-        // 9. Bach - Air on the G String (NEW Piano/Keyboard Classic)
+        // 9. Bach - Air on the G String
         (() => {
           const s = [];
           const bass = [43,42,40,38,36,35,33,38];
           bass.forEach((m,i) => s.push({ b:i*2, m, d:1.9, h:'lh', v:0.66 }));
           const rh = [[0,71,3.5],[3.5,71,0.5],[4,72,0.5],[4.5,69,0.5],[5,74,2.5],[7.5,72,0.5],[8,71,1.0],[9,69,1.0],[10,67,2.0],[12,66,2.0],[14,67,2.0]];
           rh.forEach(([b,m,d]) => s.push({ b, m, d, h:'rh', v:0.82 }));
-          return { id:'c-air', title:'バッハ「G線上のアリア」', subtitle:'Piano / Keyboard • 伸びやかな旋律と歩くベース', tone:'piano', chords:[{time:0,section:'主題',chord:'G',tab:'ベースがG-F#-E-Dと順次下降'},{time:4.0,section:'展開',chord:'C',tab:'シからド-ラ-レへと大きく歌う'},{time:8.0,section:'終止',chord:'D7',tab:'穏やかにGへ帰結'}], data:buildSequenceFromSteps(54,s) };
+          return { id:'c-air', category:'piano', title:'バッハ「G線上のアリア」', subtitle:'Piano • 伸びやかな旋律と歩くベース', tone:'piano', chords:[{time:0,section:'主題',chord:'G',tab:'ベースがG-F#-E-Dと順次下降'},{time:4.0,section:'展開',chord:'C',tab:'シからド-ラ-レへと大きく歌う'},{time:8.0,section:'終止',chord:'D7',tab:'穏やかにGへ帰結'}], data:buildSequenceFromSteps(54,s) };
         })(),
-        // 10. Romance Anónimo (Guitar)
+        // 10. Bach - Prelude in C Major (BWV 846) [NEW Piano #10]
+        (() => {
+          const s = [];
+          const bars = [
+            [48,52,55,60,64], // C
+            [48,50,57,62,65], // Dm7/C
+            [47,50,55,62,65], // G7/B
+            [48,52,55,60,64], // C
+            [48,52,57,64,69], // Am/C
+            [48,50,54,57,62], // D7/C
+            [47,50,55,62,67], // G/B
+            [48,52,55,60,64]  // C
+          ];
+          bars.forEach((notes, bi) => {
+            const b0 = bi * 2;
+            const pattern = [0,1,2,3,4,2,3,4];
+            pattern.forEach((ni, step) => {
+              const m = notes[ni];
+              s.push({ b: b0 + step * 0.25, m, d: ni < 2 ? 1.8 : 0.45, h: ni < 2 ? 'lh' : 'rh', v: ni === 0 ? 0.72 : 0.65 });
+            });
+          });
+          return { id:'c-bach-prelude', category:'piano', title:'バッハ「プレリュード ハ長調 (BWV 846)」', subtitle:'Piano • 平均律第1番・美しい分散和音の定番', tone:'piano', chords:[{time:0,section:'導入',chord:'C',tab:'ド-ミ-ソ-ド-ミを均等な16分音符で'},{time:1.7,section:'進行',chord:'Dm7',tab:'ベースCを保ったままDm7へ'},{time:3.4,section:'転回',chord:'G7',tab:'左手シ→ドへの滑らかな進行'},{time:6.8,section:'展開',chord:'Am',tab:'Am→D7→G→Cと美しく循環'}], data:buildSequenceFromSteps(70,s) };
+        })(),
+
+        // ==================== GUITAR (10 songs) ====================
+        // 11. Romance Anónimo
         (() => {
           const s = []; let beat = 0;
           [{bassStr:0,bassFret:0,frets:[7,7,7]},{bassStr:0,bassFret:0,frets:[7,5,3]},{bassStr:0,bassFret:0,frets:[3,2,0]},{bassStr:0,bassFret:0,frets:[0,3,7]},{bassStr:0,bassFret:0,frets:[12,12,12]},{bassStr:1,bassFret:0,frets:[12,10,8]},{bassStr:1,bassFret:0,frets:[8,7,5]},{bassStr:1,bassFret:2,frets:[7,8,7]}].forEach(bar=>{
@@ -1224,32 +1270,178 @@
               beat+=1;
             });
           });
-          return { id:'c-romance', title:'スペイン民謡「禁じられた遊び」', subtitle:'Guitar • 正確な1弦メロディ＆アルペジオ運指', tone:'cleanGuitar', chords:[{time:0,section:'主題1',chord:'Em',tab:'1弦 7-7-7 | 7-5-3 | 3-2-0 | 0-3-7'},{time:7.5,section:'高音部',chord:'Em',tab:'1弦 12Fへスライド'},{time:9.4,section:'展開',chord:'Am',tab:'5弦開放ベース：12-10-8 | 8-7-5'},{time:13.1,section:'緊張',chord:'B7',tab:'5弦2Fベース：7-8-7'}], data:buildSequenceFromSteps(96,s) };
+          return { id:'g-romance', category:'guitar', title:'スペイン民謡「禁じられた遊び」', subtitle:'Guitar • 正確な1弦メロディ＆アルペジオ運指', tone:'cleanGuitar', chords:[{time:0,section:'主題1',chord:'Em',tab:'1弦 7-7-7 | 7-5-3 | 3-2-0 | 0-3-7'},{time:7.5,section:'高音部',chord:'Em',tab:'1弦 12Fへスライド'},{time:9.4,section:'展開',chord:'Am',tab:'5弦開放ベース：12-10-8 | 8-7-5'},{time:13.1,section:'緊張',chord:'B7',tab:'5弦2Fベース：7-8-7'}], data:buildSequenceFromSteps(96,s) };
         })(),
-        // 11. Bach Prelude in C major (Piano)
+        // 12. Tárrega - Recuerdos de la Alhambra [NEW Guitar #2]
         (() => {
-          const seq = [];
-          const chords = [[48,55,60,64,67],[43,55,59,62,67],[41,53,57,60,65],[36,52,55,60,64]];
-          chords.forEach((notes, bar) => notes.forEach((m, i) => seq.push({ b: bar * 4 + i * 0.5, m, d: 0.42, h: i === 0 ? 'lh' : 'rh', v: i === 0 ? 0.62 : 0.76 })));
-          return { id:'c-prelude', title:'バッハ「平均律クラヴィーア曲集 プレリュード」', subtitle:'Piano • 分散和音の基礎練習', tone:'piano', chords:[{time:0,section:'前半',chord:'C',tab:'均等な音量で分散和音'},{time:7.5,section:'展開',chord:'G7',tab:'指をなめらかに移動'},{time:15,section:'終止',chord:'C',tab:'響きを保って着地'}], data:buildSequenceFromSteps(84,seq) };
+          const s = [];
+          const phrases = [
+            { bass:[1,0], mel:[5,0], mid:[4,1] }, // Am (E4 on 1st open)
+            { bass:[1,0], mel:[5,1], mid:[4,1] }, // F4
+            { bass:[1,0], mel:[5,0], mid:[4,1] }, // E4
+            { bass:[0,0], mel:[4,3], mid:[3,1] }, // E7 (D4 on 2nd 3F)
+            { bass:[0,0], mel:[4,1], mid:[3,1] }, // C4
+            { bass:[1,0], mel:[4,0], mid:[3,2] }, // B3 -> Am
+            { bass:[1,0], mel:[5,5], mid:[4,5] }, // A4 (1st 5F)
+            { bass:[1,0], mel:[5,3], mid:[4,5] }  // G4 (1st 3F)
+          ];
+          phrases.forEach((p, idx) => {
+            const b0 = idx * 1.5;
+            s.push({ b:b0, m:GUITAR_OPEN_MIDI[p.bass[0]]+p.bass[1], d:1.4, h:'lh', v:0.78, str:p.bass[0], fret:p.bass[1] });
+            // Tremolo a-m-i on melody string
+            [0.25, 0.55, 0.85, 1.15].forEach(off => {
+              s.push({ b:b0+off, m:GUITAR_OPEN_MIDI[p.mel[0]]+p.mel[1], d:0.35, h:'rh', v:0.84, str:p.mel[0], fret:p.mel[1] });
+            });
+            s.push({ b:b0+0.75, m:GUITAR_OPEN_MIDI[p.mid[0]]+p.mid[1], d:0.65, h:'lh', v:0.55, str:p.mid[0], fret:p.mid[1] });
+          });
+          return { id:'g-alhambra', category:'guitar', title:'タルレガ「アルハンブラの思い出」', subtitle:'Guitar • トレモロ奏法と美しいAmアルペジオ', tone:'cleanGuitar', chords:[{time:0,section:'導入',chord:'Am',tab:'親指5弦開放＋1弦をa-m-iで均一にトレモロ'},{time:3.6,section:'切替',chord:'E7',tab:'6弦開放ベース＋2弦3F→1F'},{time:7.2,section:'展開',chord:'Am',tab:'ハイポジション5F→3Fへ伸びやかに'}], data:buildSequenceFromSteps(76,s) };
         })(),
-        // 12-20. Guitar repertoire (public-domain/traditional melodies and study)
-        makeGuitarClassic('c-greensleeves','イングランド民謡「グリーンスリーブス」','ゆったりした旋律とベース',82,[[0,1],[3,1],[5,1],[7,1],[8,1],[7,1],[5,1],[3,1],[0,1],[2,1],[3,1],[5,1],[3,1],[2,1],[0,2]],['Am','G','Am','E7']),
-        makeGuitarClassic('c-amazing','賛美歌「アメイジング・グレイス」','歌うような単音メロディ',76,[[0,1],[5,1],[9,1],[5,1],[9,1],[7,1],[5,1],[2,1],[0,2],[5,1],[9,1],[12,1],[9,1],[7,2]],['G','C','G','D']),
-        makeGuitarClassic('c-scarborough','イングランド民謡「スカボロー・フェア」','アルペジオと旋律の分離',72,[[0,1],[2,1],[3,1],[7,1],[5,1],[3,1],[2,1],[0,2],[3,1],[5,1],[7,1],[10,1],[7,1],[5,2]],['Am','G','Am','Em']),
-        makeGuitarClassic('c-joy-guitar','ベートーヴェン「歓喜の歌」ギター版','開放弦を使った基礎メロディ',104,[[0,1],[0,1],[2,1],[3,1],[3,1],[2,1],[0,1],[7,1],[5,1],[5,1],[3,1],[2,1],[2,1],[0,2]],['D','G','D','A']),
-        makeGuitarClassic('c-minuet','バッハ「メヌエット」ギター版','三拍子のリズム練習',92,[[7,1],[5,1],[7,1],[9,1],[10,1],[9,1],[7,1],[5,1],[3,1],[5,1],[7,1],[5,1],[3,2]],['G','D','G','D']),
-        makeGuitarClassic('c-bourree','バッハ「ブーレ ホ短調」ギター版','低音と高音の受け渡し',112,[[0,.5],[2,.5],[3,.5],[5,.5],[7,1],[5,.5],[3,.5],[2,.5],[0,1],[7,.5],[8,.5],[10,.5],[12,1],[10,.5],[8,.5],[7,1]],['Em','B7','Em','B7']),
-        makeGuitarClassic('c-saints','アメリカ民謡「聖者の行進」','ブルース風のリズム練習',108,[[0,1],[0,1],[3,1],[5,1],[0,1],[0,1],[3,1],[5,1],[0,1],[0,1],[3,1],[5,1],[3,1],[0,2]],['C','C','G7','C']),
-        makeGuitarClassic('c-rising','トラディショナル「ハウス・オブ・ザ・ライジング・サン」','分散和音の反復練習',96,[[0,.5],[3,.5],[5,.5],[8,.5],[5,.5],[3,.5],[0,.5],[3,.5],[1,.5],[5,.5],[8,.5],[5,.5],[1,.5],[5,.5],[8,.5],[5,.5]],['Am','C','D','F']),
-        makeGuitarClassic('c-fingerstyle','オリジナル「フィンガースタイル練習曲」','ベース・内声・旋律の独立',88,[[0,1,5],[3,1,4],[5,1,3],[7,1,2],[5,1,3],[3,1,4],[0,1,5],[2,1,4],[3,1,5],[5,1,4],[7,1,3],[10,1,2],[7,1,3],[5,1,4],[3,1,5],[0,2,4]],['Am','F','C','E7'])
+        // 13. Bach - Bourrée in E minor (BWV 996) [NEW Guitar #3]
+        (() => {
+          const s = [];
+          const upper = [
+            [0,5,0,.5],[.5,5,2,.5],[1,5,3,1],[2,5,2,.5],[2.5,5,0,.5],[3,4,4,1],[4,4,2,.5],[4.5,4,4,.5],[5,5,0,1],[6,4,3,.5],[6.5,4,1,.5],[7,4,0,1],[8,3,2,.5],[8.5,4,0,.5],[9,4,1,1],[10,4,0,.5],[10.5,3,2,.5],[11,3,0,2]
+          ];
+          const lower = [
+            [1,0,0,1],[2,0,3,1],[3,1,2,1],[4,1,0,1],[5,0,3,1],[6,0,2,1],[7,0,0,1],[8,1,0,1],[9,1,2,1],[10,1,3,1],[11,0,0,2]
+          ];
+          upper.forEach(([b,str,fret,d]) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h:'rh', v:0.86, str, fret }));
+          lower.forEach(([b,str,fret,d]) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h:'lh', v:0.72, str, fret }));
+          return { id:'g-bourree', category:'guitar', title:'バッハ「ブーレ ホ短調 (BWV 996)」', subtitle:'Guitar • クラシック＆ロックギタリスト必修の2声名曲', tone:'cleanGuitar', chords:[{time:0,section:'主題',chord:'Em',tab:'1弦0-2-3Fと6弦ベースの独立した動き'},{time:2.8,section:'経過',chord:'G',tab:'ベースがG→B→Aと歩く'},{time:5.6,section:'解決',chord:'Em',tab:'開放弦を活かして滑らかに'}], data:buildSequenceFromSteps(112,s) };
+        })(),
+        // 14. Sor - Study in B minor (Op.35-22 "Moonlight") [NEW Guitar #4]
+        (() => {
+          const s = [];
+          const bars = [
+            { bass:[1,2], m1:[3,4], m2:[4,3] }, // Bm
+            { bass:[1,2], m1:[3,4], m2:[4,2] }, // Bm/A# feel
+            { bass:[0,0], m1:[3,0], m2:[4,0] }, // Em
+            { bass:[0,2], m1:[3,3], m2:[4,2] }, // F#7
+            { bass:[1,2], m1:[3,4], m2:[4,3] }, // Bm
+            { bass:[2,0], m1:[3,2], m2:[4,3] }, // D
+            { bass:[0,2], m1:[3,3], m2:[4,2] }, // F#7
+            { bass:[1,2], m1:[3,4], m2:[4,3] }  // Bm
+          ];
+          bars.forEach((bar, i) => {
+            const b0 = i * 1.5;
+            s.push({ b:b0, m:GUITAR_OPEN_MIDI[bar.bass[0]]+bar.bass[1], d:1.4, h:'lh', v:0.78, str:bar.bass[0], fret:bar.bass[1] });
+            s.push({ b:b0+0.5, m:GUITAR_OPEN_MIDI[bar.m1[0]]+bar.m1[1], d:0.55, h:'rh', v:0.72, str:bar.m1[0], fret:bar.m1[1] });
+            s.push({ b:b0+1.0, m:GUITAR_OPEN_MIDI[bar.m2[0]]+bar.m2[1], d:0.55, h:'rh', v:0.86, str:bar.m2[0], fret:bar.m2[1] });
+          });
+          return { id:'g-sor-moon', category:'guitar', title:'ソル「月光（エチュード ロ短調 Op.35-22）」', subtitle:'Guitar • 3拍子アルペジオ＆メロディ浮き立たせ練習', tone:'cleanGuitar', chords:[{time:0,section:'導入',chord:'Bm',tab:'2フレットバレーを保ち中指・薬指でメロディ'},{time:2.5,section:'展開',chord:'Em',tab:'開放弦で響きを広げる'},{time:5.0,section:'緊張',chord:'F#7',tab:'6弦2Fから再びBmへ解決'}], data:buildSequenceFromSteps(72,s) };
+        })(),
+        // 15. Carcassi - Etude No.7 (Op.60-7) [NEW Guitar #5]
+        (() => {
+          const s = [];
+          const seq = [
+            { bass:[1,0], p:[[3,2],[4,1],[5,0]] }, // Am
+            { bass:[2,0], p:[[3,2],[4,3],[5,1]] }, // Dm
+            { bass:[0,0], p:[[3,1],[4,0],[5,0]] }, // E
+            { bass:[1,0], p:[[3,2],[4,1],[5,0]] }, // Am
+            { bass:[1,3], p:[[3,0],[4,1],[5,0]] }, // C
+            { bass:[0,3], p:[[3,0],[4,0],[5,3]] }, // G
+            { bass:[0,0], p:[[3,1],[4,3],[5,0]] }, // E7
+            { bass:[1,0], p:[[3,2],[4,1],[5,0]] }  // Am
+          ];
+          seq.forEach((bar, i) => {
+            const b0 = i * 2;
+            s.push({ b:b0, m:GUITAR_OPEN_MIDI[bar.bass[0]]+bar.bass[1], d:1.8, h:'lh', v:0.8, str:bar.bass[0], fret:bar.bass[1] });
+            const pat = [0,1,2,1, 0,1,2,1];
+            pat.forEach((pi, k) => {
+              const [str, fret] = bar.p[pi];
+              s.push({ b:b0 + k * 0.25, m:GUITAR_OPEN_MIDI[str]+fret, d:0.32, h:'rh', v:k===0||k===4?0.82:0.65, str, fret });
+            });
+          });
+          return { id:'g-carcassi7', category:'guitar', title:'カルカッシ「エチュード 第7番 (Op.60-7)」', subtitle:'Guitar • 基礎アルペジオ＆コードチェンジ強化', tone:'cleanGuitar', chords:[{time:0,section:'前半',chord:'Am',tab:'Am → Dm → E → Am の16分音符アルペジオ'},{time:5.2,section:'転調',chord:'C',tab:'C → G → E7 → Am へ滑らかに移動'}], data:buildSequenceFromSteps(92,s) };
+        })(),
+        // 16. Tárrega - Lágrima [NEW Guitar #6]
+        (() => {
+          const s = [];
+          const notes = [
+            // Bar 1: E major
+            [0,0,0,1.5,'lh'],[0,5,4,.5,'rh'],[.5,4,0,.5,'rh'],[1,5,2,.5,'rh'],[1.5,4,0,.5,'rh'],[2,5,0,.5,'rh'],[2.5,4,0,.5,'rh'],
+            // Bar 2: B7
+            [3,1,2,1.5,'lh'],[3,5,2,.5,'rh'],[3.5,4,0,.5,'rh'],[4,5,4,.5,'rh'],[4.5,4,0,.5,'rh'],[5,5,5,.5,'rh'],[5.5,4,0,.5,'rh'],
+            // Bar 3: A -> E
+            [6,1,0,1.5,'lh'],[6,5,5,.5,'rh'],[6.5,4,2,.5,'rh'],[7,5,4,.5,'rh'],[7.5,4,2,.5,'rh'],[8,5,2,.5,'rh'],[8.5,4,0,.5,'rh'],
+            // Bar 4: E cadence
+            [9,0,0,2.5,'lh'],[9,5,0,2.5,'rh'],[9,4,0,2.5,'rh'],[9,3,1,2.5,'rh']
+          ];
+          notes.forEach(([b,str,fret,d,h]) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h, v:h==='lh'?0.74:0.84, str, fret }));
+          return { id:'g-lagrima', category:'guitar', title:'タルレガ「ラグリマ（涙）」', subtitle:'Guitar • 2弦開放を活かした叙情的なクラシック小品', tone:'cleanGuitar', chords:[{time:0,section:'主題',chord:'E',tab:'1弦4F→2F→0Fと2弦開放を交互に弾く'},{time:2.5,section:'展開',chord:'B7',tab:'5弦2Fベースから1弦5Fへ'},{time:5.0,section:'終止',chord:'A',tab:'AからEメジャー和音で優しく締める'}], data:buildSequenceFromSteps(72,s) };
+        })(),
+        // 17. Blues Shuffle in A (Electric Guitar) [NEW Guitar #7]
+        (() => {
+          const s = [];
+          const riff = (b0, rootStr, fifthStr, baseFret) => {
+            [0, 0.66, 1, 1.66, 2, 2.66, 3, 3.66].forEach((off, i) => {
+              const f5 = (i === 2 || i === 3 || i === 6 || i === 7) ? baseFret + 4 : baseFret + 2;
+              const d = i % 2 === 0 ? 0.55 : 0.3;
+              s.push({ b:b0+off, m:GUITAR_OPEN_MIDI[rootStr]+baseFret, d, h:'lh', v:0.82, str:rootStr, fret:baseFret });
+              s.push({ b:b0+off, m:GUITAR_OPEN_MIDI[fifthStr]+f5, d, h:'rh', v:0.86, str:fifthStr, fret:f5 });
+            });
+          };
+          riff(0, 1, 2, 0); // A (5th open + 4th 2F/4F)
+          riff(4, 2, 3, 0); // D (4th open + 3rd 2F/4F)
+          riff(8, 1, 2, 0); // A
+          riff(12, 0, 1, 0); // E (6th open + 5th 2F/4F)
+          return { id:'g-blues-a', category:'guitar', title:'ブルース・シャッフル定番リフ (Key of A)', subtitle:'Electric Guitar • 3連ハネ感＆王道ブルース進行', tone:'odGuitar', chords:[{time:0,section:'A7',chord:'A7',tab:'5弦開放＋4弦2F→4Fをシャッフルで刻む'},{time:2.1,section:'D7',chord:'D7',tab:'4弦開放＋3弦2F→4Fへ移動'},{time:4.3,section:'A7',chord:'A7',tab:'再びA7へ戻る'},{time:6.4,section:'E7',chord:'E7',tab:'6弦開放＋5弦2F→4Fでターンアラウンド'}], data:buildSequenceFromSteps(112,s) };
+        })(),
+        // 18. Am Pentatonic Rock Lead (Electric Guitar) [NEW Guitar #8]
+        (() => {
+          const s = [];
+          const lick = [
+            // Ascending Am pentatonic box (5F-8F)
+            [0,0,5,.5],[.5,0,8,.5],[1,1,5,.5],[1.5,1,7,.5],[2,2,5,.5],[2.5,2,7,.5],[3,3,5,.5],[3.5,3,7,.5],
+            [4,4,5,.5],[4.5,4,8,.5],[5,5,5,.5],[5.5,5,8,1.0],
+            // Classic rock phrase & descent
+            [6.5,5,5,.5],[7,4,8,.5],[7.5,4,5,.5],[8,3,7,.5],[8.5,3,5,.5],[9,2,7,1.0],
+            [10,3,5,.5],[10.5,3,7,.5],[11,4,5,.5],[11.5,4,8,.5],[12,5,8,1.5],[13.5,5,5,2.0]
+          ];
+          lick.forEach(([b,str,fret,d]) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h:'rh', v:0.88, str, fret }));
+          [[0,1,0,3.8],[4,0,3,3.8],[8,0,1,3.8],[12,1,0,3.5]].forEach(([b,str,fret,d]) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h:'lh', v:0.6, str, fret }));
+          return { id:'g-penta-am', category:'guitar', title:'ペンタトニック・ロックリード練習 (Key of Am)', subtitle:'Electric Guitar • 5〜8Fボックス運指＆定番ソロフレーズ', tone:'odGuitar', chords:[{time:0,section:'上昇',chord:'Am',tab:'6弦5-8F → 5弦5-7F → 4弦5-7F → 3弦5-7F'},{time:2.2,section:'高音域',chord:'G',tab:'2弦5-8F → 1弦5-8Fをオルタネイトピッキング'},{time:4.4,section:'フレーズ',chord:'F',tab:'3弦7Fでチョーキング風に歌う'},{time:6.6,section:'着地',chord:'Am',tab:'1弦5F(A音)でビブラート解決'}], data:buildSequenceFromSteps(108,s) };
+        })(),
+        // 19. Hard Rock Power Chord Riff in Em (Electric Guitar) [NEW Guitar #9]
+        (() => {
+          const s = [];
+          const pc = (b, str, fret, d) => {
+            s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h:'lh', v:0.88, str, fret });
+            s.push({ b, m:GUITAR_OPEN_MIDI[str+1]+fret+2, d, h:'rh', v:0.86, str:str+1, fret:fret+2 });
+          };
+          // Em riff: E5 - E5 - G5 - A5 | E5 - E5 - D5 - B5
+          pc(0,0,0,.45); pc(.5,0,0,.45); pc(1,0,3,.9); pc(2,0,5,.9); pc(3,0,0,.9);
+          pc(4,0,0,.45); pc(4.5,0,0,.45); pc(5,1,5,.9); pc(6,1,3,.9); pc(7,1,2,1.0);
+          pc(8,0,0,.45); pc(8.5,0,0,.45); pc(9,0,3,.45); pc(9.5,0,5,.45); pc(10,0,7,.9); pc(11,0,5,.9);
+          pc(12,0,3,.9); pc(13,1,2,.9); pc(14,0,0,2.0);
+          return { id:'g-rock-em', category:'guitar', title:'パワーコード・ハードロックリフ (Key of Em)', subtitle:'Electric Guitar • 8分ダウンピッキング＆パワーコード移動', tone:'odGuitar', chords:[{time:0,section:'リフA',chord:'E5',tab:'E5(6弦0F) → G5(3F) → A5(5F)'},{time:1.7,section:'リフB',chord:'D5',tab:'5弦5F(D5) → 3F(C5) → 2F(B5)'},{time:3.4,section:'キメ',chord:'B5',tab:'力強いダウンピッキングでE5へ着地'}], data:buildSequenceFromSteps(140,s) };
+        })(),
+        // 20. Jazz II-V-I Walking & Comping in C (Electric Guitar) [NEW Guitar #10]
+        (() => {
+          const s = [];
+          const chordHit = (b, notes, d = 0.85) => notes.forEach(([str, fret]) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d, h:'rh', v:0.78, str, fret }));
+          const bassHit = (b, str, fret) => s.push({ b, m:GUITAR_OPEN_MIDI[str]+fret, d:0.9, h:'lh', v:0.76, str, fret });
+          // Bar 1: Dm7 (walking D-E-F-F#)
+          bassHit(0,1,5); bassHit(1,1,7); bassHit(2,1,8); bassHit(3,1,9);
+          chordHit(0, [[2,3],[3,5],[4,6]], 1.2); chordHit(2.5, [[2,3],[3,5],[4,6]], 0.7);
+          // Bar 2: G7 (walking G-A-B-F)
+          bassHit(4,0,3); bassHit(5,0,5); bassHit(6,0,7); bassHit(7,0,1);
+          chordHit(4, [[2,3],[3,4],[4,3]], 1.2); chordHit(6.5, [[2,3],[3,4],[4,3]], 0.7);
+          // Bar 3: Cmaj7 (walking C-D-E-G)
+          bassHit(8,1,3); bassHit(9,1,5); bassHit(10,1,7); bassHit(11,0,3);
+          chordHit(8, [[2,2],[3,4],[4,5]], 1.2); chordHit(10.5, [[2,2],[3,4],[4,5]], 0.7);
+          // Bar 4: A7 (walking A-G-F#-E)
+          bassHit(12,0,5); bassHit(13,0,3); bassHit(14,0,2); bassHit(15,0,0);
+          chordHit(12, [[2,5],[3,6],[4,5]], 1.4); chordHit(14.5, [[2,5],[3,6],[4,5]], 1.0);
+          return { id:'g-jazz-251', category:'guitar', title:'ジャズ II-V-I ウォーキング＆コンピング (Key of C)', subtitle:'Jazz Guitar • Dm7→G7→Cmaj7→A7 定番進行とコードボイシング', tone:'cleanGuitar', chords:[{time:0,section:'II (Dm7)',chord:'Dm7',tab:'4〜2弦のコンパクトなジャズボイシング'},{time:2.1,section:'V (G7)',chord:'G7',tab:'3度・7度の半音進行を意識'},{time:4.2,section:'I (Cmaj7)',chord:'Cmaj7',tab:'美しいメジャーセブンスの響き'},{time:6.3,section:'VI (A7)',chord:'A7',tab:'Dm7へ戻るドミナントモーション'}], data:buildSequenceFromSteps(114,s) };
+        })()
       ];
 
       const State = {
         source: 'youtube', view: 'both', isPlaying: false, speed: 1.0, duration: 0, currentTime: 0,
         loopEnabled: false, loopA: null, loopB: null, waveformPeaks: null, localFileName: '',
         ytPlayer: null, ytReady: false, ytVideoId: '', ytUrl: '', ytSongs: [], ytFilter: 'all', ytSearch: '', activeYtPresetId: null,
-        midiTrack: null, midiTone: 'piano', midiPlayStartCtx: 0, midiOffsetSec: 0, midiScheduledIdx: 0, activeMidiNotes: [],
+        midiTrack: null, midiTone: 'piano', midiFilter: 'all', midiPlayStartCtx: 0, midiOffsetSec: 0, midiScheduledIdx: 0, activeMidiNotes: [],
         selectedChord: findChord('Am'), pianoLabelMode: 'doremi',
         bookmarks: [{ id: 'bm1', time: 0, label: 'イントロ' }],
         prompter: [
@@ -1307,11 +1499,15 @@
           updateSeekUI(); syncPrompterToTime(target);
         },
         setSpeed(rate) {
-          const clamped = Math.max(0.5, Math.min(1.25, Number(rate) || 1));
+          // Clamp to 0.25x - 2.00x in exact 1% (0.01) increments
+          const clamped = Math.round(Math.max(0.25, Math.min(2.0, Number(rate) || 1)) * 100) / 100;
           if (State.source === 'midi' && State.isPlaying) { State.midiOffsetSec = this.getCurrentTime(); State.midiPlayStartCtx = AudioCore.ensure().currentTime; }
           State.speed = clamped;
           if (State.source === 'local') { applyPreservePitch(localAudio); localAudio.playbackRate = clamped; }
-          else if (State.source === 'youtube' && State.ytPlayer && State.ytReady) State.ytPlayer.setPlaybackRate(nearestYtRate(clamped));
+          else if (State.source === 'youtube' && State.ytPlayer && State.ytReady && typeof State.ytPlayer.setPlaybackRate === 'function') {
+            // Apply nearest rate supported by the active YouTube player (0.25x - 2.00x)
+            State.ytPlayer.setPlaybackRate(nearestYtRate(clamped));
+          }
           updateSpeedUI();
         },
         getCurrentTime() {
@@ -1328,7 +1524,16 @@
         }
       };
 
-      function nearestYtRate(r) { return [0.5, 0.75, 1, 1.25].reduce((p, c) => Math.abs(c - r) < Math.abs(p - r) ? c : p); }
+      function nearestYtRate(r) {
+        let rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+        if (State.ytPlayer && State.ytReady && typeof State.ytPlayer.getAvailablePlaybackRates === 'function') {
+          try {
+            const avail = State.ytPlayer.getAvailablePlaybackRates();
+            if (Array.isArray(avail) && avail.length) rates = avail;
+          } catch {}
+        }
+        return rates.reduce((p, c) => Math.abs(c - r) < Math.abs(p - r) ? c : p);
+      }
 
       function mainTick() {
         const cur = Transport.getCurrentTime(), dur = Transport.getDuration(); State.currentTime = cur; State.duration = dur;
@@ -1357,11 +1562,19 @@
         document.getElementById('seekProgress').style.width = `${State.duration > 0 ? Math.min(100, Math.max(0, (State.currentTime / State.duration) * 100)) : 0}%`;
       }
       function updateSpeedUI() {
-        document.getElementById('speedReadout').textContent = `${Math.round(State.speed * 100)}% (${State.speed.toFixed(2)}x)`;
-        document.getElementById('speedSlider').value = String(Math.round(State.speed * 100));
-        document.querySelectorAll('#speedPresets .chip-btn').forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - State.speed) < 0.01));
+        const pct = Math.round(State.speed * 100);
+        const readoutText = `${pct}% (${State.speed.toFixed(2)}x)`;
+        document.getElementById('speedReadout').textContent = readoutText;
+        document.getElementById('speedSlider').value = State.speed.toFixed(2);
+        const ytReadout = document.getElementById('ytSpeedReadout');
+        const ytSlider = document.getElementById('ytSpeedSlider');
+        const ytActualBadge = document.getElementById('ytActualRateBadge');
+        if (ytReadout) ytReadout.textContent = readoutText;
+        if (ytSlider) ytSlider.value = State.speed.toFixed(2);
+        document.querySelectorAll('#speedPresets .chip-btn').forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.speed) - State.speed) < 0.005));
         const ytRate = nearestYtRate(State.speed);
-        document.querySelectorAll('[data-ytspeed]').forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.ytspeed) - ytRate) < 0.01));
+        if (ytActualBadge) ytActualBadge.textContent = `実適用: ${ytRate.toFixed(2)}x`;
+        document.querySelectorAll('[data-ytspeed]').forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.ytspeed) - ytRate) < 0.005));
         refreshYtLaunchLinks();
       }
       function updateAbUI() {
@@ -1518,9 +1731,11 @@
 
       function renderClassicsGrid() {
         const grid = document.getElementById('classicsGrid'); if (!grid) return; grid.innerHTML = '';
-        CLASSICS.forEach(c => {
+        const list = CLASSICS.filter(c => State.midiFilter === 'all' || c.category === State.midiFilter);
+        list.forEach((c, idx) => {
           const card = document.createElement('button'); card.type = 'button'; card.className = `classic-card${State.midiTrack && State.midiTrack.id === c.id ? ' active' : ''}`;
-          card.innerHTML = `<div style="font-weight:800; font-size:0.88rem; color:var(--text-primary);">${escapeHtml(c.title)}</div><div style="font-size:0.74rem; color:var(--text-secondary);">${escapeHtml(c.subtitle)}</div>`;
+          const badge = c.category === 'guitar' ? '<span class="badge badge-amber">🎸 ギター</span>' : '<span class="badge badge-cyan">🎹 ピアノ</span>';
+          card.innerHTML = `<div class="classic-card-top"><span style="font-size:0.72rem; font-family:var(--font-mono); color:var(--text-muted);">#${idx + 1}</span>${badge}</div><div style="font-weight:800; font-size:0.86rem; color:var(--text-primary); line-height:1.35;">${escapeHtml(c.title)}</div><div style="font-size:0.73rem; color:var(--text-secondary);">${escapeHtml(c.subtitle)}</div>`;
           card.addEventListener('click', () => loadClassic(c.id)); grid.appendChild(card);
         });
       }
@@ -1777,8 +1992,19 @@
       });
       document.querySelectorAll('[data-ytspeed]').forEach(btn => btn.addEventListener('click', () => {
         const rate = Number(btn.dataset.ytspeed); Transport.setSpeed(rate);
-        if (State.ytPlayer && State.ytReady && typeof State.ytPlayer.setPlaybackRate === 'function') State.ytPlayer.setPlaybackRate(rate);
-        showToast(`YouTube再生速度を ${rate}x に設定しました`);
+        showToast(`再生速度を ${Math.round(rate * 100)}% (${rate.toFixed(2)}x) に設定しました`);
+      }));
+      // YouTube & Transport 1% step slider/button sync
+      document.getElementById('ytSpeedSlider').addEventListener('input', e => Transport.setSpeed(Number(e.target.value)));
+      document.getElementById('ytSpeedMinusBtn').addEventListener('click', () => Transport.setSpeed(State.speed - 0.01));
+      document.getElementById('ytSpeedPlusBtn').addEventListener('click', () => Transport.setSpeed(State.speed + 0.01));
+      document.getElementById('speedMinusBtn').addEventListener('click', () => Transport.setSpeed(State.speed - 0.01));
+      document.getElementById('speedPlusBtn').addEventListener('click', () => Transport.setSpeed(State.speed + 0.01));
+      // MIDI category filter (All / Piano / Guitar)
+      document.querySelectorAll('#midiCategoryFilter .chip-btn').forEach(btn => btn.addEventListener('click', () => {
+        State.midiFilter = btn.dataset.midifilter;
+        document.querySelectorAll('#midiCategoryFilter .chip-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderClassicsGrid();
       }));
       document.getElementById('ytCopyUrlBtn').addEventListener('click', () => { if (State.ytVideoId && copyToClipboard(buildYtWatchUrl(State.ytVideoId))) showToast('YouTube URLをコピーしました'); });
 
@@ -1820,7 +2046,7 @@
       document.getElementById('toStartBtn').addEventListener('click', () => Transport.seek(0));
       document.getElementById('seekBarWrap').addEventListener('pointerdown', e => { if (!State.duration) return; const r = e.currentTarget.getBoundingClientRect(); Transport.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * State.duration); });
       document.querySelectorAll('#speedPresets .chip-btn').forEach(b => b.addEventListener('click', () => Transport.setSpeed(Number(b.dataset.speed))));
-      document.getElementById('speedSlider').addEventListener('input', e => Transport.setSpeed(Number(e.target.value) / 100));
+      document.getElementById('speedSlider').addEventListener('input', e => Transport.setSpeed(Number(e.target.value)));
 
       function setPointA() { State.loopA = Transport.getCurrentTime(); if (State.loopB !== null && State.loopB <= State.loopA) State.loopB = null; updateAbUI(); showToast(`A地点を ${formatTime(State.loopA)} に設定しました`); }
       function setPointB() { const t = Transport.getCurrentTime(); if (State.loopA !== null && t <= State.loopA + 0.1) { showToast('B地点はA地点より後に設定してください'); return; } State.loopB = t; if (State.loopA === null) State.loopA = 0; State.loopEnabled = true; updateAbUI(); showToast(`B地点を ${formatTime(State.loopB)} に設定（ループON）`); }
@@ -1892,7 +2118,7 @@
 
       window.addEventListener('resize', resizeWaveCanvas);
 
-      initTuner(); renderMetroBeats(); buildPianoKeyboard(); renderGuitarFretboard(); loadYtSongsFromStorage(); renderClassicsGrid(); renderBookmarks(); renderPrompter(); loadProjectsFromStorage(); resizeWaveCanvas(); requestAnimationFrame(mainTick);
+      initTuner(); renderMetroBeats(); buildPianoKeyboard(); renderGuitarFretboard(); loadYtSongsFromStorage(); renderClassicsGrid(); renderBookmarks(); renderPrompter(); loadProjectsFromStorage(); updateSpeedUI(); resizeWaveCanvas(); requestAnimationFrame(mainTick);
     })();
   </script>
 </body>
