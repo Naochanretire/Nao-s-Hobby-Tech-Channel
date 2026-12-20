@@ -332,8 +332,6 @@
     th { color: var(--muted); font-weight: 600; background: #fafafa; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .chart-box { position: relative; height: 300px; width: 100%; }
-    .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
-    .live-chart-box { position: relative; height: 190px; width: 100%; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 
     select, input[type="number"], input[type="text"], input[type="date"] {
@@ -357,8 +355,6 @@
 
     .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn-sm { padding: 4px 8px; font-size: 13px; }
-    .slider-panel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--primary); }
     .other-tools { margin-top: 16px; }
     .other-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 
@@ -537,13 +533,12 @@
       </div>
     </div>
 
+    <!-- 予想値 Liveチャート・レバレッジ検討タブを削除 -->
     <nav class="tool-nav" id="toolNav">
       <button type="button" class="tool-tab active" data-tool="forecast">基準価額予報</button>
       <button type="button" class="tool-tab" data-tool="drawdown">ドローダウン比較</button>
       <button type="button" class="tool-tab" data-tool="funds">投信の実力比較</button>
-      <button type="button" class="tool-tab" data-tool="live">予想値 Liveチャート</button>
       <button type="button" class="tool-tab" data-tool="lump">年初一括 vs 分割</button>
-      <button type="button" class="tool-tab" data-tool="leverage">レバレッジ検討</button>
       <button type="button" class="tool-tab" data-tool="watch">経済指標・決算</button>
       <button type="button" class="tool-tab" data-tool="ttm">ドル円仲値推移</button>
     </nav>
@@ -671,19 +666,7 @@
     </div>
   </section>
 
-  <!-- 4. 予想値 Liveチャート -->
-  <section class="tool-section" id="sec-live">
-    <div class="controls">
-      <div id="liveTabs" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-      <button type="button" class="btn btn-sm" id="addLiveTabBtn">＋ タブを追加</button>
-      <button type="button" class="btn btn-primary btn-sm" id="addLiveChartBtn">＋ チャートを追加する</button>
-      <button type="button" class="btn btn-sm" id="tickLiveBtn">最新値シミュレート更新</button>
-    </div>
-    <p class="muted" style="margin:0 0 8px;">チャートは全て予想値イメージです。レイアウトはブラウザに保存されます。</p>
-    <div class="live-grid" id="liveGrid"></div>
-  </section>
-
-  <!-- 5. 年初一括 vs 分割シミュレータ -->
+  <!-- 4. 年初一括 vs 分割シミュレータ -->
   <section class="tool-section" id="sec-lump">
     <div class="chip-bar" id="lumpChips"></div>
     <div class="card">
@@ -722,49 +705,7 @@
     </div>
   </section>
 
-  <!-- 6. レバレッジシミュレータ -->
-  <section class="tool-section" id="sec-leverage">
-    <div class="chip-bar" id="levChips"></div>
-    <div class="card">
-      <div class="slider-panel">
-        <strong>レバレッジ倍率：<span id="levValLabel" style="color:var(--primary); font-size:20px;">2.0倍</span></strong>
-        <input type="range" id="levSlider" min="0.5" max="4.0" step="0.1" value="2.0">
-        <span class="muted">日次リバランス / 短期金利考慮</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">レバレッジ倍率と年率リターン・最大ドローダウン</h2>
-      </div>
-      <div class="chart-box"><canvas id="levChart"></canvas></div>
-    </div>
-
-    <div class="card">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>指標</th>
-              <th class="num">1.0倍（基準）</th>
-              <th class="num">選択中 (<span id="levColHead">2.0倍</span>)</th>
-              <th class="num">最大リターン (<span id="levMaxHead">-</span>)</th>
-            </tr>
-          </thead>
-          <tbody id="levTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <details>
-      <summary>データ・計算方法</summary>
-      <p class="muted">
-        日次倍率 = 1 + L × 指数騰落率 − (L − 1) × 期間金利（1倍未満は余剰資金の金利を加算）。年率リターンは幾何平均、年率リスクは日次リターンの標準偏差×√252で算出しています。
-      </p>
-    </details>
-  </section>
-
-  <!-- 7. 経済指標・決算（選択式一覧） -->
+  <!-- 5. 経済指標・決算（選択式一覧） -->
   <section class="tool-section" id="sec-watch">
     <div class="toolbar">
       <button type="button" class="pill-btn active" data-wtab="eco">経済指標</button>
@@ -796,7 +737,7 @@
     </details>
   </section>
 
-  <!-- 8. ドル円仲値（TTM）過去1年推移 -->
+  <!-- 6. ドル円仲値（TTM）過去1年推移 -->
   <section class="tool-section" id="sec-ttm">
     <div class="card">
       <div class="card-header">
@@ -881,7 +822,7 @@
   </div>
 </div>
 
-<!-- 取扱説明書モーダル -->
+<!-- 取扱説明書モーダル（現行6ツール構成に合わせて改訂） -->
 <div class="modal-backdrop" id="manualModal">
   <div class="manual-modal">
     <div class="manual-modal-head">
@@ -890,13 +831,16 @@
     </div>
     <div class="manual-modal-body">
       <h3>1. ツールの概要</h3>
-      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン・実力比較・Liveチャート・積立比較・レバレッジ検討・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までを1枚のHTMLで確認できるダッシュボードです。</p>
+      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン比較・投信の実力比較・年初一括 vs 分割・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までの全6ツールを1枚のHTMLで確認できるダッシュボードです。</p>
 
-      <h3>2. ドル円仲値推移タブ（追加機能）</h3>
+      <h3>2. 各タブの機能</h3>
       <ul>
-        <li><strong>期間切替</strong>: 過去1年・6か月・3か月・1か月の仲値（TTM）推移グラフと、期間平均・最高値・最安値・年間騰落幅を表示します。</li>
-        <li><strong>20日移動平均線</strong>: 仲値（青実線）と合わせて20営業日移動平均（橙破線）を表示し、トレンドを確認できます。</li>
-        <li><strong>手動追加・上書き</strong>: 下部のフォームから日付と仲値を登録するとブラウザに保存され、グラフと一覧に即座に反映されます（GAS APIが <code>_ttmHistory</code> を返した場合は自動反映）。</li>
+        <li><strong>基準価額予報</strong>: 指数と為替の動きから次の基準価額を予想表示します。検索・並び替え・お気に入り登録・手動基準価額の上書きに対応しています。</li>
+        <li><strong>ドローダウン比較</strong>: 各指数の最高値からの下落率推移を、インデックス別または期間別で比較します。</li>
+        <li><strong>投信の実力比較</strong>: 同一指数に連動する投資信託同士（A・B）の期間騰落率や差分推移を比較します。</li>
+        <li><strong>年初一括 vs 分割</strong>: 年初一括・毎月分割・毎日分割・任意月一括などの積立パターン別成績を年ごとに比較します。</li>
+        <li><strong>経済指標・決算</strong>: 米国の主要経済指標（日本時間換算）や決算スケジュールを一覧表示し、予想・前回・結果を直接入力・判定できます。</li>
+        <li><strong>ドル円仲値推移</strong>: 過去1年・6か月・3か月・1か月の仲値（TTM）推移、20日移動平均線、期間平均・最高値・最安値を確認できます。下部フォームから日付と仲値を手動追加・上書きするとブラウザに保存されます（GAS APIが <code>_ttmHistory</code> を返した場合は自動反映）。</li>
       </ul>
 
       <h3>3. データ更新（手動のみ）</h3>
@@ -1094,13 +1038,12 @@ window.addEventListener('error', function(e) {
     ]
   };
 
+  // 下部「他の分析ツール」およびヘッダータイトル用メタ情報（live・leverageを削除）
   const TOOL_META = [
     { id: 'forecast', title: 'インデックス投信 基準価額予報', short: '投信の基準価額を予想', desc: '指数と為替の動きから次の基準価額を予想する' },
     { id: 'drawdown', title: 'インデックス投信 ドローダウン比較', short: 'ドローダウンを比較', desc: '下落幅や回復までの期間を比較する' },
     { id: 'funds',    title: 'インデックス投信 実力比較', short: '投信の実力を比較', desc: '同じ指数で、投信の実力を比較する' },
-    { id: 'live',     title: 'インデックス投信 予想値 Liveチャート', short: '基準価額予想をチャートで見る', desc: '基準価額予想値の動きをチャートで分析する' },
     { id: 'lump',     title: '投資信託 年初一括 vs 分割 シミュレータ', short: '一括投資 vs 分割投資', desc: 'いろんな積立パターンを設定して、各指数・年での成績を調べる' },
-    { id: 'leverage', title: 'インデックス投資 レバレッジシミュレータ', short: 'レバレッジを検討', desc: 'レバ倍数によってリターン、ドローダウンなどの変化を調べる' },
     { id: 'watch',    title: '米国株 経済指標・決算ウォッチャー', short: '指標と決算の速報', desc: '米国の経済指標・決算を予想と結果で確認する' },
     { id: 'ttm',      title: 'ドル円（USD/JPY）仲値（TTM）推移', short: 'ドル円仲値の推移', desc: '過去1年のドル円仲値（TTM）の変移・移動平均・統計を確認する' }
   ];
@@ -1231,14 +1174,13 @@ window.addEventListener('error', function(e) {
   let activeToolId = 'forecast';
   let isUpdating = false;
 
+  // 表示中のタブを再描画
   function refreshAllViews() {
     updateHeaderSummary();
     renderForecastCards();
     if (activeToolId === 'drawdown') renderDrawdown();
     if (activeToolId === 'funds') renderFunds();
-    if (activeToolId === 'live') renderLiveCharts();
     if (activeToolId === 'lump') renderLumpDca();
-    if (activeToolId === 'leverage') renderLeverage();
     if (activeToolId === 'watch') renderWatch();
     if (activeToolId === 'ttm') renderTtmHistory();
   }
@@ -1333,7 +1275,6 @@ window.addEventListener('error', function(e) {
       if (Array.isArray(quoteMap._earnings)) { gasEarn = quoteMap._earnings; safeSetStorage('toruoka_gas_earn', gasEarn); }
       if (Array.isArray(quoteMap._ttmHistory)) { gasTtmHistory = quoteMap._ttmHistory; safeSetStorage('toruoka_gas_ttm_history', gasTtmHistory); }
       Object.keys(seriesCache).forEach(k => delete seriesCache[k]);
-      liveTickOffset++;
       refreshAllViews();
 
       const now = new Date();
@@ -1365,6 +1306,7 @@ window.addEventListener('error', function(e) {
     charts[key] = new Chart(ctx, config);
   }
 
+  // タブ切替制御
   function switchTool(toolId) {
     activeToolId = toolId;
     document.querySelectorAll('.tool-tab').forEach(b => b.classList.toggle('active', b.dataset.tool === toolId));
@@ -1374,9 +1316,7 @@ window.addEventListener('error', function(e) {
 
     if (toolId === 'drawdown') renderDrawdown();
     if (toolId === 'funds') renderFunds();
-    if (toolId === 'live') renderLiveCharts();
     if (toolId === 'lump') renderLumpDca();
-    if (toolId === 'leverage') renderLeverage();
     if (toolId === 'watch') renderWatch();
     if (toolId === 'ttm') renderTtmHistory();
   }
@@ -1593,6 +1533,7 @@ window.addEventListener('error', function(e) {
     }
   });
 
+  // ===== 2. ドローダウン比較 =====
   let ddMode = 'index';
   const ddSingleSelect = document.getElementById('ddSingleIndex');
   ddSingleSelect.innerHTML = INDICES.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
@@ -1706,6 +1647,7 @@ window.addEventListener('error', function(e) {
   document.getElementById('ddRange').addEventListener('change', renderDrawdown);
   ddSingleSelect.addEventListener('change', renderDrawdown);
 
+  // ===== 3. 投信の実力比較 =====
   const FUNDS_INDEX_IDS = ['sp500', 'ndx', 'nk225', 'topix', 'acwi', 'kokusai', 'schd'];
   let fundsIdx = 'sp500';
   let fundsPeriod = 735;
@@ -1804,100 +1746,7 @@ window.addEventListener('error', function(e) {
     renderFunds();
   });
 
-  let liveState = safeGetStorage('toruoka_live', {
-    activeTab: 0,
-    tabs: [{ name: 'タブ1', items: ['sp500', 'nk225', 'topix'] }]
-  });
-  let liveTickOffset = 0;
-
-  function saveLiveState() { safeSetStorage('toruoka_live', liveState); }
-
-  function renderLiveCharts() {
-    document.getElementById('liveTabs').innerHTML = liveState.tabs.map((t, i) => `
-      <button type="button" class="pill-btn ${i === liveState.activeTab ? 'active' : ''}" data-ltab="${i}">${t.name}</button>
-    `).join('');
-
-    const curTab = liveState.tabs[liveState.activeTab];
-    document.getElementById('liveGrid').innerHTML = curTab.items.map((idxId, pos) => {
-      const options = INDICES.map(x => `<option value="${x.id}" ${x.id === idxId ? 'selected' : ''}>${x.name}</option>`).join('');
-      return `
-        <div class="card" style="margin:0;">
-          <div class="card-header">
-            <select data-lchange="${pos}">${options}</select>
-            <button type="button" class="btn btn-sm" data-lremove="${pos}">削除</button>
-          </div>
-          <div class="live-chart-box"><canvas id="liveCanvas_${pos}"></canvas></div>
-        </div>
-      `;
-    }).join('');
-
-    curTab.items.forEach((idxId, pos) => {
-      const idx = INDICES.find(x => x.id === idxId) || INDICES[0];
-      const base = idx.latestVal;
-      const rng = mulberry32(idxId.charCodeAt(0) * 100 + liveTickOffset);
-      const points = [base * (1 - idx.chgPct / 100)];
-      for (let k = 1; k < 29; k++) {
-        points.push(points[k - 1] * (1 + (rng() - 0.48) * 0.0018));
-      }
-      points.push(base);
-      renderChart(`live_${pos}`, `liveCanvas_${pos}`, {
-        type: 'line',
-        data: {
-          labels: points.map((_, i) => `${9 + Math.floor(i / 2)}:${i % 2 === 0 ? '00' : '30'}`),
-          datasets: [{
-            label: idx.name,
-            data: points.map(v => Number(v.toFixed(idx.decimals))),
-            borderColor: points[points.length - 1] >= points[0] ? '#dc2626' : '#2563eb',
-            borderWidth: 2,
-            pointRadius: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } }
-        }
-      });
-    });
-  }
-
-  document.getElementById('liveTabs').addEventListener('click', e => {
-    const b = e.target.closest('[data-ltab]');
-    if (!b) return;
-    liveState.activeTab = Number(b.dataset.ltab);
-    saveLiveState();
-    renderLiveCharts();
-  });
-  document.getElementById('addLiveTabBtn').addEventListener('click', () => {
-    liveState.tabs.push({ name: `タブ${liveState.tabs.length + 1}`, items: ['sp500'] });
-    liveState.activeTab = liveState.tabs.length - 1;
-    saveLiveState();
-    renderLiveCharts();
-  });
-  document.getElementById('addLiveChartBtn').addEventListener('click', () => {
-    liveState.tabs[liveState.activeTab].items.push('nk225');
-    saveLiveState();
-    renderLiveCharts();
-  });
-  document.getElementById('tickLiveBtn').addEventListener('click', () => {
-    liveTickOffset++;
-    renderLiveCharts();
-  });
-  document.getElementById('liveGrid').addEventListener('change', e => {
-    if (e.target.dataset.lchange !== undefined) {
-      liveState.tabs[liveState.activeTab].items[Number(e.target.dataset.lchange)] = e.target.value;
-      saveLiveState();
-      renderLiveCharts();
-    }
-  });
-  document.getElementById('liveGrid').addEventListener('click', e => {
-    const b = e.target.closest('[data-lremove]');
-    if (!b) return;
-    liveState.tabs[liveState.activeTab].items.splice(Number(b.dataset.lremove), 1);
-    saveLiveState();
-    renderLiveCharts();
-  });
-
+  // ===== 4. 年初一括 vs 分割シミュレータ =====
   let lumpIdx = 'sp500';
   let lumpPatterns = [
     { name: '年初一括', type: 'lump_start', month: 1 },
@@ -2025,101 +1874,7 @@ window.addEventListener('error', function(e) {
     renderLumpDca();
   });
 
-  const LEV_IDS = ['sp500', 'ndx', 'nk225', 'topix', 'acwi', 'sox', 'fang'];
-  let levIdx = 'sp500';
-
-  function evaluateLeverage(returns, annualRate, L) {
-    const dailyRate = annualRate / 252;
-    let val = 1;
-    let peak = 1;
-    let maxDD = 0;
-    let stag = 0;
-    let maxStag = 0;
-    const dailyR = [];
-
-    for (let i = 1; i < returns.length; i++) {
-      const rL = L * returns[i] - (L - 1) * dailyRate;
-      dailyR.push(rL);
-      val = Math.max(1e-6, val * (1 + rL));
-      if (val > peak) {
-        peak = val;
-        stag = 0;
-      } else {
-        stag++;
-        if (stag > maxStag) maxStag = stag;
-      }
-      const dd = (val / peak - 1) * 100;
-      if (dd < maxDD) maxDD = dd;
-    }
-
-    const years = (returns.length - 1) / 252;
-    const cagr = (Math.pow(val, 1 / years) - 1) * 100;
-    const mean = dailyR.reduce((a, b) => a + b, 0) / dailyR.length;
-    const variance = dailyR.reduce((a, b) => a + (b - mean) ** 2, 0) / (dailyR.length - 1);
-    const vol = Math.sqrt(variance) * Math.sqrt(252) * 100;
-
-    return { L, cagr, maxDD, maxStagYears: maxStag / 252, retRisk: vol > 0 ? cagr / vol : null };
-  }
-
-  function renderLeverage() {
-    document.getElementById('levChips').innerHTML = LEV_IDS.map(id => {
-      const m = INDICES.find(x => x.id === id);
-      return `<button type="button" class="chip ${levIdx === id ? 'active' : ''}" data-lev-idx="${id}">${m.name}</button>`;
-    }).join('');
-
-    const meta = INDICES.find(x => x.id === levIdx);
-    const s = getIndexSeries(levIdx);
-    const selectedL = Number(document.getElementById('levSlider').value);
-
-    const levels = [];
-    for (let L = 0.5; L <= 4.001; L += 0.25) levels.push(Number(L.toFixed(2)));
-    const stats = levels.map(L => evaluateLeverage(s.returns, meta.rate, L));
-    const best = stats.reduce((a, b) => (b.cagr > a.cagr ? b : a), stats[0]);
-    const base1x = evaluateLeverage(s.returns, meta.rate, 1.0);
-    const cur = evaluateLeverage(s.returns, meta.rate, selectedL);
-
-    document.getElementById('levValLabel').textContent = `${selectedL.toFixed(1)}倍`;
-    document.getElementById('levColHead').textContent = `${selectedL.toFixed(1)}倍`;
-    document.getElementById('levMaxHead').textContent = `${best.L.toFixed(2)}倍`;
-
-    renderChart('lev', 'levChart', {
-      type: 'line',
-      data: {
-        labels: levels.map(l => `${l.toFixed(2)}x`),
-        datasets: [
-          { label: '年率リターン (%)', data: stats.map(x => x.cagr), borderColor: '#2563eb', yAxisID: 'y', borderWidth: 2, tension: 0.25 },
-          { label: '最大ドローダウン (%)', data: stats.map(x => x.maxDD), borderColor: '#dc2626', yAxisID: 'y1', borderWidth: 2, tension: 0.25 }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        scales: {
-          y:  { position: 'left',  title: { display: true, text: '年率リターン (%)' } },
-          y1: { position: 'right', title: { display: true, text: '最大DD (%)' }, grid: { drawOnChartArea: false }, max: 0 }
-        }
-      }
-    });
-
-    const fmtRR = v => (v === null ? '—' : v.toFixed(2));
-    document.getElementById('levTableBody').innerHTML = `
-      <tr><td>年率リターン</td><td class="num">${base1x.cagr.toFixed(2)}%</td><td class="num up">${cur.cagr.toFixed(2)}%</td><td class="num">${best.cagr.toFixed(2)}%</td></tr>
-      <tr><td>最大ドローダウン</td><td class="num down">${base1x.maxDD.toFixed(2)}%</td><td class="num down">${cur.maxDD.toFixed(2)}%</td><td class="num down">${best.maxDD.toFixed(2)}%</td></tr>
-      <tr><td>最長停滞期間</td><td class="num">${base1x.maxStagYears.toFixed(2)}年</td><td class="num">${cur.maxStagYears.toFixed(2)}年</td><td class="num">${best.maxStagYears.toFixed(2)}年</td></tr>
-      <tr><td>リターン/リスク</td><td class="num">${fmtRR(base1x.retRisk)}</td><td class="num">${fmtRR(cur.retRisk)}</td><td class="num">${fmtRR(best.retRisk)}</td></tr>
-    `;
-  }
-
-  document.getElementById('levChips').addEventListener('click', e => {
-    const b = e.target.closest('[data-lev-idx]');
-    if (!b) return;
-    levIdx = b.dataset.levIdx;
-    renderLeverage();
-  });
-  document.getElementById('levSlider').addEventListener('input', renderLeverage);
-
-  // ===== 経済指標・決算 =====
+  // ===== 5. 経済指標・決算 =====
   let gasCal = safeGetStorage('toruoka_gas_cal', []);
   let gasEarn = safeGetStorage('toruoka_gas_earn', []);
   let userEco = safeGetStorage('toruoka_user_eco', []);
@@ -2239,7 +1994,7 @@ window.addEventListener('error', function(e) {
         const diff = Math.round((new Date(e.date + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
         const rel = diff === 0 ? '今日' : diff > 0 ? `あと${diff}日` : `${-diff}日前`;
         const isT = diff === 0;
-        html += `<tr><td colspan="${ncol}" style="background:${isT ? 'var(--primary-soft)' : 'var(--bg)'};font-weight:700;padding:3px 7px;">${e.date.slice(5).replace('-', '/')}（${WD[new Date(e.date + 'T00:00:00').getDay()]}）　<span class="muted">${rel}</span></td></tr>`;
+        html += `<tr><td colspan="${ncol}" style="background:${isT ? 'var(--primary-soft)' : 'var(--bg)'};font-weight:700;padding:3px 7px;">${e.date.slice(5).replace('-', '/')}（${WD[new Date(e.date + 'T00:00:00').getDay()]}） <span class="muted">${rel}</span></td></tr>`;
       }
       const blink = isBlink(e.date, /^\d/.test(e.time) ? e.time : '', Boolean(e.act)) ? ' class="blink"' : '';
       const del = e.src === 'user' ? ` <button type="button" class="move-btn" data-wdel="${esc(e.id)}" title="削除">✕</button>` : '';
@@ -2290,7 +2045,7 @@ window.addEventListener('error', function(e) {
   document.getElementById('watchRefreshBtn').addEventListener('click', async () => { await runMarketUpdate(); renderWatch(); });
   buildWatchForm();
 
-  // ===== 8. ドル円仲値（TTM）過去1年推移 =====
+  // ===== 6. ドル円仲値（TTM）過去1年推移 =====
   const TTM_USER_KEY = 'toruoka_user_ttm_history_v1';
   const TTM_GAS_KEY = 'toruoka_gas_ttm_history';
   let userTtmHistory = safeGetStorage(TTM_USER_KEY, {});
