@@ -42,7 +42,7 @@ def yahoo(sym):
     return {i.strftime("%Y-%m-%d"): round(float(v), 6) for i, v in close.items()}
 
 def jgb():
-    data = column(csv_rows(MOF + "historical/jgbcm_all.csv"), "基準日", "10年")
+    data = column(csv_rows(MOF + "data/jgbcm_all.csv"), "基準日", "10年")
     data.update(column(csv_rows(MOF + "jgbcm.csv"), "基準日", "10年"))
     return data
 
