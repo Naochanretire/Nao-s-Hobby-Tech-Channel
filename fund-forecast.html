@@ -391,7 +391,7 @@
     .manual-modal {
       background: #fff;
       border-radius: var(--radius);
-      max-width: 720px;
+      max-width: 740px;
       width: 100%;
       max-height: 85vh;
       display: flex;
@@ -409,7 +409,7 @@
       padding: 14px 18px;
       overflow-y: auto;
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.65;
     }
     .manual-modal-body h3 {
       font-size: 16px;
@@ -420,7 +420,15 @@
     }
     .manual-modal-body h3:first-child { margin-top: 0; }
     .manual-modal-body ul { margin: 4px 0 10px; padding-left: 20px; }
-    .manual-modal-body li { margin-bottom: 4px; }
+    .manual-modal-body li { margin-bottom: 5px; }
+    .manual-note-box {
+      background: #fff7ed;
+      border: 1px solid #fdba74;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin: 8px 0;
+      color: #9a3412;
+    }
 
     details {
       background: var(--card);
@@ -557,7 +565,7 @@
     <details>
       <summary>計算方法・GAS連携設定・取扱説明書</summary>
       <p class="muted">
-        ドル円の増減は、日本時間9:55までは「リアルレート − 前日仲値」、9:55以降（原則10:00頃公開）は「リアルレート − 当日仲値」で計算しています。確定基準価額（直近確定）はGAS APIから自動反映され、必要に応じてカード下部の入力欄から手動上書きできます。
+        ドル円の増減は、日本時間9:55までは「リアルレート − 前日仲値」、9:55以降（原則10:00頃公開）は「リアルレート − 当日仲値」で計算しています。確定基準価額（直近確定）はGAS API（<code>_navs</code>）から自動同期され、必要に応じてカード下部の入力欄から手動上書きできます。
       </p>
       <div id="navSyncInfo" class="muted" style="margin-top:4px;"></div>
       <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -808,7 +816,7 @@
   </div>
 </div>
 
-<!-- 取扱説明書モーダル -->
+<!-- 取扱説明書モーダル（自動同期仕様に合わせて改訂） -->
 <div class="modal-backdrop" id="manualModal">
   <div class="manual-modal">
     <div class="manual-modal-head">
@@ -817,13 +825,33 @@
     </div>
     <div class="manual-modal-body">
       <h3>1. ツールの概要</h3>
-      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、全6ツールを1枚のHTMLで確認できるダッシュボードです。</p>
+      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン比較・投信の実力比較・年初一括 vs 分割・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までの全6ツールを1枚のHTMLで確認できるダッシュボードです。</p>
 
-      <h3>2. 基準価額の自動同期</h3>
+      <h3>2. 基準価額の取得仕様（7銘柄の自動同期化）</h3>
+      <div class="manual-note-box">
+        <strong>変更点：</strong>従来は手動入力対象（<code>manualOnly</code>）として扱っていた7銘柄（<code>us_tech_top20</code>、<code>hd_us3x4</code>、<code>hd_fang_m</code>、<code>hd_qyld_cabaco</code>、<code>hd_wcm</code>、<code>hd_rakuten_jepq</code>、<code>hd_rakuten_schd_q</code>）も、HTML側では自動同期対象に統一しています。
+      </div>
       <ul>
-        <li>以前は手動対象として扱っていた7銘柄も自動同期対象に統一しています。</li>
-        <li>GAS API（<code>_navs</code>）から基準価額が返ると<strong>「自動」</strong>として反映されます。</li>
-        <li>必要に応じてカード下部の入力欄から手動上書きも可能です。</li>
+        <li><strong>自動反映の仕組み</strong>: <strong>🔄 データ更新</strong>を押すと、GAS APIの返却JSONに含まれる <code>_navs</code> を読み込み、各銘柄の「直近確定」基準価額に反映します（緑色の<strong>「自動」</strong>タグ表示）。</li>
+        <li><strong>手動上書き・解除</strong>: 必要に応じて各カード下部の「直近確定」入力欄から手動上書きできます。解除したい場合は「計算方法・GAS連携設定・取扱説明書」内の<strong>手動上書きを解除</strong>を押してください。</li>
+        <li><strong>GAS側未対応時の表示</strong>: GAS側の <code>_navs</code> に7銘柄のIDが含まれていない場合、HTML単体では値を自動生成せず初期値のまま表示されます（<strong>⚠ 初期値のまま</strong>）。</li>
+      </ul>
+
+      <h3>3. 各タブの機能</h3>
+      <ul>
+        <li><strong>基準価額予報</strong>: 指数と為替の動きから次の基準価額を予想表示します。検索・並び替え・お気に入り登録・手動上書きに対応しています。</li>
+        <li><strong>ドローダウン比較</strong>: 各指数の最高値からの下落率推移を、インデックス別または期間別で比較します。</li>
+        <li><strong>投信の実力比較</strong>: 同一指数に連動する投資信託同士（A・B）の期間騰落率や差分推移を比較します。</li>
+        <li><strong>年初一括 vs 分割</strong>: 年初一括・毎月分割・毎日分割・任意月一括などの積立パターン別成績を年ごとに比較します。</li>
+        <li><strong>経済指標・決算</strong>: 米国の主要経済指標（日本時間換算）や決算スケジュールを一覧表示し、予想・前回・結果を直接入力・判定できます。</li>
+        <li><strong>ドル円仲値推移</strong>: 過去1年・6か月・3か月・1か月の仲値（TTM）推移、20日移動平均線、期間平均・最高値・最安値を確認できます。下部フォームから日付と仲値を手動追加・上書きできます（GAS APIが <code>_ttmHistory</code> を返した場合は自動反映）。</li>
+      </ul>
+
+      <h3>4. データ更新（手動のみ）</h3>
+      <ul>
+        <li><strong>自動更新はありません。</strong>通信は <strong>🔄 データ更新</strong>（経済指標・決算タブでは <strong>🔄 更新</strong>）を押したときだけ行われます。</li>
+        <li>ページを開いた直後は、前回保存された値（または初期値）を表示します。</li>
+        <li><strong>USD/JPY・仲値（TTM）</strong>: 日本時間9:55までは「リアル − 前日仲値」、9:55以降は「リアル − 当日仲値」で計算します。</li>
       </ul>
     </div>
   </div>
