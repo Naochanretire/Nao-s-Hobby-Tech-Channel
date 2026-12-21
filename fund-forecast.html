@@ -827,14 +827,11 @@
       <h3>1. ツールの概要</h3>
       <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン比較・投信の実力比較・年初一括 vs 分割・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までの全6ツールを1枚のHTMLで確認できるダッシュボードです。</p>
 
-      <h3>2. 基準価額の取得仕様（7銘柄の自動同期化）</h3>
-      <div class="manual-note-box">
-        <strong>変更点：</strong>従来は手動入力対象（<code>manualOnly</code>）として扱っていた7銘柄（<code>us_tech_top20</code>、<code>hd_us3x4</code>、<code>hd_fang_m</code>、<code>hd_qyld_cabaco</code>、<code>hd_wcm</code>、<code>hd_rakuten_jepq</code>、<code>hd_rakuten_schd_q</code>）も、HTML側では自動同期対象に統一しています。
-      </div>
+      <h3>2. 基準価額の取得仕様</h3>
       <ul>
-        <li><strong>自動反映の仕組み</strong>: <strong>🔄 データ更新</strong>を押すと、GAS APIの返却JSONに含まれる <code>_navs</code> を読み込み、各銘柄の「直近確定」基準価額に反映します（緑色の<strong>「自動」</strong>タグ表示）。</li>
-        <li><strong>手動上書き・解除</strong>: 必要に応じて各カード下部の「直近確定」入力欄から手動上書きできます。解除したい場合は「計算方法・GAS連携設定・取扱説明書」内の<strong>手動上書きを解除</strong>を押してください。</li>
-        <li><strong>GAS側未対応時の表示</strong>: GAS側の <code>_navs</code> に7銘柄のIDが含まれていない場合、HTML単体では値を自動生成せず初期値のまま表示されます（<strong>⚠ 初期値のまま</strong>）。</li>
+        <li><strong>🔄 データ更新</strong>を押すと、GASの <code>_navs</code> にある銘柄はGASから取得します。</li>
+        <li>GASにない8銘柄は、投資信託協会の公開CSVから取得します（直接接続できない場合は無料の中継サーバーを経由）。成功すると<strong>「自動 月/日」</strong>と表示されます。</li>
+        <li>中継サーバーは第三者の無料サービスのため、失敗することがあります。その場合は前回取得値（一度も成功していなければ <strong>⚠ 初期値のまま</strong>＝2026/12/18の値）を表示します。手入力での上書きも可能です。</li>
       </ul>
 
       <h3>3. 各タブの機能</h3>
@@ -908,11 +905,86 @@ window.addEventListener('error', function(e) {
   let customNavs = safeGetStorage(NAV_STORAGE_KEY, {});
   let gasNavs = safeGetStorage(GAS_NAV_CACHE_KEY, {});
 
+  // GAS未対応の8銘柄: [ISIN, 投信協会コード]
+  const DIRECT_CODES = {
+    hd_qyld_cabaco: ['JP90C000QMV1', '04315243'],
+    hd_fang_m: ['JP90C000SE21', '0431125C'],
+    hd_wcm: ['JP90C000MED5', '6831221A'],
+    hd_us3x4: ['JP90C000JAH0', '0431319A'],
+    us_tech_top20: ['JP90C000QLW1', '04314243'],
+    hd_rakuten_schd_q: ['JP90C000R6N1', '9I312249'],
+    hd_rakuten_jepq: ['JP90C000S1R2', '9I311258'],
+    sbi_schd: ['JP90C000REE2', '8931224C']
+  };
+  const DIRECT_NAV_KEY = 'toruoka_direct_navs_v1';
+  let directNavs = safeGetStorage(DIRECT_NAV_KEY, {});
+
+  // ★自分専用の中継GAS(nav-relay.gs)をデプロイしたら、下の '' の中にそのURL(…/exec)を貼る
+  const NAV_GAS_URL = '';
+
+  // 直接アクセス → 中継サーバーの順に試す
+  const NAV_ROUTES = [
+    u => u,
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+    u => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u),
+    u => 'https://corsproxy.io/?url=' + encodeURIComponent(u)
+  ];
+
+  function parseNavCsv(text) {
+    const lines = text.split(/\r?\n/);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const m = lines[i].replace(/"/g, '').match(/^(\d{4})年(\d{1,2})月(\d{1,2})日,(\d+)/);
+      if (m) return { v: Number(m[4]), d: `${m[2]}/${m[3]}` };
+    }
+    return null;
+  }
+
+  async function fetchNavCsv([isin, code]) {
+    const url = `https://toushin-lib.fwg.ne.jp/FdsWeb/FDST030000/csv-file-download?isinCd=${isin}&associFundCd=${code}`;
+    for (const route of NAV_ROUTES) {
+      try {
+        const res = await fetchWithTimeout(route(url), 8000);
+        if (!res.ok) continue;
+        const r = parseNavCsv(new TextDecoder('shift_jis').decode(await res.arrayBuffer()));
+        if (r && r.v > 1000) return r;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  // 戻り値: 今回取得できた件数
+  async function updateDirectNavs() {
+    const targets = Object.entries(DIRECT_CODES).filter(([id]) => !(Number(gasNavs[id]) > 0));
+    const done = new Set();
+    if (NAV_GAS_URL) {
+      try {
+        const res = await fetchWithTimeout(NAV_GAS_URL, 30000);
+        const j = await res.json();
+        targets.forEach(([id]) => {
+          if (j[id] && j[id].v > 1000) { directNavs[id] = j[id]; done.add(id); }
+        });
+      } catch (_) {}
+    }
+    // 一斉アクセスは拒否されやすいので1件ずつ。失敗分はもう1周
+    for (let round = 0; round < 2; round++) {
+      for (const [id, c] of targets) {
+        if (done.has(id)) continue;
+        const r = await fetchNavCsv(c);
+        if (r) { directNavs[id] = r; done.add(id); safeSetStorage(DIRECT_NAV_KEY, directNavs); }
+        await new Promise(ok => setTimeout(ok, 800));
+      }
+    }
+    safeSetStorage(DIRECT_NAV_KEY, directNavs);
+    return { ok: done.size, total: targets.length };
+  }
+
   function getFundNavInfo(f) {
     const manual = Number(customNavs[f.id]);
     if (manual > 0) return { value: manual, source: 'manual', isManualTarget: false };
     const auto = Number(gasNavs[f.id]);
     if (auto > 0) return { value: auto, source: 'gas', isManualTarget: false };
+    const d = directNavs[f.id];
+    if (d && d.v > 0) return { value: d.v, source: 'direct', date: d.d, isManualTarget: false };
     return { value: f.nav, source: 'default', isManualTarget: false };
   }
 
@@ -1024,22 +1096,22 @@ window.addEventListener('error', function(e) {
       { id: 'sbi_gold', name: 'SBI・iシェアーズ・ゴールド（為替ヘッジなし）', fee: '0.1838%程度', nav: 17890, baseIdx: 'gold', lev: 1, fxW: 1, drift: 0.0005 }
     ],
     schd: [
-      { id: 'sbi_schd', name: 'SBI・S・米国高配当株式ファンド', fee: '0.1238%程度', nav: 10890, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0004 }
+      { id: 'sbi_schd', name: 'SBI・S・米国高配当株式ファンド', fee: '0.1238%程度', nav: 12875, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0004 }
     ],
     other_extra: [
-      { id: 'us_tech_top20', name: '一歩先行くUSテック・トップ20インデックス', fee: '0.495%', nav: 18650, baseIdx: 'ndx', lev: 1.15, fxW: 1, drift: 0.0000 }
+      { id: 'us_tech_top20', name: '一歩先行くUSテック・トップ20インデックス', fee: '0.495%', nav: 19250, baseIdx: 'ndx', lev: 1.15, fxW: 1, drift: 0.0000 }
     ],
     high_div: [
       { id: 'hd_sbi_global', name: 'SBI全世界高配当株式ファンド（年4回決算型）', fee: '0.055%程度', nav: 11850, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0000 },
       { id: 'hd_sbi_jp', name: 'SBI日本高配当株式（分配）ファンド（年4回決算型）', fee: '0.099%', nav: 13420, baseIdx: 'topix', lev: 1, fxW: 0, drift: 0.0000 },
-      { id: 'hd_us3x4', name: '米国3倍4資産リスク分散ファンド（毎月決算型）', fee: '0.4785%', nav: 10680, baseIdx: 'sp500', lev: 1.5, fxW: 1, drift: 0.0000 },
+      { id: 'hd_us3x4', name: '米国3倍4資産リスク分散ファンド（毎月決算型）', fee: '0.4785%', nav: 12879, baseIdx: 'sp500', lev: 1.5, fxW: 1, drift: 0.0000 },
       { id: 'hd_sbi_frontier', name: 'SBIネクストフロンティア（年4回決算型）', fee: '0.099%程度', nav: 10940, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0000 },
-      { id: 'hd_fang_m', name: 'iFreeNEXT FANG+インデックス（毎月決算／予想分配金提示型）', fee: '0.7755%', nav: 12460, baseIdx: 'fang', lev: 1, fxW: 1, drift: 0.0000 },
-      { id: 'hd_qyld_cabaco', name: 'QYLD 一歩先いく NASDAQ-100 毎月カバコ戦略', fee: '0.605%程度', nav: 10310, baseIdx: 'ndx', lev: 0.6, fxW: 1, drift: 0.0000 },
-      { id: 'hd_wcm', name: 'WCM 世界成長株厳選ファンド（予想分配金提示型）', fee: '1.958%程度', nav: 14120, baseIdx: 'kokusai', lev: 1.1, fxW: 1, drift: 0.0000 },
+      { id: 'hd_fang_m', name: 'iFreeNEXT FANG+インデックス（毎月決算／予想分配金提示型）', fee: '0.7755%', nav: 10213, baseIdx: 'fang', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'hd_qyld_cabaco', name: 'QYLD 一歩先いく NASDAQ-100 毎月カバコ戦略', fee: '0.605%程度', nav: 10511, baseIdx: 'ndx', lev: 0.6, fxW: 1, drift: 0.0000 },
+      { id: 'hd_wcm', name: 'WCM 世界成長株厳選ファンド（予想分配金提示型）', fee: '1.958%程度', nav: 10603, baseIdx: 'kokusai', lev: 1.1, fxW: 1, drift: 0.0000 },
       { id: 'hd_tracers_nk50', name: 'Tracers 日経平均高配当株50インデックス（奇数月分配型）', fee: '0.10725%', nav: 12890, baseIdx: 'nk225', lev: 1, fxW: 0, drift: 0.0000 },
-      { id: 'hd_rakuten_jepq', name: '楽天・米国成長株式・プレミアム・インカム・ファンド（毎月決算型）', fee: '0.548%程度', nav: 10540, baseIdx: 'ndx', lev: 0.7, fxW: 1, drift: 0.0000 },
-      { id: 'hd_rakuten_schd_q', name: '楽天・シュワブ・高配当株式・米国ファンド（四半期決算型）', fee: '0.192%程度', nav: 11180, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0000 }
+      { id: 'hd_rakuten_jepq', name: '楽天・米国成長株式・プレミアム・インカム・ファンド（毎月決算型）', fee: '0.548%程度', nav: 10801, baseIdx: 'ndx', lev: 0.7, fxW: 1, drift: 0.0000 },
+      { id: 'hd_rakuten_schd_q', name: '楽天・シュワブ・高配当株式・米国ファンド（四半期決算型）', fee: '0.192%程度', nav: 13677, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0000 }
     ]
   };
 
@@ -1155,7 +1227,7 @@ window.addEventListener('error', function(e) {
     if (!gasApiUrl || !gasApiUrl.startsWith('http')) return null;
     try {
       const url = `${gasApiUrl}?symbols=${encodeURIComponent(symbols.join(','))}&calendar=1&_=${Date.now()}`;
-      const res = await fetchWithTimeout(url, 12000);
+      const res = await fetchWithTimeout(url, 30000);
       if (!res.ok) return null;
       return await res.json();
     } catch (_) {
@@ -1227,7 +1299,7 @@ window.addEventListener('error', function(e) {
       let quoteMap = {};
       let sourceLabel = 'GAS';
 
-      const gasData = await fetchAllViaGasApi(symbols);
+      const gasData = await fetchAllViaGasApi(symbols) || await fetchAllViaGasApi(symbols); // 失敗時は1回再試行
       if (gasData && Object.keys(gasData).length > 0) {
         quoteMap = gasData;
       } else {
@@ -1242,6 +1314,9 @@ window.addEventListener('error', function(e) {
         safeSetStorage(GAS_NAV_CACHE_KEY, gasNavs);
         navCount = Object.keys(gasNavs).filter(k => k !== '_updatedAt' && Number(gasNavs[k]) > 0).length;
       }
+
+      btn.textContent = '⏳ 基準価額を取得中...';
+      const direct = await updateDirectNavs();
 
       let liveCount = 0;
 
@@ -1287,7 +1362,7 @@ window.addEventListener('error', function(e) {
         INDICES.forEach(i => { idxCache[i.id] = { chgPct: i.chgPct, latestVal: i.latestVal, asOf: i.asOf, weather: i.weather }; });
         safeSetStorage('toruoka_quotes_v1', { fx: { rate: fxState.rate }, idx: idxCache, ts: ts });
       }
-      const navSuffix = navCount > 0 ? `+基準${navCount}` : '';
+      const navSuffix = (navCount > 0 ? `+基準${navCount}` : '') + (direct.total ? `+協会${direct.ok}/${direct.total}` : '');
       status.textContent = liveCount > 0 ? `${sourceLabel}更新 (${liveCount}件${navSuffix} ${ts})` : `前回値 (${ts})`;
     } catch (err) {
       status.textContent = '更新エラー';
@@ -1451,7 +1526,9 @@ window.addEventListener('error', function(e) {
       const dateNote = asOf ? ` [${asOf}]` : '';
 
       let navTag = '';
-      if (navSource === 'gas') {
+      if (navSource === 'direct') {
+        navTag = `<span class="auto-tag">自動 ${directNavs[f.id].d}</span>`;
+      } else if (navSource === 'gas') {
         navTag = '<span class="auto-tag">自動</span>';
       } else if (navSource === 'manual') {
         navTag = '<span class="manual-done-tag">✎ 手動入力済</span>';
