@@ -13,10 +13,12 @@
     --pos: #006100; --neg: #c00000; --highlight: #fff8e6; --warn-bg: #fffbe6; --warn-bd: #e6d8a0;
   }
   [data-theme="dark"] {
-    --bg: #11161d; --card: #1b222c; --text: #e6edf3; --muted: #8b949e;
-    --primary: #2d6ca2; --primary-soft: #223244; --border: #30363d; --row-alt: #212a36;
+    --bg: #0a0d12; --card: #121720; --text: #f1f5f9; --muted: #94a3b8;
+    --primary: #1f4e78; --primary-soft: #1b2838; --border: #2b3441; --row-alt: #18202c;
     --pos: #3fb950; --neg: #f85149; --highlight: #3b3117; --warn-bg: #2a2414; --warn-bd: #5e4d1e;
   }
+  .section-title { margin: 4px 0 4px; font-size: 15px; color: var(--primary); }
+  [data-theme="dark"] .section-title { color: #79c0ff; }
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Meiryo UI", sans-serif; margin: 0; background: var(--bg); color: var(--text); }
   .header { background: var(--primary); color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -62,17 +64,16 @@
   .pos { color: var(--pos); font-weight: bold; }
   .neg { color: var(--neg); font-weight: bold; }
   .table-wrap { overflow-x: auto; max-height: 600px; }
-  /* 取扱説明書モーダル */
-  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
+  /* 取説モーダル（黒背景固定） */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; max-width: 780px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-  .modal-head { padding: 14px 18px; background: var(--primary); color: #fff; border-radius: 9px 9px 0 0; display: flex; justify-content: space-between; align-items: center; }
+  .modal { background: #0d1117; color: #f1f5f9; border: 1px solid #30363d; border-radius: 10px; max-width: 780px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 12px 36px rgba(0,0,0,0.65); }
+  .modal-head { padding: 14px 18px; background: #161b22; color: #ffffff; border-bottom: 1px solid #30363d; border-radius: 9px 9px 0 0; display: flex; justify-content: space-between; align-items: center; }
   .modal-head h2 { margin: 0; font-size: 16px; }
-  .modal-body { padding: 16px 20px; overflow-y: auto; font-size: 13px; line-height: 1.7; }
-  .modal-body h3 { color: var(--primary); margin: 14px 0 6px; font-size: 14px; border-bottom: 1px solid var(--border); padding-bottom: 3px; }
-  [data-theme="dark"] .modal-body h3 { color: #79c0ff; }
+  .modal-body { padding: 16px 20px; overflow-y: auto; font-size: 13px; line-height: 1.7; background: #0d1117; color: #e6edf3; }
+  .modal-body h3 { color: #79c0ff; margin: 14px 0 6px; font-size: 14px; border-bottom: 1px solid #30363d; padding-bottom: 3px; }
   .modal-body ul { margin: 4px 0 10px; padding-left: 20px; }
-  .modal-body code { background: var(--primary-soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .modal-body code { background: #1f2937; color: #93c5fd; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   @media (max-width: 768px) {
     .chart-box, .chart-box.tall { height: 340px; }
     button.excel-btn { margin-left: 0; }
@@ -88,8 +89,8 @@
     <button id="updateBtn" class="update-btn" onclick="updateData()" title="ブラウザから最新データを取得して追加します（localStorage保存）">データ更新</button>
     <button class="hdr-btn" onclick="resetUpdates()" title="更新分を破棄してHTML内蔵データに戻します">更新取消</button>
     <button class="hdr-btn" onclick="copyShareUrl()" title="現在の表示期間・選択銘柄のURLをコピーします">URL共有</button>
-    <button class="hdr-btn" onclick="toggleTheme()" id="themeBtn">ダーク切替</button>
-    <button class="hdr-btn" onclick="openManual()">📖 取扱説明書</button>
+    <button class="hdr-btn" onclick="toggleTheme()" id="themeBtn">ライト切替</button>
+    <button class="hdr-btn" onclick="openManual()">📖 取説</button>
     <a class="hdr-btn" href="./index.html" style="text-decoration:none;padding:5px 10px;border:1px solid rgba(255,255,255,0.35);border-radius:5px;display:inline-flex;align-items:center;">🏠 ポータル</a>
   </div>
 </div>
@@ -134,17 +135,17 @@
   <div id="card2" class="card"><div id="chart2" class="chart-box"></div></div>
   <div id="card3" class="card"><div id="chart3" class="chart-box"></div></div>
   <div class="card">
-    <h3 style="margin:4px 0 4px; font-size:15px; color:var(--primary);">期間別 変化率・リスク指標一覧表</h3>
+    <h3 class="section-title">期間別 変化率・リスク指標一覧表</h3>
     <div class="note-bar" id="tableNote">列ヘッダーをクリックすると昇順・降順で並び替えできます。金利・失業率の変化はポイント差(pt)、価格は変化率(%)表示です。</div>
     <div class="table-wrap"><table id="rateTable"></table></div>
   </div>
 </div>
 
-<!-- 取扱説明書モーダル -->
+<!-- 取説モーダル -->
 <div id="manualModal" class="modal-backdrop" onclick="if(event.target===this)closeManual()">
   <div class="modal">
     <div class="modal-head">
-      <h2>📖 資産・マクロ指標 推移ダッシュボード 取扱説明書（2015年〜単一HTML版）</h2>
+      <h2>📖 資産・マクロ指標 推移ダッシュボード 取説（2015年〜単一HTML版）</h2>
       <button class="hdr-btn" onclick="closeManual()">閉じる ✕</button>
     </div>
     <div class="modal-body">
@@ -188,7 +189,7 @@
         <li><strong>データ更新／更新取消：</strong>Yahoo Finance・みずほ銀行TTM・財務省国債金利から内蔵データ以降の日次分を連続性チェック付きで取得・追記し、ブラウザ（<code>localStorage</code>）に保存します。元に戻す場合は<strong>「更新取消」</strong>を押してください（GDP・CPI・失業率は自動取得対象外のため前回値継続）。</li>
         <li><strong>Excel書き出し (.xlsx)：</strong>現在の期間・選択銘柄・円換算条件で「<code>変化率・リスク一覧</code>」「<code>Normalized_Base100</code>」「<code>Prices_Daily</code>」の3シート入りExcelファイル（<code>invest_history_開始_終了.xlsx</code>）をダウンロードします。</li>
         <li><strong>URL共有／設定保存：</strong>期間・銘柄・円換算・対数軸設定はブラウザに自動保存され、<strong>「URL共有」</strong>で同一条件のリンクをコピーできます。</li>
-        <li><strong>ダーク切替／🏠 ポータル：</strong>ライト・ダーク表示の切替（自動保存）と、ポータル画面（<code>./index.html</code>）への移動ができます。説明書は背景クリックまたは <code>Esc</code> キーで閉じられます。</li>
+        <li><strong>ライト・ダーク切替／🏠 ポータル：</strong>黒背景（初期表示）と白背景の切替（自動保存）と、ポータル画面（<code>./index.html</code>）への移動ができます。取説は背景クリックまたは <code>Esc</code> キーで閉じられます。</li>
       </ul>
     </div>
   </div>
@@ -518,7 +519,7 @@ const macroSet = new Set(PAYLOAD.macro_keys);
 const econSet = new Set(PAYLOAD.econ_keys);
 const usdSet = new Set(PAYLOAD.usd_keys);
 const STATE_LS_KEY = 'assetDashboard.uiState.v3';
-const THEME_LS_KEY = 'assetDashboard.theme.v1';
+const THEME_LS_KEY = 'assetDashboard.theme.v2';
 
 const STATE = {
   jpy: false,
@@ -531,14 +532,20 @@ const startYmEl = document.getElementById('startYm');
 const endYmEl = document.getElementById('endYm');
 const cbContainer = document.getElementById('checkboxContainer');
 
+function updateThemeBtn() {
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = document.documentElement.dataset.theme === 'dark' ? 'ライト切替' : 'ダーク切替';
+}
 function initTheme() {
-  const saved = localStorage.getItem(THEME_LS_KEY) || 'light';
+  const saved = localStorage.getItem(THEME_LS_KEY) || 'dark';
   document.documentElement.dataset.theme = saved;
+  updateThemeBtn();
 }
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
   localStorage.setItem(THEME_LS_KEY, next);
+  updateThemeBtn();
   renderAll();
 }
 
@@ -789,10 +796,10 @@ function getCurrentSlice() {
 function getPlotlyTheme() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return {
-    paper_bgcolor: dark ? '#1b222c' : '#ffffff',
-    plot_bgcolor: dark ? '#1b222c' : '#ffffff',
-    font: { color: dark ? '#e6edf3' : '#222222', size: 11 },
-    gridcolor: dark ? '#30363d' : '#e6ecf2'
+    paper_bgcolor: dark ? '#121720' : '#ffffff',
+    plot_bgcolor: dark ? '#121720' : '#ffffff',
+    font: { color: dark ? '#f1f5f9' : '#222222', size: 11 },
+    gridcolor: dark ? '#2b3441' : '#e6ecf2'
   };
 }
 
