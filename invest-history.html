@@ -151,7 +151,7 @@
     <div class="modal-body">
       <h3>1. アプリ概要と収録データ（2015年〜）</h3>
       <ul>
-        <li><strong>単一HTML完結型：</strong>サーバーや外部JSON不要で、GitHub Pages（HTTPS）およびローカルブラウザ単体で動作します。</li>
+        <li><strong>構成：</strong>2015年からのデータはHTMLに内蔵しています。最新データは、GitHub Actionsが作成する <code>latest.json</code> を読み込んで追加します。GitHub Pages（公開URL）で開いて使ってください。</li>
         <li><strong>収録期間・初期表示：</strong><code>2015年1月1日〜最新</code>（全26資産・欠損なし）。起動直後から2015年1月〜最新月の全期間を表示します。</li>
         <li><strong>収録26資産・指標：</strong>
           <ul>
@@ -186,10 +186,22 @@
 
       <h3>5. データ更新・Excel出力・ヘッダー機能</h3>
       <ul>
-        <li><strong>データ更新／更新取消：</strong>Yahoo Finance・みずほ銀行TTM・財務省国債金利から内蔵データ以降の日次分を連続性チェック付きで取得・追記し、ブラウザ（<code>localStorage</code>）に保存します。元に戻す場合は<strong>「更新取消」</strong>を押してください（GDP・CPI・失業率は自動取得対象外のため前回値継続）。</li>
+        <li><strong>データ更新：</strong>ボタンを押すと <code>latest.json</code> を読み込み、内蔵データ以降の日次データを反映してブラウザに保存します。GitHub側の操作は不要です。成功すると「成功 20/20」と表示されます。</li>
+        <li><strong>更新取消：</strong>ブラウザに保存した更新分を破棄し、内蔵データに戻します。</li>
+        <li><strong>自動取得の時刻：</strong>毎日 7:30頃と平日 18:30頃（日本時間）。混雑により遅れることがあります。結果の各行に取得日時が表示されます。</li>
+        <li><strong>ドル円：</strong>追加分は、みずほ銀行の仲値が取得できない場合、Yahoo Financeの市場レート（<code>JPY=X</code>）を使います。銀行の公表値とは少し差が出ます。</li>
+        <li><strong>自動更新の対象外：</strong>GDP・CPI・失業率の6件は前回値のままです。</li>
         <li><strong>Excel書き出し (.xlsx)：</strong>現在の期間・選択銘柄・円換算条件で「<code>変化率・リスク一覧</code>」「<code>Normalized_Base100</code>」「<code>Prices_Daily</code>」の3シート入りExcelファイル（<code>invest_history_開始_終了.xlsx</code>）をダウンロードします。</li>
         <li><strong>URL共有／設定保存：</strong>期間・銘柄・円換算・対数軸設定はブラウザに自動保存され、<strong>「URL共有」</strong>で同一条件のリンクをコピーできます。</li>
         <li><strong>ライト・ダーク切替／🏠 ポータル：</strong>黒背景（初期表示）と白背景の切替（自動保存）と、ポータル画面（<code>./index.html</code>）への移動ができます。取説は背景クリックまたは <code>Esc</code> キーで閉じられます。</li>
+      </ul>
+
+      <h3>6. 更新できないとき</h3>
+      <ul>
+        <li><strong>取得日時が古い：</strong>GitHubの「Actions」→「update-data」→「Run workflow」で手動実行し、数分後に <code>Ctrl + F5</code> で再読み込みして「データ更新」を押します。</li>
+        <li><strong>自動実行が止まった：</strong>リポジトリに60日間動きがないと停止することがあります。「Actions」タブで再度有効にしてください。</li>
+        <li><strong>取得の失敗を調べる：</strong>実行結果の「update」→「Run python fetch_data.py」で、銘柄ごとの <code>OK</code> / <code>NG</code> を確認できます（<code>ttm</code> の <code>NG</code> は、ドル円を市場レートで代用するため問題ありません）。</li>
+        <li><strong>必要なファイル：</strong><code>invest-history.html</code>・<code>fetch_data.py</code>・<code>latest.json</code>（同じ階層）と <code>.github/workflows/update-data.yml</code> です。</li>
       </ul>
     </div>
   </div>
