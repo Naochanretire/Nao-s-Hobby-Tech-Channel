@@ -5,23 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>高配当 投資信託(ETF) かんたん比較シミュレーター</title>
 <style>
+  /* ダーク（黒背景）テーマ用カラー変数 */
   :root {
-    --primary: #1F4E78;
-    --primary-dark: #153552;
-    --accent: #2A9D8F;
-    --bg: #F3F6FA;
-    --card: #FFFFFF;
-    --text: #1E293B;
-    --muted: #64748B;
-    --border: #E2E8F0;
-    --top-bg: #DCFCE7;
-    --top-fg: #166534;
-    --good-bg: #ECFDF5;
-    --good-fg: #047857;
-    --bad-bg: #FEE2E2;
-    --bad-fg: #B91C1C;
-    --monthly-bg: #DBEAFE;
-    --monthly-fg: #1E40AF;
+    color-scheme: dark;
+    --primary: #3B82F6;
+    --primary-dark: #2563EB;
+    --accent: #2DD4BF;
+    --bg: #000000;
+    --card: #12151C;
+    --surface: #1A1F2B;
+    --surface-hover: #242B3A;
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --border: #262E3F;
+    --top-bg: #0F2E1E;
+    --top-fg: #4ADE80;
+    --good-bg: #0B2219;
+    --good-fg: #34D399;
+    --bad-bg: #2E1216;
+    --bad-fg: #F87171;
+    --monthly-bg: #172554;
+    --monthly-fg: #60A5FA;
   }
   * { box-sizing: border-box; }
   body {
@@ -32,10 +36,11 @@
     line-height: 1.5;
   }
   header {
-    background: linear-gradient(135deg, var(--primary), #2C6BA0);
-    color: #fff;
+    background: linear-gradient(135deg, #0B1320, #162B47);
+    color: #F8FAFC;
     padding: 18px 24px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.6);
   }
   header h1 {
     margin: 0;
@@ -45,7 +50,7 @@
   header p {
     margin: 4px 0 0;
     font-size: 0.85rem;
-    opacity: 0.9;
+    color: #CBD5E1;
   }
   .container {
     max-width: 1380px;
@@ -58,12 +63,12 @@
     border-radius: 10px;
     padding: 16px;
     margin-bottom: 16px;
-    box-shadow: 0 1px 4px rgba(15,23,42,0.05);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45);
   }
   .card-title {
     font-size: 1rem;
     font-weight: 700;
-    color: var(--primary);
+    color: #60A5FA;
     margin: 0 0 12px;
     display: flex;
     align-items: center;
@@ -91,15 +96,15 @@
   }
   input[type="number"], input[type="text"], select {
     padding: 7px 10px;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #334155;
     border-radius: 6px;
     font-size: 0.92rem;
     font-family: inherit;
-    background: #fff;
+    background: var(--surface);
     color: var(--text);
   }
   input[type="number"]:focus, input[type="text"]:focus, select:focus {
-    outline: 2px solid #93C5FD;
+    outline: 2px solid #3B82F6;
     border-color: var(--primary);
   }
   .quick-btns {
@@ -111,15 +116,15 @@
   .btn-chip {
     padding: 3px 8px;
     font-size: 0.76rem;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #334155;
     border-radius: 999px;
-    background: #F8FAFC;
+    background: var(--surface);
     color: var(--text);
     cursor: pointer;
     transition: all 0.15s;
   }
   .btn-chip:hover {
-    background: #E2E8F0;
+    background: var(--surface-hover);
   }
   .btn-chip.active {
     background: var(--primary);
@@ -146,16 +151,16 @@
   .btn:hover { opacity: 0.9; }
   .btn:active { transform: scale(0.98); }
   .btn-primary { background: var(--primary); color: #fff; }
-  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent { background: #0D9488; color: #fff; }
   .btn-outline {
-    background: #fff;
-    color: var(--primary);
+    background: transparent;
+    color: #60A5FA;
     border: 1px solid var(--primary);
   }
   .btn-ghost {
-    background: #F1F5F9;
+    background: var(--surface);
     color: var(--text);
-    border: 1px solid #CBD5E1;
+    border: 1px solid #334155;
   }
   .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
 
@@ -174,7 +179,7 @@
     max-height: 270px;
     overflow-y: auto;
     padding: 8px;
-    background: #F8FAFC;
+    background: #080A0F;
     border: 1px solid var(--border);
     border-radius: 8px;
   }
@@ -183,17 +188,17 @@
     align-items: center;
     gap: 7px;
     padding: 6px 8px;
-    background: #fff;
-    border: 1px solid #E2E8F0;
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: 6px;
     font-size: 0.82rem;
     cursor: pointer;
     transition: border-color 0.15s, background 0.15s;
   }
-  .fund-item:hover { border-color: #94A3B8; }
+  .fund-item:hover { border-color: #475569; }
   .fund-item.checked {
     border-color: var(--primary);
-    background: #EFF6FF;
+    background: #132238;
   }
   .fund-item input { margin: 0; cursor: pointer; flex-shrink: 0; }
   .fund-meta {
@@ -223,15 +228,15 @@
     font-weight: 700;
   }
   .edit-btn {
-    background: none;
-    border: 1px solid #CBD5E1;
+    background: transparent;
+    border: 1px solid #334155;
     border-radius: 4px;
     font-size: 0.72rem;
     padding: 2px 5px;
     cursor: pointer;
     color: var(--muted);
   }
-  .edit-btn:hover { background: #E2E8F0; color: var(--text); }
+  .edit-btn:hover { background: var(--surface-hover); color: #fff; }
 
   /* サマリーKPIカード */
   .kpi-grid {
@@ -246,11 +251,11 @@
     border-left: 4px solid var(--primary);
     border-radius: 8px;
     padding: 12px 14px;
-    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
   }
   .kpi-card.accent { border-left-color: var(--accent); }
   .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
-  .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--primary); margin: 2px 0; }
+  .kpi-val { font-size: 1.45rem; font-weight: 800; color: #60A5FA; margin: 2px 0; }
   .kpi-card.accent .kpi-val { color: var(--accent); }
   .kpi-sub { font-size: 0.75rem; color: var(--muted); }
 
@@ -267,22 +272,23 @@
     white-space: nowrap;
   }
   thead th {
-    background: var(--primary);
-    color: #fff;
+    background: #16243D;
+    color: #F8FAFC;
     padding: 9px 10px;
     text-align: center;
     cursor: pointer;
     user-select: none;
     position: sticky;
     top: 0;
+    border-bottom: 1px solid #2D4369;
   }
-  thead th:hover { background: var(--primary-dark); }
-  thead th .sort-icon { font-size: 0.72rem; opacity: 0.8; margin-left: 3px; }
+  thead th:hover { background: #1E3256; }
+  thead th .sort-icon { font-size: 0.72rem; opacity: 0.85; margin-left: 3px; }
   tbody td {
     padding: 8px 10px;
     border-bottom: 1px solid var(--border);
   }
-  tbody tr:nth-child(even) { background: #F8FAFC; }
+  tbody tr:nth-child(even) { background: #161B24; }
   tbody tr.lvl-2 { background: var(--top-bg); }
   tbody tr.lvl-1 { background: var(--good-bg); }
   tbody tr.lvl--1 { background: var(--bad-bg); }
@@ -320,7 +326,8 @@
     gap: 8px 14px;
     margin-top: 10px;
     padding: 8px 10px;
-    background: #F8FAFC;
+    background: #080A0F;
+    border: 1px solid var(--border);
     border-radius: 6px;
     font-size: 0.78rem;
   }
@@ -339,12 +346,13 @@
     position: fixed;
     display: none;
     pointer-events: none;
-    background: rgba(15, 23, 42, 0.94);
-    color: #fff;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid #475569;
+    color: #F8FAFC;
     padding: 8px 11px;
     border-radius: 6px;
     font-size: 0.8rem;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.6);
     z-index: 9999;
     max-width: 300px;
   }
@@ -354,7 +362,7 @@
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15,23,42,0.5);
+    background: rgba(0,0,0,0.75);
     z-index: 1000;
     align-items: center;
     justify-content: center;
@@ -362,14 +370,16 @@
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    background: #fff;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
     border-radius: 10px;
     width: 100%;
     max-width: 480px;
     padding: 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.7);
   }
-  .modal h3 { margin: 0 0 12px; color: var(--primary); }
+  .modal h3 { margin: 0 0 12px; color: #60A5FA; }
   .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -393,13 +403,13 @@
   .note-box {
     font-size: 0.78rem;
     color: var(--muted);
-    background: #F8FAFC;
-    border-left: 3px solid #94A3B8;
+    background: #141923;
+    border-left: 3px solid #475569;
     padding: 8px 12px;
     border-radius: 4px;
     margin-top: 8px;
   }
-  
+
   .header-row {
     display: flex;
     align-items: center;
@@ -411,9 +421,9 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(255,255,255,0.18);
-    border: 1px solid rgba(255,255,255,0.45);
-    color: #fff;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(148,163,184,0.35);
+    color: #F8FAFC;
     padding: 5px 12px;
     border-radius: 999px;
     font-size: 0.86rem;
@@ -424,17 +434,17 @@
     display: none;
     margin-top: 10px;
     padding: 10px 12px;
-    background: #EFF6FF;
-    border: 1px solid #BFDBFE;
+    background: #0F1D33;
+    border: 1px solid #1E3A5F;
     border-radius: 8px;
     font-size: 0.83rem;
-    color: #1E3A8A;
+    color: #93C5FD;
   }
   .update-bar.show { display: block; }
   .progress-track {
     width: 100%;
     height: 8px;
-    background: #DBEAFE;
+    background: #1E293B;
     border-radius: 999px;
     overflow: hidden;
     margin-top: 6px;
@@ -475,41 +485,42 @@
     .kpi-val { font-size: 1.2rem; }
   }
 
-  /* ===== 取扱説明書モーダル ===== */
+  /* ===== 取扱説明書モーダル（ダークテーマ対応） ===== */
   .btn-manual {
-    background: #fff; color: var(--primary); border: 2px solid #fff;
+    background: #1E293B; color: #F8FAFC; border: 1px solid #60A5FA;
     padding: 8px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 800;
-    cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    cursor: pointer; font-family: inherit; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
     transition: transform 0.05s, opacity 0.15s;
   }
-  .btn-manual:hover { opacity: 0.92; }
+  .btn-manual:hover { opacity: 0.92; background: #26354D; }
   .btn-manual:active { transform: scale(0.97); }
   .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .mn-backdrop {
-    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78);
     z-index: 2000; align-items: center; justify-content: center; padding: 14px;
   }
   .mn-backdrop.open { display: flex; }
   .mn-box {
-    background: #fff; border-radius: 12px; width: 100%; max-width: 1080px;
-    height: 92vh; display: flex; flex-direction: column;
-    box-shadow: 0 14px 40px rgba(0,0,0,0.3); overflow: hidden;
+    background: #0E1117; border: 1px solid var(--border); border-radius: 12px;
+    width: 100%; max-width: 1080px; height: 92vh; display: flex; flex-direction: column;
+    box-shadow: 0 14px 44px rgba(0,0,0,0.8); overflow: hidden;
   }
   .mn-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 14px 20px; color: #fff;
-    background: linear-gradient(135deg, var(--primary), #2C6BA0);
+    padding: 14px 20px; color: #F8FAFC;
+    background: linear-gradient(135deg, #0B1320, #162B47);
+    border-bottom: 1px solid var(--border);
   }
   .mn-head h2 { margin: 0; font-size: 1.25rem; }
   .mn-close {
-    background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.6);
+    background: rgba(255,255,255,0.12); color: #F8FAFC; border: 1px solid rgba(148,163,184,0.45);
     border-radius: 6px; padding: 6px 14px; font-size: 0.95rem; font-weight: 700;
     cursor: pointer; font-family: inherit; white-space: nowrap;
   }
-  .mn-close:hover { background: rgba(255,255,255,0.32); }
+  .mn-close:hover { background: rgba(255,255,255,0.22); }
   .mn-body { display: flex; flex: 1; min-height: 0; }
   .mn-toc {
-    width: 220px; flex-shrink: 0; background: #F8FAFC; border-right: 1px solid var(--border);
+    width: 220px; flex-shrink: 0; background: #080A0F; border-right: 1px solid var(--border);
     padding: 12px 10px; overflow-y: auto;
   }
   .mn-toc button {
@@ -517,66 +528,66 @@
     padding: 9px 10px; margin-bottom: 2px; border-radius: 6px; font-size: 0.92rem;
     color: var(--text); cursor: pointer; font-family: inherit; line-height: 1.35;
   }
-  .mn-toc button:hover { background: #E2E8F0; }
+  .mn-toc button:hover { background: var(--surface); }
   .mn-toc button.active { background: var(--primary); color: #fff; font-weight: 700; }
   .mn-content {
     flex: 1; overflow-y: auto; padding: 18px 26px 40px; font-size: 1rem; line-height: 1.75;
-    position: relative; scroll-behavior: smooth;
+    position: relative; scroll-behavior: smooth; color: var(--text);
   }
   .mn-content section { margin-bottom: 34px; scroll-margin-top: 6px; }
   .mn-content h3 {
-    font-size: 1.28rem; color: var(--primary); margin: 0 0 12px; padding: 6px 0 6px 12px;
-    border-left: 6px solid var(--accent); background: #F1F5F9; border-radius: 0 6px 6px 0;
+    font-size: 1.28rem; color: #60A5FA; margin: 0 0 12px; padding: 6px 0 6px 12px;
+    border-left: 6px solid var(--accent); background: #161C26; border-radius: 0 6px 6px 0;
   }
-  .mn-content h4 { font-size: 1.05rem; margin: 18px 0 6px; color: var(--primary-dark); }
+  .mn-content h4 { font-size: 1.05rem; margin: 18px 0 6px; color: #93C5FD; }
   .mn-content p { margin: 6px 0 10px; }
   .mn-content ul, .mn-content ol { margin: 6px 0 12px; padding-left: 1.4em; }
   .mn-content li { margin-bottom: 4px; }
   .mn-content table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.93rem; }
-  .mn-content th, .mn-content td { border: 1px solid #CBD5E1; padding: 7px 10px; text-align: left; vertical-align: top; }
-  .mn-content th { background: #E8EEF6; color: var(--primary-dark); white-space: nowrap; }
+  .mn-content th, .mn-content td { border: 1px solid #2D3748; padding: 7px 10px; text-align: left; vertical-align: top; }
+  .mn-content th { background: #1A2436; color: #E2E8F0; white-space: nowrap; }
   .mn-wrap { overflow-x: auto; }
   .mn-note {
-    background: #FFF7ED; border-left: 5px solid #F59E0B; padding: 9px 14px;
+    background: #2B1F0E; border-left: 5px solid #F59E0B; color: #FDE68A; padding: 9px 14px;
     border-radius: 4px; margin: 10px 0 14px; font-size: 0.95rem;
   }
   .mn-tip {
-    background: #ECFDF5; border-left: 5px solid #10B981; padding: 9px 14px;
+    background: #0D261F; border-left: 5px solid #10B981; color: #A7F3D0; padding: 9px 14px;
     border-radius: 4px; margin: 10px 0 14px; font-size: 0.95rem;
   }
   .mn-formula {
-    background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px 14px;
+    background: #161B24; border: 1px solid #334155; color: #E2E8F0; border-radius: 6px; padding: 10px 14px;
     margin: 8px 0 12px; font-family: "Consolas","Meiryo UI",monospace; font-size: 0.95rem; line-height: 1.8;
   }
-  .mn-key { background: #E2E8F0; border: 1px solid #CBD5E1; border-radius: 4px; padding: 0 6px; font-weight: 700; white-space: nowrap; }
+  .mn-key { background: #1E293B; border: 1px solid #475569; color: #F8FAFC; border-radius: 4px; padding: 0 6px; font-weight: 700; white-space: nowrap; }
   .mn-flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 10px 0 16px; }
   .mn-step {
-    flex: 1 1 200px; background: #fff; border: 2px solid var(--primary); border-radius: 10px;
+    flex: 1 1 200px; background: #141923; border: 2px solid var(--primary); border-radius: 10px;
     padding: 12px 14px; position: relative;
   }
   .mn-step .no {
     display: inline-block; background: var(--primary); color: #fff; border-radius: 999px;
     padding: 1px 12px; font-weight: 800; font-size: 0.9rem; margin-bottom: 4px;
   }
-  .mn-step b { display: block; font-size: 1.05rem; color: var(--primary); margin-bottom: 4px; }
+  .mn-step b { display: block; font-size: 1.05rem; color: #60A5FA; margin-bottom: 4px; }
   .mn-step span.s { font-size: 0.92rem; color: var(--text); }
   .mn-arrow { align-self: center; font-size: 1.6rem; color: var(--accent); font-weight: 800; }
-  .mn-map { border: 2px solid #94A3B8; border-radius: 10px; padding: 10px; background: #F8FAFC; margin: 10px 0 16px; }
+  .mn-map { border: 2px solid #334155; border-radius: 10px; padding: 10px; background: #080A0F; margin: 10px 0 16px; }
   .mn-map .blk {
     border-radius: 6px; padding: 8px 12px; margin-bottom: 7px; font-size: 0.95rem;
-    border: 1px solid #CBD5E1; background: #fff;
+    border: 1px solid #2D3748; background: #141923; color: var(--text);
   }
-  .mn-map .blk b { color: var(--primary); }
-  .mn-map .blk.hd { background: linear-gradient(135deg, var(--primary), #2C6BA0); color: #fff; }
+  .mn-map .blk b { color: #93C5FD; }
+  .mn-map .blk.hd { background: linear-gradient(135deg, #0B1320, #162B47); color: #fff; }
   .mn-map .blk.hd b { color: #fff; }
-  .mn-map .blk.k { background: #DBEAFE; }
-  .mn-map .blk.g { background: #DCFCE7; }
-  .mn-map .blk.y { background: #FEF9C3; }
+  .mn-map .blk.k { background: #132238; }
+  .mn-map .blk.g { background: #0F291E; }
+  .mn-map .blk.y { background: #2B240F; }
   .mn-map .blk:last-child { margin-bottom: 0; }
   .mn-badge { display: inline-block; padding: 1px 9px; border-radius: 4px; font-weight: 700; font-size: 0.88rem; }
   .mn-b2 { background: var(--top-bg); color: var(--top-fg); }
   .mn-b1 { background: var(--good-bg); color: var(--good-fg); }
-  .mn-b0 { background: #F1F5F9; color: var(--muted); }
+  .mn-b0 { background: #1E293B; color: #CBD5E1; }
   .mn-bm { background: var(--bad-bg); color: var(--bad-fg); }
   @media (max-width: 760px) {
     .mn-box { height: 96vh; }
@@ -763,16 +774,16 @@
     <div class="legend-wrap" id="legend2"></div>
   </section>
 
-  <!-- ⑦ グラフ3：現在利回り vs 年平均増配率 棒グラフ -->
+  <!-- ⑦ グラフ3：現在利回り vs 年平均増配率 棒グラフ（ダーク背景用に凡例色も統一） -->
   <section class="card">
     <div class="card-title">
       <span>⑦ ファンド別比較：現在利回り（%） vs 年平均増配率（%）</span>
     </div>
     <div class="chart-box" id="chart3"></div>
     <div class="legend-wrap">
-      <div class="legend-item"><span class="legend-swatch" style="background:#1F4E78;"></span>現在利回り（課税区分反映後 %）</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#2A9D8F;"></span>年平均増配率（プラス %）</div>
-      <div class="legend-item"><span class="legend-swatch" style="background:#E63946;"></span>年平均増配率（マイナス・減配傾向 %）</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#3B82F6;"></span>現在利回り（課税区分反映後 %）</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#2DD4BF;"></span>年平均増配率（プラス %）</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#F87171;"></span>年平均増配率（マイナス・減配傾向 %）</div>
     </div>
   </section>
 
@@ -865,6 +876,7 @@
           <p>日本と米国の高配当ETF・投資信託 <b>全40本</b>（個別株は含みません）を、同じ条件で並べて比べるシミュレーターです。「100万円を入れたら、毎年いくら分配金がもらえるか」を、<b>年ごとの推移・実質利回り（YOC）・累計額</b>で確認できます。</p>
           <ul>
             <li>設定を変えると<b>その場で自動再計算</b>されます（計算ボタンはありません）。</li>
+            <li>画面は目に優しい<b>黒背景（ダークテーマ）</b>仕様です。</li>
             <li>このHTMLファイル単体で動きます。インターネットが必要なのは「最新データ取得」を使うときだけです。</li>
             <li>結果は<b>Excel(.xlsx)</b>に保存できます。</li>
           </ul>
@@ -887,11 +899,11 @@
           <h3>3. 画面の構成</h3>
           <p>画面は上から下へ、次の順に並んでいます。</p>
           <div class="mn-map">
-            <div class="blk hd"><b>ヘッダー</b>　右上に <b>📖 取扱説明書</b> ボタンと <b>データ基準日</b></div>
-            <div class="blk k"><b>① シミュレーション条件</b>　投資額／期間／課税区分／分配金の扱い　＋　最新取得・保存などのボタン</div>
-            <div class="blk k"><b>② かんたんセット選択 ＆ ③ 比較ファンド選択</b>　セットボタン／検索／チェック一覧（40本）</div>
-            <div class="blk y"><b>要約カード（4枚）</b>　選択中ファンドの平均値の目安</div>
-            <div class="blk g"><b>④ 比較ダッシュボード（表）</b>　列名クリックで並び替え</div>
+            <div class="blk hd"><b>ヘッダー</b> 右上に <b>📖 取扱説明書</b> ボタンと <b>データ基準日</b></div>
+            <div class="blk k"><b>① シミュレーション条件</b> 投資額／期間／課税区分／分配金の扱い ＋ 最新取得・保存などのボタン</div>
+            <div class="blk k"><b>② かんたんセット選択 ＆ ③ 比較ファンド選択</b> セットボタン／検索／チェック一覧（40本）</div>
+            <div class="blk y"><b>要約カード（4枚）</b> 選択中ファンドの平均値の目安</div>
+            <div class="blk g"><b>④ 比較ダッシュボード（表）</b> 列名クリックで並び替え</div>
             <div class="blk g"><b>⑤ 年間受取分配金の推移</b>（折れ線）／ <b>⑥ YOCの推移</b>（折れ線）／ <b>⑦ 利回り vs 増配率</b>（棒）</div>
           </div>
         </section>
@@ -901,7 +913,7 @@
           <h4>■ 投資額（1ファンドあたり）</h4>
           <p>数字を直接入力するか、<span class="mn-key">50万</span> <span class="mn-key">100万</span> <span class="mn-key">300万</span> <span class="mn-key">500万</span> <span class="mn-key">1,000万</span> のボタンで選びます（入力範囲：1〜100,000万円）。<b>選んだ各ファンドに、それぞれこの金額を投資した場合</b>の結果が表示されます。</p>
           <h4>■ シミュレーション期間</h4>
-          <p>スライダーで <b>3〜20年</b> から選びます。<span class="mn-key">5年</span> <span class="mn-key">10年</span> <span class="mn-key">15年</span> <span class="mn-key">20年</span> のボタンも使えます。表の見出し（「10年後YOC」など）は選んだ年数に自動で変わります。</p>
+          <p>スライダーで <b>3〜20年</b> から選びます。<span class="mn-key">5年</span> <span class="mn-key">10年</span> <span class="mn-key">15年</span> <span class="mn-key">20年</span> のボタンも使えます。表の見出し（「10年後YOC」「10年間累計」など）は選んだ年数に自動で変わります。</p>
           <h4>■ 課税区分（手取り計算）</h4>
           <p>分配金に税金をかけた後の<b>手取り額</b>で計算します。ファンドの「通貨」（円建て／米ドル建て）で、かかる税金が変わります。</p>
           <div class="mn-wrap"><table>
@@ -910,7 +922,7 @@
             <tr><td>新NISA（初期設定）</td><td>非課税：手取り 100%</td><td>米国で10%課税：手取り 90%</td></tr>
             <tr><td>特定口座</td><td>20.315%課税：手取り 約79.7%</td><td>米国10%課税後に日本20.315%課税：手取り 約71.7%</td></tr>
           </table></div>
-          <p style="font-size:0.9rem;color:#64748B;">※特定口座の米ドル建ては、外国税額控除を考慮しない目安です。</p>
+          <p style="font-size:0.9rem;color:var(--muted);">※特定口座の米ドル建ては、外国税額控除を考慮しない目安です。</p>
           <h4>■ 分配金の扱い（複利シミュレーション）</h4>
           <ul>
             <li><b>毎年受け取る（初期設定）</b>：分配金は使う前提で、口数は増えません。受取額は<b>増配率</b>だけで増えていきます。</li>
@@ -964,7 +976,7 @@
             <tr><td>◯年後YOC</td><td>Yield on Cost。<b>最初に払った金額</b>に対する、◯年目の年間受取額の割合</td></tr>
             <tr><td>初年度受取額</td><td>1年目にもらえる分配金（手取り）</td></tr>
             <tr><td>◯年後年間受取／月平均</td><td>最終年の年間受取額と、それを12で割った月あたりの額</td></tr>
-            <tr><td>期間累計受取</td><td>期間中にもらった分配金の合計</td></tr>
+            <tr><td>◯年間累計（期間累計受取）</td><td>期間中にもらった分配金の合計</td></tr>
             <tr><td>総合評価</td><td>利回りと増配率から自動判定したマーク（下表）</td></tr>
           </table></div>
           <p><b>並び替え：</b>列名をクリックすると、その列で並び替わります（▼降順／▲昇順）。もう一度クリックで切り替わります。初期設定は「◯年後YOC」の高い順です。金額は「万円」単位です。</p>
@@ -978,7 +990,8 @@
             <tr><td><span class="mn-badge mn-bm">▲減配傾向・タコ足注意</span></td><td>増配率 −1.5%未満</td></tr>
             <tr><td><span class="mn-badge mn-b0">― 安定・標準</span></td><td>上のどれにも当てはまらない場合</td></tr>
           </table></div>
-          <p style="font-size:0.9rem;color:#64748B;">※評価は<b>税引前</b>の利回り・増配率で判定するため、課税区分を変えても評価は変わりません。行の背景色は ★＝緑、◎○＝淡い緑、▲＝赤です。</p>
+          <!-- ダークテーマ化に合わせて背景色表現を修正 -->
+          <p style="font-size:0.9rem;color:var(--muted);">※評価は<b>税引前</b>の利回り・増配率で判定するため、課税区分を変えても評価は変わりません。行の背景色はダークテーマに合わせて ★＝深い緑、◎○＝控えめな緑、▲＝深い赤で色分けされます。</p>
           <div class="mn-note"><b>「▲タコ足」とは：</b>運用で得た利益以上に分配金を出している状態のことです。分配金が高くても、元本を削っている可能性があります。</div>
           <h4>■ グラフ</h4>
           <ul>
@@ -997,15 +1010,15 @@
             <li><span class="mn-key">🔄 GitHub最新データを読込</span>：GitHub Pagesで公開済みの data.json を全ファンド分読み込みます。<span class="mn-key">選択中のデータを読込</span>：チェック済みのファンドだけ画面に反映します。</li>
             <li>Yahoo! FinanceのデータはGitHub Actionsが毎日取得し、data.jsonに保存します。HTMLはその保存データを読み込んで、<b>基準価額・現在利回り・年平均増配率・配当頻度</b>を更新します。経費率は更新されません。</li>
             <li>ページを開くと、まず内蔵データで画面を表示し、その後バックグラウンドで最新の公開データを同期します。</li>
-            <li>取得できなかったファンドは<b>元の値のまま</b>です。失敗があれば <span class="mn-key">最新データを再読込</span> が出ます。</li>
+            <li>取得できなかったファンドは<b>元の値のまま</b>です。読込に失敗または一部未取得があれば <span class="mn-key">最新データを再読込</span> ボタンが表示されます。</li>
             <li>ティッカー未入力（CUSTOM）の手動追加ファンドは更新対象外です。</li>
             <li>Yahoo! Financeへの再取得をすぐに行いたい場合は、GitHubの Actions → Update dividend fund data → Run workflow を実行します。ページ内の読込ボタンは公開済みデータの同期です。</li>
           </ul>
           <h4>■ 保存・出力・復元</h4>
           <div class="mn-wrap"><table>
             <tr><th>ボタン</th><th>できること</th></tr>
-            <tr><td>💾 最新版HTMLを保存</td><td>今の最新データを内蔵したHTML本体をダウンロード（<b>high_dividend_etf_simulator_日付.html</b>）。次回からそのファイルを開けば最新データで始まります。この取扱説明書もそのまま含まれます。</td></tr>
-            <tr><td>Excel(.xlsx)を保存</td><td>3シート（Dashboard_配当比較／Annual_Income_ManYen／YOC_History_Pct）で結果を保存。ファンドを1本以上選んでください。</td></tr>
+            <tr><td>💾 最新版HTMLを保存</td><td>今の最新データを内蔵したHTML本体をダウンロード（<b>high_dividend_etf_simulator_日付.html</b>）。次回からそのファイルを開けば最新データで始まります。黒背景のデザインやこの取扱説明書もそのまま含まれます。</td></tr>
+            <tr><td>Excel(.xlsx)を保存</td><td>3シート（Dashboard_配当比較／Annual_Income_ManYen／YOC_History_Pct）で結果を保存。ファンドを1本以上選んでください（Excel側は印刷しやすい白ベース書式で出力されます）。</td></tr>
             <tr><td>JSON書出／JSON読込</td><td>ファンドデータを <b>etf_data_日付.json</b> で保存／読込。別のPCへの引き継ぎや共有に使えます。</td></tr>
             <tr><td>初期値に戻す</td><td>編集・追加した内容と選択状態をすべて元に戻します（確認メッセージが出ます）。</td></tr>
           </table></div>
@@ -1683,11 +1696,12 @@ const PRESETS = {
   defensive: [20, 24, 25, 26, 27, 28, 38, 39]
 };
 
+// 黒背景で視認性の高い高明度・高彩度パレットに変更
 const PALETTE = [
-  '#002060', '#E63946', '#2A9D8F', '#F77F00', '#7209B7',
-  '#00B4D8', '#6A040F', '#70AD47', '#3A86FF', '#C67D0A',
-  '#1B4332', '#F72585', '#008A00', '#800080', '#E60012',
-  '#0066FF', '#E6A100', '#333333', '#FF6F61', '#4A4E69'
+  '#60A5FA', '#F87171', '#34D399', '#FBBF24', '#C084FC',
+  '#22D3EE', '#FB7185', '#A3E635', '#818CF8', '#FB923C',
+  '#2DD4BF', '#F472B6', '#4ADE80', '#E879F9', '#FACC15',
+  '#38BDF8', '#FDA4AF', '#BEF264', '#A78BFA', '#CBD5E1'
 ];
 
 const STORAGE_KEY = 'high_div_etf_sim_v2';
@@ -1803,7 +1817,7 @@ function getTaxMultiplier(ccy, taxMode) {
   return ccy === 'USD' ? (0.90 * (1 - 0.20315)) : (1 - 0.20315);
 }
 
-// 総合インカム評価（元のPythonロジックを踏襲）
+// 総合インカム評価
 function evaluateSignal(yieldPct, cagrPct, isMonthly) {
   if (yieldPct >= 3.0 && cagrPct >= 6.0) return { text: '★高利回り＆高増配', level: 2 };
   if (yieldPct >= 7.0 && cagrPct >= -1.0) return { text: isMonthly ? '★超高利回り・毎月型' : '★超高利回りインカム', level: 2 };
@@ -2033,13 +2047,14 @@ function renderKPIs(rows, investMan, years) {
 function renderTable(rows) {
   const tbody = document.getElementById('resultBody');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="12" class="center" style="padding:20px; color:#64748B;">ファンドを選択するとここに比較表が表示されます</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" class="center" style="padding:20px; color:var(--muted);">ファンドを選択するとここに比較表が表示されます</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(r => {
     const lvlClass = r.level === 2 ? 'lvl-2' : r.level === 1 ? 'lvl-1' : r.level === -1 ? 'lvl--1' : '';
     const sigClass = r.level === 2 ? 'badge-top' : r.level === 1 ? 'badge-good' : r.level === -1 ? 'badge-bad' : 'badge-neu';
-    const cagrColor = r.cagrPct >= 6 ? 'color:#166534;font-weight:700;' : r.cagrPct < 0 ? 'color:#B91C1C;font-weight:700;' : '';
+    // 黒背景で映える明るい緑・赤に変更
+    const cagrColor = r.cagrPct >= 6 ? 'color:#4ADE80;font-weight:700;' : r.cagrPct < 0 ? 'color:#F87171;font-weight:700;' : '';
     return `
       <tr class="${lvlClass}">
         <td class="bold">${escapeHtml(r.name)}</td>
@@ -2051,7 +2066,7 @@ function renderTable(rows) {
         <td class="num bold">${r.endYoc.toFixed(2)}%</td>
         <td class="num">${r.firstInc.toFixed(2)}万円</td>
         <td class="num bold">${r.endInc.toFixed(2)}万円</td>
-        <td class="num bold" style="color:#1F4E78;">${r.endMonthly.toFixed(2)}万円/月</td>
+        <td class="num bold" style="color:#60A5FA;">${r.endMonthly.toFixed(2)}万円/月</td>
         <td class="num">${r.cumInc.toFixed(1)}万円</td>
         <td class="center"><span class="${sigClass}">${escapeHtml(r.signal)}</span></td>
       </tr>
@@ -2060,13 +2075,13 @@ function renderTable(rows) {
 }
 
 // ==========================================
-// 自前SVG折れ線グラフ（完全オフライン動作・ツールチップ付）
+// 自前SVG折れ線グラフ（ダーク背景対応・ツールチップ付）
 // ==========================================
 function renderLineChart(containerId, legendId, rows, seriesKey, unit, years) {
   const box = document.getElementById(containerId);
   const leg = document.getElementById(legendId);
   if (!rows.length) {
-    box.innerHTML = '<div style="padding:24px; text-align:center; color:#64748B;">表示するデータがありません</div>';
+    box.innerHTML = '<div style="padding:24px; text-align:center; color:var(--muted);">表示するデータがありません</div>';
     leg.innerHTML = '';
     return;
   }
@@ -2087,29 +2102,29 @@ function renderLineChart(containerId, legendId, rows, seriesKey, unit, years) {
 
   let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
 
-  // 水平グリッド＆Y軸目盛
+  // 水平グリッド＆Y軸目盛（ダーク背景用コントラスト）
   const ticks = 5;
   for (let i = 0; i <= ticks; i++) {
     const val = (maxVal / ticks) * i;
     const y = yPos(val);
-    svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
-    svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748B">${val.toFixed(val >= 10 ? 0 : 1)}${unit}</text>`;
+    svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#262E3F" stroke-width="1"/>`;
+    svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#94A3B8">${val.toFixed(val >= 10 ? 0 : 1)}${unit}</text>`;
   }
 
   // X軸ラベル
   for (let i = 0; i < years; i++) {
     const x = xPos(i);
-    svg += `<text x="${x}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#475569">${i + 1}年目</text>`;
+    svg += `<text x="${x}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#CBD5E1">${i + 1}年目</text>`;
   }
 
   // 折れ線＋データポイント
   plotRows.forEach((r, idx) => {
     const color = PALETTE[idx % PALETTE.length];
     const pts = r[seriesKey].map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
-    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.4" points="${pts}" opacity="0.92"/>`;
+    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.4" points="${pts}" opacity="0.95"/>`;
     r[seriesKey].forEach((v, i) => {
       const tip = `${r.name} | ${i + 1}年目: ${v.toFixed(2)}${unit}`;
-      svg += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="4" fill="${color}" stroke="#fff" stroke-width="1.2"
+      svg += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="4" fill="${color}" stroke="#12151C" stroke-width="1.3"
         onmousemove="showTip(event, '${escapeAttr(tip)}')" onmouseleave="hideTip()" style="cursor:pointer;"/>`;
     });
   });
@@ -2119,16 +2134,16 @@ function renderLineChart(containerId, legendId, rows, seriesKey, unit, years) {
 
   leg.innerHTML = plotRows.map((r, idx) =>
     `<div class="legend-item"><span class="legend-swatch" style="background:${PALETTE[idx % PALETTE.length]};"></span>${escapeHtml(r.name)}</div>`
-  ).join('') + (rows.length > 15 ? `<div class="legend-item" style="color:#64748B;">※グラフは並び順上位15本を表示中（全${rows.length}本は表で確認できます）</div>` : '');
+  ).join('') + (rows.length > 15 ? `<div class="legend-item" style="color:var(--muted);">※グラフは並び順上位15本を表示中（全${rows.length}本は表で確認できます）</div>` : '');
 }
 
 // ==========================================
-// 自前SVG比較棒グラフ（現在利回り vs 年平均増配率）
+// 自前SVG比較棒グラフ（現在利回り vs 年平均増配率・ダーク背景対応）
 // ==========================================
 function renderBarChart(containerId, rows) {
   const box = document.getElementById(containerId);
   if (!rows.length) {
-    box.innerHTML = '<div style="padding:24px; text-align:center; color:#64748B;">表示するデータがありません</div>';
+    box.innerHTML = '<div style="padding:24px; text-align:center; color:var(--muted);">表示するデータがありません</div>';
     return;
   }
 
@@ -2158,11 +2173,11 @@ function renderBarChart(containerId, rows) {
   for (let i = 0; i <= steps; i++) {
     const val = minV + (range / steps) * i;
     const y = yPos(val);
-    svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
-    svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748B">${val.toFixed(1)}%</text>`;
+    svg += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#262E3F" stroke-width="1"/>`;
+    svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#94A3B8">${val.toFixed(1)}%</text>`;
   }
   // ゼロ基準線
-  svg += `<line x1="${pad.left}" y1="${zeroY}" x2="${W - pad.right}" y2="${zeroY}" stroke="#64748B" stroke-width="1.3"/>`;
+  svg += `<line x1="${pad.left}" y1="${zeroY}" x2="${W - pad.right}" y2="${zeroY}" stroke="#64748B" stroke-width="1.4"/>`;
 
   const groupW = cw / plotRows.length;
   const barW = Math.min(20, groupW * 0.34);
@@ -2170,25 +2185,25 @@ function renderBarChart(containerId, rows) {
   plotRows.forEach((r, i) => {
     const cx = pad.left + groupW * i + groupW / 2;
 
-    // 左バー：現在利回り
+    // 左バー：現在利回り（黒背景で見やすい青）
     const y1 = yPos(r.yieldNet);
     const h1 = Math.max(1, zeroY - y1);
     const tip1 = `${r.name} | 現在利回り: ${r.yieldNet.toFixed(2)}%`;
-    svg += `<rect x="${(cx - barW - 1.5).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#1F4E78" rx="2"
+    svg += `<rect x="${(cx - barW - 1.5).toFixed(1)}" y="${y1.toFixed(1)}" width="${barW.toFixed(1)}" height="${h1.toFixed(1)}" fill="#3B82F6" rx="2"
       onmousemove="showTip(event, '${escapeAttr(tip1)}')" onmouseleave="hideTip()" style="cursor:pointer;"/>`;
 
-    // 右バー：年平均増配率（マイナスは赤で下向き）
+    // 右バー：年平均増配率（プラスは明るい緑、マイナスは明るい赤で下向き）
     const isNeg = r.cagrPct < 0;
     const y2 = isNeg ? zeroY : yPos(r.cagrPct);
     const h2 = Math.max(1, Math.abs(yPos(r.cagrPct) - zeroY));
-    const fill2 = isNeg ? '#E63946' : '#2A9D8F';
+    const fill2 = isNeg ? '#F87171' : '#2DD4BF';
     const tip2 = `${r.name} | 年平均増配率: ${r.cagrPct >= 0 ? '+' : ''}${r.cagrPct.toFixed(2)}%`;
     svg += `<rect x="${(cx + 1.5).toFixed(1)}" y="${y2.toFixed(1)}" width="${barW.toFixed(1)}" height="${h2.toFixed(1)}" fill="${fill2}" rx="2"
       onmousemove="showTip(event, '${escapeAttr(tip2)}')" onmouseleave="hideTip()" style="cursor:pointer;"/>`;
 
     // ラベル（斜め配置）
     const shortName = r.name.length > 14 ? r.name.slice(0, 14) + '…' : r.name;
-    svg += `<text x="${cx.toFixed(1)}" y="${(H - pad.bottom + 14).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#334155" transform="rotate(-35 ${cx.toFixed(1)} ${(H - pad.bottom + 14).toFixed(1)})">${escapeHtml(shortName)}</text>`;
+    svg += `<text x="${cx.toFixed(1)}" y="${(H - pad.bottom + 14).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#CBD5E1" transform="rotate(-35 ${cx.toFixed(1)} ${(H - pad.bottom + 14).toFixed(1)})">${escapeHtml(shortName)}</text>`;
   });
 
   svg += '</svg>';
@@ -2350,9 +2365,9 @@ function buildZip(fileMap) {
     const lh = new Uint8Array(30 + nameBytes.length);
     const lv = new DataView(lh.buffer);
     lv.setUint32(0, 0x04034B50, true);
-    lv.setUint16(4, 20, true);          // version needed
-    lv.setUint16(6, 0x0800, true);      // UTF-8 flag
-    lv.setUint16(8, 0, true);           // method: store
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
     lv.setUint16(10, dosTime, true);
     lv.setUint16(12, dosDate, true);
     lv.setUint32(14, crc, true);
@@ -2368,10 +2383,10 @@ function buildZip(fileMap) {
     const ch = new Uint8Array(46 + nameBytes.length);
     const cv = new DataView(ch.buffer);
     cv.setUint32(0, 0x02014B50, true);
-    cv.setUint16(4, 20, true);          // version made by
-    cv.setUint16(6, 20, true);          // version needed
-    cv.setUint16(8, 0x0800, true);      // UTF-8 flag
-    cv.setUint16(10, 0, true);          // method: store
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
     cv.setUint16(12, dosTime, true);
     cv.setUint16(14, dosDate, true);
     cv.setUint32(16, crc, true);
@@ -2425,17 +2440,8 @@ function makeCellXml(colIdx, rowIdx, val, styleId, isNum = false) {
   return `<c r="${ref}" s="${styleId}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
 }
 
-// styles.xml 定義（色分け・数値書式・枠線）
+// styles.xml 定義（印刷・実務利用を考慮しExcel側は白ベース書式を維持）
 function buildStylesXml() {
-  // スタイルID設計:
-  // 0: デフォルト
-  // 1: タイトル(青太字13pt)
-  // 2: サブタイトル(灰9pt)
-  // 3: ヘッダー(紺塗・白太字・中央)
-  // 4..9:   通常行(白)   [左, 左太字, 中央, 右%, 右増配%, 右万円, 右月万円, 右累計万円] -> 行背景別ベースを作成
-  // 行背景タイプ: 0=白(fill0), 1=縞(fill7), 2=Top緑(fill3), 3=Good薄緑(fill4), 4=Bad薄赤(fill5)
-  // 各背景ごとに 9種(左, 左太字, 中央, 右%, 右%太字, 右増配%, 右万円, 右万円太字, 右月万円) = 45種
-  // + 追加特殊: 49=毎月バッジ(青塗・青太字・中央), 50=Top評価文字, 51=Good評価文字, 52=Bad評価文字, 53=増配高(緑太字), 54=増配負(赤太字)
   const fillsByBg = [0, 7, 3, 4, 5];
   const xfs = [
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
@@ -2444,7 +2450,6 @@ function buildStylesXml() {
     '<xf numFmtId="0" fontId="2" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
   ];
 
-  // インデックス 4 〜 48 (bgIdx * 9 + subIdx + 4)
   for (const fillId of fillsByBg) {
     const fAttr = fillId ? `fillId="${fillId}" applyFill="1"` : 'fillId="0"';
     xfs.push(`<xf numFmtId="0" fontId="0" ${fAttr} borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>`);
@@ -2458,20 +2463,14 @@ function buildStylesXml() {
     xfs.push(`<xf numFmtId="167" fontId="7" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
   }
 
-  // 49: 毎月配当セル（薄青背景・青太字・中央）
   xfs.push('<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
-  // 50: Top評価文字（緑背景・深緑太字・中央）
   xfs.push('<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
-  // 51: Good評価文字（薄緑背景・緑太字・中央）
   xfs.push('<xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
-  // 52: Bad評価文字（薄赤背景・赤太字・中央）
   xfs.push('<xf numFmtId="0" fontId="6" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>');
-  // 53..57: 増配高(>=6%) 緑太字（各背景ごと）
   for (const fillId of fillsByBg) {
     const fAttr = fillId ? `fillId="${fillId}" applyFill="1"` : 'fillId="0"';
     xfs.push(`<xf numFmtId="165" fontId="4" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
   }
-  // 58..62: 増配負(<0%) 赤太字（各背景ごと）
   for (const fillId of fillsByBg) {
     const fAttr = fillId ? `fillId="${fillId}" applyFill="1"` : 'fillId="0"';
     xfs.push(`<xf numFmtId="165" fontId="6" ${fAttr} borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>`);
@@ -2773,11 +2772,17 @@ async function fetchLatestOnline(mode = 'all') {
       msg.textContent = `読込完了：${result.updated}本を更新（データ基準日：${formatJaDate(dataAsOf)}）` +
         (result.failed.length ? ` ／ ${result.failed.length}本は保存データなしのため既存値を維持` : '');
       btnQuickSave.style.display = 'inline-block';
+      // 未取得ファンドがある場合は取説通り再読込ボタンを表示
+      if (result.failed.length) btnRetry.style.display = 'inline-block';
     } else {
+      fill.style.width = '0%';
       msg.textContent = '更新可能なデータがありません。しばらく後に再度お試しください。';
+      btnRetry.style.display = 'inline-block';
     }
   } catch (e) {
+    fill.style.width = '0%';
     msg.textContent = `最新データを読み込めませんでした（${e.message}）。GitHub Actionsの実行状況と data.json の公開を確認してください。画面内の既存データは保持しています。`;
+    btnRetry.style.display = 'inline-block';
   } finally {
     btnAll.disabled = false; btnSel.disabled = false;
     btnCancel.style.display = 'none';
