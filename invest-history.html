@@ -202,7 +202,7 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
 (function () {
   'use strict';
   // ====== 設定 ======
-  var LS_KEY = 'assetDashboard.delta.v2';
+  var LS_KEY = 'assetDashboard.delta.v3';
   var OVERLAP_ROWS = 45;
   var FETCH_BACK_DAYS = 50;
   var TOL = 0.03;
@@ -248,6 +248,8 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
     return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
   }
   function normDate(s) {
+    var w = /^\s*([SHR])(\d{1,2})\.(\d{1,2})\.(\d{1,2})/.exec(s || '');
+    if (w) return ({ S: 1925, H: 1988, R: 2018 }[w[1]] + +w[2]) + '-' + pad(+w[3]) + '-' + pad(+w[4]);
     var m = /^\s*(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/.exec(s || '');
     return m ? m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]) : null;
   }
@@ -321,8 +323,20 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
     return 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym) +
       '?period1=' + p1 + '&period2=' + p2 + '&interval=1d&events=history&includeAdjustedClose=true';
   }
+  // GitHub Actions が作成する latest.json(同じ場所にあるので CORS の制限なし)
+  var latest = null;
+  async function loadLatest() {
+    latest = null;
+    try {
+      var r = await fetch('latest.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) latest = await r.json();
+    } catch (e) {}
+  }
   function candidatesFor(src, p1, p2) {
     var list = [];
+    var key = src.f || src.y;
+    var saved = latest && latest.series && (latest.series[key] || latest.series[src.y]);
+    if (saved) list.push({ label: '自動取得データ(' + latest.updated + ')', run: async function () { return saved; } });
     if (src.f === 'ttm') list.push({ label: 'みずほ銀行TTM', run: function () { return fetchParsed('https://www.mizuhobank.co.jp/market/csv/quote.csv', parseMizuho, 'shift_jis'); } });
     if (src.f === 'jgb10') {
       list.push({ label: '財務省 国債金利(直近)', run: function () { return fetchParsed('https://www.mof.go.jp/jgbs/reference/interest_rate/jgbcm.csv', parseJgb, 'shift_jis'); } });
@@ -333,7 +347,7 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
   }
 
   function matchAnchor(stored, map) {
-    var n = PAYLOAD.dates.length, ratios = [];
+    var n = PAYLOAD.dates.indexOf(BASE_LAST_DATE) + 1, ratios = [];
     for (var i = Math.max(0, n - OVERLAP_ROWS); i < n; i++) {
       var sv = stored[i], fv = map[PAYLOAD.dates[i]];
       if (sv === null || sv === undefined || fv === undefined || !isFinite(fv)) continue;
@@ -356,20 +370,23 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
       if (!fetched[k]) return;
       Object.keys(fetched[k].map).forEach(function (d) { if (d > maxDate && d <= today) maxDate = d; });
     });
-    if (maxDate <= last) return 0;
-    var newDates = [];
-    for (var d = addDays(last, 1); d <= maxDate; d = addDays(d, 1)) newDates.push(d);
+    var added = 0;
+    for (var d = addDays(last, 1); d <= maxDate; d = addDays(d, 1)) {
+      PAYLOAD.dates.push(d); added++;
+      keys.forEach(function (k) { var arr = PAYLOAD.series[k]; arr.push(arr[arr.length - 1]); });
+    }
+    var n0 = PAYLOAD.dates.indexOf(BASE_LAST_DATE) + 1;
     keys.forEach(function (k) {
-      var arr = PAYLOAD.series[k];
-      var prev = arr[arr.length - 1];
       var f = fetched[k];
-      newDates.forEach(function (dt) {
-        if (f && f.map[dt] !== undefined && isFinite(f.map[dt])) prev = f.map[dt] * f.ratio;
-        arr.push(prev === undefined ? null : prev);
-      });
+      if (!f) return;
+      var arr = PAYLOAD.series[k], prev = arr[n0 - 1];
+      for (var i = n0; i < PAYLOAD.dates.length; i++) {
+        var v = f.map[PAYLOAD.dates[i]];
+        if (v !== undefined && v !== null && isFinite(v)) prev = v * f.ratio;
+        arr[i] = prev;
+      }
     });
-    newDates.forEach(function (dt) { PAYLOAD.dates.push(dt); });
-    return newDates.length;
+    return added;
   }
 
   function saveDelta() {
@@ -430,7 +447,7 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
     btn.disabled = true;
     var origText = btn.textContent;
     var lastBefore = PAYLOAD.dates[PAYLOAD.dates.length - 1];
-    var p1 = Math.floor(Date.parse(lastBefore + 'T00:00:00Z') / 1000) - FETCH_BACK_DAYS * 86400;
+    var p1 = Math.floor(Date.parse(BASE_LAST_DATE + 'T00:00:00Z') / 1000) - FETCH_BACK_DAYS * 86400;
     var p2 = Math.floor(Date.now() / 1000) + 86400;
 
     var keys = Object.keys(PAYLOAD.series);
@@ -444,6 +461,7 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
     var done = 0, idx = 0;
     function progress() { btn.textContent = '更新中… ' + done + '/' + tasks.length; }
     progress();
+    await loadLatest();
     async function worker() {
       while (idx < tasks.length) {
         var t = tasks[idx++];
@@ -475,16 +493,14 @@ const PAYLOAD = {"updated":"2026-11-24","dates":["2015-01-01","2015-01-02","2015
       }
       var added = applyAdditions(fetched, keys);
       var ngCount = tasks.length - okKeys.length;
-      if (added > 0) {
+      {
         PAYLOAD.updated = todayISO();
         var saved = saveDelta();
         deltaApplied = true;
         refreshInfo();
         if (typeof rebuildYmSelectors === 'function') rebuildYmSelectors(true);
         if (typeof renderAll === 'function') renderAll();
-        status.textContent = '+' + added + '日分を追加' + (saved ? '' : '※保存不可');
-      } else {
-        status.textContent = 'すでに最新です';
+        status.textContent = (added > 0 ? '+' + added + '日分を追加' : '最新値を反映') + (saved ? '' : '※保存不可');
       }
       showReport('更新結果：成功 ' + okKeys.length + '/' + tasks.length + (ngCount ? '（失敗 ' + ngCount + '）' : '') + '、追加 ' + added + ' 日分', rows);
     } catch (e) {
