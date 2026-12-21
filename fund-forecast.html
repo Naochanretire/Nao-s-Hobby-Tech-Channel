@@ -557,7 +557,7 @@
     <details>
       <summary>計算方法・GAS連携設定・取扱説明書</summary>
       <p class="muted">
-        ドル円の増減は、日本時間9:55までは「リアルレート − 前日仲値」、9:55以降（原則10:00頃公開）は「リアルレート − 当日仲値」で計算しています。確定基準価額（直近確定）はGAS APIから自動反映され、手動対象の銘柄はカード下部の入力欄から上書きできます。
+        ドル円の増減は、日本時間9:55までは「リアルレート − 前日仲値」、9:55以降（原則10:00頃公開）は「リアルレート − 当日仲値」で計算しています。確定基準価額（直近確定）はGAS APIから自動反映され、必要に応じてカード下部の入力欄から手動上書きできます。
       </p>
       <div id="navSyncInfo" class="muted" style="margin-top:4px;"></div>
       <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -819,10 +819,11 @@
       <h3>1. ツールの概要</h3>
       <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、全6ツールを1枚のHTMLで確認できるダッシュボードです。</p>
 
-      <h3>2. 基準価額の更新（自動・手動）</h3>
+      <h3>2. 基準価額の自動同期</h3>
       <ul>
-        <li>確定基準価額（直近確定）はGAS APIから自動反映されます。</li>
-        <li><strong>手動対象（7銘柄）</strong>は初期値のまま<strong>✎ 要手動入力</strong>として表示され、カード下部の入力欄から上書きできます。</li>
+        <li>以前は手動対象として扱っていた7銘柄も自動同期対象に統一しています。</li>
+        <li>GAS API（<code>_navs</code>）から基準価額が返ると<strong>「自動」</strong>として反映されます。</li>
+        <li>必要に応じてカード下部の入力欄から手動上書きも可能です。</li>
       </ul>
     </div>
   </div>
@@ -881,10 +882,10 @@ window.addEventListener('error', function(e) {
 
   function getFundNavInfo(f) {
     const manual = Number(customNavs[f.id]);
-    if (manual > 0) return { value: manual, source: 'manual', isManualTarget: Boolean(f.manualOnly) };
+    if (manual > 0) return { value: manual, source: 'manual', isManualTarget: false };
     const auto = Number(gasNavs[f.id]);
     if (auto > 0) return { value: auto, source: 'gas', isManualTarget: false };
-    return { value: f.nav, source: 'default', isManualTarget: Boolean(f.manualOnly) };
+    return { value: f.nav, source: 'default', isManualTarget: false };
   }
 
   document.getElementById('resetNavsBtn')?.addEventListener('click', () => {
@@ -954,7 +955,7 @@ window.addEventListener('error', function(e) {
     { id: 'schd',    name: 'SCHD',        weather: '🌤️', mu: 0.095, vol: 0.14,  rate: 0.045, cat: 'other', symbol: 'SCHD',   latestVal: 28.9,    chgPct: 0.30, decimals: 2, asOf: '' }
   ];
 
-  // 手動7銘柄（manualOnly: true）を初期値のまま復元
+  // 7銘柄の manualOnly フラグを解除して自動同期対象化
   const FUNDS_DATA = {
     sp500: [
       { id: 'slim_sp500', name: 'eMAXIS Slim 米国株式（S&P500）', fee: '0.08140%以内', nav: 34820, baseIdx: 'sp500', lev: 1, fxW: 1, drift: 0.0000 },
@@ -998,19 +999,19 @@ window.addEventListener('error', function(e) {
       { id: 'sbi_schd', name: 'SBI・S・米国高配当株式ファンド', fee: '0.1238%程度', nav: 10890, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0004 }
     ],
     other_extra: [
-      { id: 'us_tech_top20', name: '一歩先行くUSテック・トップ20インデックス', fee: '0.495%', nav: 18650, baseIdx: 'ndx', lev: 1.15, fxW: 1, drift: 0.0000, manualOnly: true }
+      { id: 'us_tech_top20', name: '一歩先行くUSテック・トップ20インデックス', fee: '0.495%', nav: 18650, baseIdx: 'ndx', lev: 1.15, fxW: 1, drift: 0.0000 }
     ],
     high_div: [
       { id: 'hd_sbi_global', name: 'SBI全世界高配当株式ファンド（年4回決算型）', fee: '0.055%程度', nav: 11850, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0000 },
       { id: 'hd_sbi_jp', name: 'SBI日本高配当株式（分配）ファンド（年4回決算型）', fee: '0.099%', nav: 13420, baseIdx: 'topix', lev: 1, fxW: 0, drift: 0.0000 },
-      { id: 'hd_us3x4', name: '米国3倍4資産リスク分散ファンド（毎月決算型）', fee: '0.4785%', nav: 10680, baseIdx: 'sp500', lev: 1.5, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_us3x4', name: '米国3倍4資産リスク分散ファンド（毎月決算型）', fee: '0.4785%', nav: 10680, baseIdx: 'sp500', lev: 1.5, fxW: 1, drift: 0.0000 },
       { id: 'hd_sbi_frontier', name: 'SBIネクストフロンティア（年4回決算型）', fee: '0.099%程度', nav: 10940, baseIdx: 'acwi', lev: 1, fxW: 0.9, drift: 0.0000 },
-      { id: 'hd_fang_m', name: 'iFreeNEXT FANG+インデックス（毎月決算／予想分配金提示型）', fee: '0.7755%', nav: 12460, baseIdx: 'fang', lev: 1, fxW: 1, drift: 0.0000, manualOnly: true },
-      { id: 'hd_qyld_cabaco', name: 'QYLD 一歩先いく NASDAQ-100 毎月カバコ戦略', fee: '0.605%程度', nav: 10310, baseIdx: 'ndx', lev: 0.6, fxW: 1, drift: 0.0000, manualOnly: true },
-      { id: 'hd_wcm', name: 'WCM 世界成長株厳選ファンド（予想分配金提示型）', fee: '1.958%程度', nav: 14120, baseIdx: 'kokusai', lev: 1.1, fxW: 1, drift: 0.0000, manualOnly: true },
+      { id: 'hd_fang_m', name: 'iFreeNEXT FANG+インデックス（毎月決算／予想分配金提示型）', fee: '0.7755%', nav: 12460, baseIdx: 'fang', lev: 1, fxW: 1, drift: 0.0000 },
+      { id: 'hd_qyld_cabaco', name: 'QYLD 一歩先いく NASDAQ-100 毎月カバコ戦略', fee: '0.605%程度', nav: 10310, baseIdx: 'ndx', lev: 0.6, fxW: 1, drift: 0.0000 },
+      { id: 'hd_wcm', name: 'WCM 世界成長株厳選ファンド（予想分配金提示型）', fee: '1.958%程度', nav: 14120, baseIdx: 'kokusai', lev: 1.1, fxW: 1, drift: 0.0000 },
       { id: 'hd_tracers_nk50', name: 'Tracers 日経平均高配当株50インデックス（奇数月分配型）', fee: '0.10725%', nav: 12890, baseIdx: 'nk225', lev: 1, fxW: 0, drift: 0.0000 },
-      { id: 'hd_rakuten_jepq', name: '楽天・米国成長株式・プレミアム・インカム・ファンド（毎月決算型）', fee: '0.548%程度', nav: 10540, baseIdx: 'ndx', lev: 0.7, fxW: 1, drift: 0.0000, manualOnly: true },
-      { id: 'hd_rakuten_schd_q', name: '楽天・シュワブ・高配当株式・米国ファンド（四半期決算型）', fee: '0.192%程度', nav: 11180, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0000, manualOnly: true }
+      { id: 'hd_rakuten_jepq', name: '楽天・米国成長株式・プレミアム・インカム・ファンド（毎月決算型）', fee: '0.548%程度', nav: 10540, baseIdx: 'ndx', lev: 0.7, fxW: 1, drift: 0.0000 },
+      { id: 'hd_rakuten_schd_q', name: '楽天・シュワブ・高配当株式・米国ファンド（四半期決算型）', fee: '0.192%程度', nav: 11180, baseIdx: 'schd', lev: 1, fxW: 1, drift: 0.0000 }
     ]
   };
 
