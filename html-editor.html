@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高機能・双方向HTMLエディタ Pro v4（全部入り）</title>
+  <style>
+    :root {
+      --bg: #1e1e1e;
+      --panel-bg: #252526;
+      --header-bg: #2d2d30;
+      --border: #3c3c3c;
+      --text: #d4d4d4;
+      --text-muted: #9a9a9a;
+      --btn-bg: #333333;
+      --btn-hover: #4a4a4a;
+      --accent: #0e639c;
+      --accent-hover: #1177bb;
+      --danger: #a1260d;
+      --active-green: #2e7d32;
+      --tab-active: #1e1e1e;
+      --warn: #cca700;
+    }
+    body.light {
+      --bg: #f3f3f3;
+      --panel-bg: #ffffff;
+      --header-bg: #e9e9e9;
+      --border: #cccccc;
+      --text: #222222;
+      --text-muted: #666666;
+      --btn-bg: #e4e4e4;
+      --btn-hover: #d4d4d4;
+      --accent: #0066b8;
+      --accent-hover: #005091;
+      --tab-active: #ffffff;
+      --warn: #9a6700;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .title {
+      font-weight: bold;
+      font-size: 14px;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    .spacer { flex: 1; }
+    button, label.btn, select {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+      white-space: nowrap;
+    }
+    button:hover, label.btn:hover, select:hover { background: var(--btn-hover); }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.active {
+      background: var(--active-green);
+      color: #fff;
+      border-color: var(--active-green);
+    }
+    button.danger:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    input[type="file"] { display: none; }
+    input[type="text"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 7px;
+      font-size: 11.5px;
+    }
+    #filename { width: 135px; }
+
+    /* タブバー */
+    .tab-bar {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      gap: 2px;
+      overflow-x: auto;
+      min-height: 29px;
+    }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      cursor: pointer;
+      color: var(--text-muted);
+      max-width: 190px;
+    }
+    .tab.active {
+      background: var(--tab-active);
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: bold;
+    }
+    .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-close { font-size: 11px; opacity: 0.7; padding: 0 3px; border-radius: 3px; }
+    .tab-close:hover { background: var(--danger); color: #fff; opacity: 1; }
+    .tab-add { padding: 2px 8px; font-size: 12px; margin-left: 4px; border-radius: 4px; }
+
+    /* 検索・置換バー */
+    .find-bar {
+      display: none;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 10px;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+    }
+    .find-bar.open { display: flex; }
+    .find-bar input[type="text"] { width: 160px; }
+    .find-status { color: var(--text-muted); font-size: 11px; }
+
+    /* メインレイアウト */
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* 左サイドバー（ファイルツリー） */
+    .sidebar {
+      width: 195px;
+      min-width: 140px;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex: none;
+    }
+    .sidebar.hidden { display: none; }
+    .sidebar-header {
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tree-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px;
+      font-size: 12px;
+    }
+    .tree-item {
+      padding: 4px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tree-item:hover { background: var(--btn-hover); }
+    .tree-item.active { background: var(--accent); color: #fff; }
+    .tree-empty {
+      padding: 10px 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 200px;
+      position: relative;
+    }
+    .editor-pane { width: 46%; flex: none; }
+    .preview-pane { flex: 1; min-width: 220px; }
+    .splitter {
+      width: 7px;
+      background: var(--border);
+      cursor: col-resize;
+      flex: none;
+      touch-action: none;
+      transition: background 0.12s;
+    }
+    .splitter:hover, .splitter.dragging { background: var(--accent); }
+    .main.resizing iframe { pointer-events: none; }
+
+    .pane-header {
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 8px;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pane-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .mini-btn { padding: 2px 6px; font-size: 11px; border-radius: 3px; }
+
+    /* プレビューツールバー */
+    .wysiwyg-bar {
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .sep { width: 1px; height: 15px; background: var(--border); margin: 0 2px; }
+    .color-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      cursor: pointer;
+    }
+    .color-ctrl input[type="color"] {
+      width: 17px;
+      height: 17px;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .slider-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .slider-ctrl input[type="range"] {
+      width: 58px;
+      cursor: pointer;
+    }
+    .sel-badge {
+      font-size: 10.5px;
+      color: #4ec9b0;
+      background: rgba(78, 201, 176, 0.12);
+      border: 1px solid rgba(78, 201, 176, 0.35);
+      border-radius: 3px;
+      padding: 1px 6px;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    body.light .sel-badge {
+      color: #007a4d;
+      background: rgba(0, 122, 77, 0.08);
+      border-color: rgba(0, 122, 77, 0.3);
+    }
+
+    /* エディタ（行番号付き） */
+    .editor-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: var(--bg);
+    }
+    #lineNumbers {
+      width: 44px;
+      padding: 12px 6px 12px 0;
+      text-align: right;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+      user-select: none;
+      flex: none;
+      white-space: pre;
+    }
+    #editor {
+      flex: 1;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: none;
+      padding: 12px;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+    .drop-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 99, 156, 0.9);
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .editor-wrap.drag-over .drop-overlay,
+    .preview-stage.drag-over .drop-overlay { display: flex; }
+
+    /* プレビュー */
+    .preview-stage {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      background: #444;
+      overflow: auto;
+      position: relative;
+    }
+    body.light .preview-stage { background: #d8d8d8; }
+    #preview {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      transition: width 0.2s ease;
+      box-shadow: 0 0 12px rgba(0,0,0,0.25);
+    }
+
+    body.preview-only .editor-pane,
+    body.preview-only .splitter { display: none; }
+    body.preview-only .preview-pane { width: 100%; flex: 1; }
+    body.editor-only .preview-pane,
+    body.editor-only .splitter { display: none; }
+    body.editor-only .editor-pane { width: 100%; flex: none; }
+
+    /* ステータスバー */
+    footer {
+      background: var(--header-bg);
+      border-top: 1px solid var(--border);
+      padding: 3px 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .toast { color: #4ec9b0; font-weight: bold; margin-left: 8px; }
+    body.light .toast { color: #007a4d; }
+    .warn-text { color: var(--warn); font-weight: bold; margin-left: 8px; }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: min(760px, 95vw);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    .modal-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .modal-body h3 {
+      font-size: 13.5px;
+      color: #4ec9b0;
+      margin: 12px 0 4px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2px;
+    }
+    body.light .modal-body h3 { color: #0066b8; }
+    .modal-body ul { margin-left: 18px; margin-bottom: 8px; }
+    .modal-body code {
+      background: var(--bg);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+    .diff-line { font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; padding: 1px 6px; }
+    .diff-add { background: rgba(46, 160, 67, 0.25); color: #8ddb8c; }
+    .diff-del { background: rgba(248, 81, 73, 0.25); color: #ff9492; }
+    body.light .diff-add { background: #e6ffec; color: #116329; }
+    body.light .diff-del { background: #ffebe9; color: #82071e; }
+    .var-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .var-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .snap-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-bottom: 6px;
+      background: var(--bg);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title">HTMLエディタ Pro v4</div>
+    <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
+    <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
+    <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
+    <label class="btn" title="手元のHTMLファイルを開く（複数選択可）">
+      📂 開く
+      <input type="file" id="fileInput" accept=".html,.htm,.txt" multiple>
+    </label>
+    <button class="primary" id="downloadBtn" title="現在のファイルを保存 (Ctrl+S)">💾 保存</button>
+    <button id="overwriteBtn" style="display:none;" title="フォルダ内の元ファイルへ直接上書き保存">✍️ 上書き保存</button>
+    <button id="findToggleBtn" title="検索・置換 (Ctrl+F)">🔍 検索</button>
+    <button id="formatBtn" title="HTMLコードのインデント整形">✨ 整形</button>
+    <button id="checkBtn" title="タグ閉じ忘れやリンク切れを簡易チェック">🩺 チェック</button>
+    <button id="cssVarsBtn" title=":root のCSS変数（テーマ色）を一括編集">🎨 テーマ色</button>
+    <button id="diffBtn" title="開いた直後との変更点（Diff）を比較">Δ 差分</button>
+    <button id="snapBtn" title="作業状態のスナップショット保存・復元">⏱ 履歴</button>
+    <div class="spacer"></div>
+    <button id="layoutBtn" title="画面分割切り替え">👁 分割</button>
+    <button id="themeBtn" title="ダーク/ライト切り替え">☀️ ライト</button>
+    <button class="primary" id="manualBtn" title="取扱説明書を表示">❓ 取説</button>
+  </header>
+
+  <!-- タブバー -->
+  <div class="tab-bar" id="tabBar"></div>
+
+  <!-- 検索・置換バー -->
+  <div class="find-bar" id="findBar">
+    <span>検索:</span>
+    <input type="text" id="findInput" placeholder="検索文字列">
+    <button class="mini-btn" id="findNextBtn">次を検索</button>
+    <span>置換:</span>
+    <input type="text" id="replaceInput" placeholder="置換後文字列">
+    <button class="mini-btn" id="replaceOneBtn">置換</button>
+    <button class="mini-btn" id="replaceAllBtn">すべて置換</button>
+    <span class="find-status" id="findStatus"></span>
+    <div class="spacer"></div>
+    <button class="mini-btn" id="findCloseBtn">✕</button>
+  </div>
+
+  <div class="main" id="mainArea">
+    <!-- 左：フォルダファイルツリー -->
+    <aside class="sidebar hidden" id="sidebar">
+      <div class="sidebar-header">
+        <span id="folderNameLabel">ファイルツリー</span>
+        <button class="mini-btn" id="closeSidebarBtn">×</button>
+      </div>
+      <div class="tree-list" id="treeList">
+        <div class="tree-empty">上部の「🗂 フォルダ読込」からHTMLが入ったフォルダを選ぶと、ここに一覧が表示されます。</div>
+      </div>
+    </aside>
+
+    <!-- 中央：コードエディタ（行番号付き） -->
+    <div class="pane editor-pane" id="editorPane">
+      <div class="pane-header">
+        <span>HTMLコード（D&amp;D可）</span>
+        <div class="pane-actions">
+          <button class="mini-btn" id="undoBtn" title="元に戻す">↩ 戻す</button>
+          <button class="mini-btn" id="redoBtn" title="やり直し">↪ やり直し</button>
+          <button class="mini-btn" id="tableInsertBtn" title="カーソル位置に表組を挿入">▦ 表挿入</button>
+          <button class="mini-btn" id="templateBtn" title="サンプルひな形を挿入">📄 ひな形</button>
+          <label class="btn mini-btn" title="コード画面からHTML読込">
+            📥 読込<input type="file" id="codeFileInput" accept=".html,.htm,.txt" multiple>
+          </label>
+        </div>
+      </div>
+      <div class="editor-wrap" id="editorWrap">
+        <div id="lineNumbers">1</div>
+        <textarea id="editor" spellcheck="false" placeholder="ここにHTMLを入力するか、ファイルをドラッグ＆ドロップ..."></textarea>
+        <div class="drop-overlay">📥 HTMLファイルをドロップして新しいタブで開く</div>
+      </div>
+    </div>
+
+    <!-- 左右スプリッター -->
+    <div class="splitter" id="splitter" title="ドラッグで左右幅を変更（ダブルクリックで均等）"></div>
+
+    <!-- 右：プレビュー -->
+    <div class="pane preview-pane" id="previewPane">
+      <div class="pane-header">
+        <span>プレビュー</span>
+        <div class="pane-actions">
+          <button class="mini-btn device-btn active" data-width="100%">🖥 PC</button>
+          <button class="mini-btn device-btn" data-width="768px">📱 タブ</button>
+          <button class="mini-btn device-btn" data-width="375px">📱 スマホ</button>
+          <label class="btn mini-btn" title="プレビュー側からHTML読込">
+            📥 読込<input type="file" id="previewFileInput" accept=".html,.htm,.txt" multiple>
+          </label>
+          <button class="mini-btn" id="editModeBtn" title="文章の直接編集ON/OFF">✏️ 編集: ON</button>
+          <button class="mini-btn" id="refreshBtn">🔄 更新</button>
+        </div>
+      </div>
+
+      <!-- 書式・表・枠選択ツールバー -->
+      <div class="wysiwyg-bar">
+        <button class="mini-btn" data-cmd="bold" title="太字"><b>B</b></button>
+        <button class="mini-btn" data-cmd="italic" title="斜体"><i>I</i></button>
+        <button class="mini-btn" data-cmd="underline" title="下線"><u>U</u></button>
+        <button class="mini-btn" id="linkBtn" title="リンク挿入">🔗 リンク</button>
+        <button class="mini-btn" data-cmd="insertUnorderedList" title="箇条書き">• リスト</button>
+        <div class="sep"></div>
+        <button class="mini-btn" id="addRowBtn">＋行</button>
+        <button class="mini-btn danger" id="delRowBtn">－行</button>
+        <button class="mini-btn" id="addColBtn">＋列</button>
+        <button class="mini-btn danger" id="delColBtn">－列</button>
+        <div class="sep"></div>
+        <button class="mini-btn" id="inspectModeBtn" title="ONでカードや枠をクリックして選択・移動・色変更">🎯 枠選択: OFF</button>
+        <button class="mini-btn" id="moveUpBtn" title="選択した枠を1つ上（前）へ移動">⬆ 上へ</button>
+        <button class="mini-btn" id="moveDownBtn" title="選択した枠を1つ下（後）へ移動">⬇ 下へ</button>
+        <button class="mini-btn" id="dupElBtn" title="選択したカード/枠を複製">📑 複製</button>
+        <button class="mini-btn danger" id="delElBtn" title="選択したカード/枠を削除">🗑 削除</button>
+      </div>
+
+      <!-- 選択要素のデザイン・スライダー・リンクバー -->
+      <div class="wysiwyg-bar" style="background: var(--panel-bg);">
+        <span class="sel-badge" id="selectedBadge">選択: なし</span>
+        <label class="color-ctrl">背景<input type="color" id="elBgColor" value="#1e2430"></label>
+        <label class="color-ctrl">枠色<input type="color" id="elBorderColor" value="#3b475c"></label>
+        <label class="color-ctrl">文字<input type="color" id="elTextColor" value="#e2e8f0"></label>
+        <button class="mini-btn" id="elBorderThickBtn">枠太さ</button>
+        <label class="slider-ctrl" title="内側余白 (padding)">余白<input type="range" id="padRange" min="0" max="48" value="16"></label>
+        <label class="slider-ctrl" title="角丸 (border-radius)">角丸<input type="range" id="radRange" min="0" max="32" value="10"></label>
+        <label class="slider-ctrl" title="影の強さ (box-shadow)">影<input type="range" id="shdRange" min="0" max="30" value="0"></label>
+        <button class="mini-btn" id="editLinkBtn" title="リンク先のHTMLファイル名を変更">🔗 先変更</button>
+        <button class="mini-btn" id="openLinkedFileBtn" title="リンク先のHTMLを開く">📂 先を開く</button>
+      </div>
+
+      <div class="preview-stage" id="previewStage">
+        <iframe id="preview" sandbox="allow-scripts allow-modals allow-forms allow-same-origin"></iframe>
+        <div class="drop-overlay">📥 ここにHTMLファイルをドロップして開く</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>
+      <span id="charCount">0 文字</span> / <span id="lineCount">1 行</span>
+      <span class="toast" id="toast"></span>
+      <span class="warn-text" id="warnStatus"></span>
+    </div>
+    <div>自動保存: ON | Ctrl+S 保存 / Ctrl+F 検索</div>
+  </footer>
+
+  <!-- 取説モーダル -->
+  <div class="modal-backdrop" id="manualModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>❓ 高機能HTMLエディタ Pro v4 取扱説明書</span>
+        <button class="mini-btn" data-close="manualModal">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <h3>1. 基本操作（読み込み・保存・タブ）</h3>
+        <ul>
+          <li><code>📂 開く</code> または左右の画面へのドラッグ＆ドロップで複数HTMLをタブで開けます。</li>
+          <li><code>🗂 フォルダ読込</code>（Chrome/Edge対応）でフォルダごと開くと、左側のファイルツリーから即切替＆<code>✍️ 上書き保存</code>ができます。</li>
+          <li><code>💾 保存</code>（または <code>Ctrl+S</code>）で編集中のHTMLをダウンロードします。</li>
+          <li><b>URL指定で自動読込（GitHub Pages等）</b>：<code>html-editor-pro-v5.html?file=language-trainer.html</code> のように <code>?file=</code> を付けて開くと、同一フォルダ／同一サイト上の指定HTMLを自動で読み込んでタブに表示します（<code>../</code> を含むパスは無効）。※HTTP/HTTPS環境前提です。</li>
+        </ul>
+        <h3>2. ポータル画面のカード枠・色・リンク編集</h3>
+        <ul>
+          <li><code>🎯 枠選択: OFF</code> をクリックして <b>ON</b> にすると、プレビュー上の四角いカード枠やリンクをクリックして選択できます。</li>
+          <li><b>背景・枠色・文字</b>のカラーピッカー、<b>枠太さ</b>、<b>余白・角丸・影</b>スライダーで見た目を調整できます（コードへ自動反映）。</li>
+          <li><code>⬆ 上へ</code> <code>⬇ 下へ</code> でカードの並べ替え、<code>📑 複製</code> で新ツールのカード追加、<code>🗑 削除</code> で不要カードの削除が可能です。</li>
+          <li><code>🔗 先変更</code> で「開く →」のリンク先ファイル名を書き換え、<code>📂 先を開く</code> でそのHTMLを別タブまたはツリーから開けます。</li>
+        </ul>
+        <h3>3. テーマ色一括・コード支援・チェック機能</h3>
+        <ul>
+          <li><code>🎨 テーマ色</code>：HTML内の <code>:root { --変数名: #xxxxxx; }</code> を自動抽出し、ページ全体の色をまとめて変更します。</li>
+          <li><code>✨ 整形</code>：インデントを整えます。<code>🩺 チェック</code>：タグ閉じ忘れや存在しないリンク先を簡易診断します。</li>
+          <li><code>Δ 差分</code>：最初に開いた状態からどこを変更したか行単位で比較できます。</li>
+          <li><code>⏱ 履歴</code>：作業途中の状態を名前付きスナップショットとして保存し、いつでも復元できます。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- テーマ色モーダル -->
+  <div class="modal-backdrop" id="cssVarsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>🎨 :root テーマ色（CSS変数）一括編集</span>
+        <button class="mini-btn" data-close="cssVarsModal">✕ 閉じる</button>
+      </div>
+      <div class="modal-body" id="cssVarsBody"></div>
+    </div>
+  </div>
+
+  <!-- 差分 Diff モーダル -->
+  <div class="modal-backdrop" id="diffModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Δ 変更点の差分確認（初期状態 vs 現在）</span>
+        <button class="mini-btn" data-close="diffModal">✕ 閉じる</button>
+      </div>
+      <div class="modal-body" id="diffBody"></div>
+    </div>
+  </div>
+
+  <!-- スナップショット履歴モーダル -->
+  <div class="modal-backdrop" id="snapModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>⏱ スナップショット履歴（タイムマシン）</span>
+        <button class="mini-btn" data-close="snapModal">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:6px; margin-bottom:12px;">
+          <input type="text" id="snapNameInput" placeholder="メモ（例: カード色変更前）" style="flex:1;">
+          <button class="primary" id="saveSnapBtn">現在の状態を保存</button>
+        </div>
+        <div id="snapList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTMLチェック結果モーダル -->
+  <div class="modal-backdrop" id="checkModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>🩺 HTML簡易チェック結果</span>
+        <button class="mini-btn" data-close="checkModal">✕ 閉じる</button>
+      </div>
+      <div class="modal-body" id="checkBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dual_html_editor_pro_v4';
+    const SNAP_KEY = 'dual_html_editor_pro_v4_snaps';
+
+    const mainArea = document.getElementById('mainArea');
+    const sidebar = document.getElementById('sidebar');
+    const treeList = document.getElementById('treeList');
+    const folderNameLabel = document.getElementById('folderNameLabel');
+    const editorPane = document.getElementById('editorPane');
+    const splitter = document.getElementById('splitter');
+    const editor = document.getElementById('editor');
+    const lineNumbers = document.getElementById('lineNumbers');
+    const editorWrap = document.getElementById('editorWrap');
+    const preview = document.getElementById('preview');
+    const previewStage = document.getElementById('previewStage');
+    const tabBar = document.getElementById('tabBar');
+    const filenameInput = document.getElementById('filename');
+    const overwriteBtn = document.getElementById('overwriteBtn');
+    const charCount = document.getElementById('charCount');
+    const lineCount = document.getElementById('lineCount');
+    const toastEl = document.getElementById('toast');
+    const warnStatus = document.getElementById('warnStatus');
+
+    const inspectModeBtn = document.getElementById('inspectModeBtn');
+    const editModeBtn = document.getElementById('editModeBtn');
+    const selectedBadge = document.getElementById('selectedBadge');
+    const elBgColor = document.getElementById('elBgColor');
+    const elBorderColor = document.getElementById('elBorderColor');
+    const elTextColor = document.getElementById('elTextColor');
+    const padRange = document.getElementById('padRange');
+    const radRange = document.getElementById('radRange');
+    const shdRange = document.getElementById('shdRange');
+
+    let isDirectEdit = true;
+    let isInspectMode = false;
+    let isSyncingFromPreview = false;
+    let selectedEl = null;
+    let activeTableCell = null;
+    let editorTimer, previewTimer, toastTimer;
+    let historyStack = [], historyIdx = -1;
+    let tabs = [], activeTabId = null;
+    let folderHandles = new Map(); // filename -> FileSystemFileHandle
+
+    const baseTableCSS = `table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #999;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f0f4f8;font-weight:bold}`;
+    const defaultTemplate = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Nao's Web Tools ポータル</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --accent: #38bdf8;
+      --text: #f1f5f9;
+    }
+    body {
+      font-family: sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.6;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card a { color: var(--accent); text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Web Tools ポータル</h1>
+  <div class="card">
+    <h2>多言語ニュース語学学習</h2>
+    <p>「🎯 枠選択」をONにすると、このカードの色・余白・角丸・順番を変更できます。</p>
+    <a href="language-trainer.html">開く →</a>
+  </div>
+  <div class="card">
+    <h2>インデックス投信 分析ツール</h2>
+    <p>「📑 複製」でカードを増やしたり、「🎨 テーマ色」で全体配色を一括変更できます。</p>
+    <a href="invest-tool.html">開く →</a>
+  </div>
+</body>
+</html>`;
+
+    const tableSnippet = `<table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody><tr><td>A</td><td>100</td></tr></tbody></table>`;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.textContent = ''; }, 2400);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); });
+    });
+
+    function saveState() {
+      try {
+        const cleanTabs = tabs.map(({ id, name, content, original }) => ({ id, name, content, original }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ tabs: cleanTabs, activeTabId }));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.tabs) && data.tabs.length > 0) {
+          tabs = data.tabs;
+          activeTabId = data.activeTabId || tabs[0].id;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function getActiveTab() { return tabs.find(t => t.id === activeTabId) || tabs[0]; }
+
+    function updateLineNumbers() {
+      const count = editor.value.split('\n').length;
+      lineNumbers.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+      charCount.textContent = `${editor.value.length.toLocaleString()} 文字`;
+      lineCount.textContent = `${count.toLocaleString()} 行`;
+    }
+    editor.addEventListener('scroll', () => { lineNumbers.scrollTop = editor.scrollTop; });
+
+    function pushHistory(val) {
+      if (historyStack[historyIdx] === val) return;
+      historyStack = historyStack.slice(0, historyIdx + 1);
+      historyStack.push(val);
+      if (historyStack.length > 60) historyStack.shift();
+      historyIdx = historyStack.length - 1;
+    }
+
+    function renderTabs() {
+      tabBar.innerHTML = '';
+      tabs.forEach(tab => {
+        const el = document.createElement('div');
+        el.className = 'tab' + (tab.id === activeTabId ? ' active' : '');
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'tab-name';
+        nameSpan.textContent = tab.name;
+        el.appendChild(nameSpan);
+        if (tabs.length > 1) {
+          const closeBtn = document.createElement('span');
+          closeBtn.className = 'tab-close';
+          closeBtn.textContent = '×';
+          closeBtn.addEventListener('click', e => { e.stopPropagation(); closeTab(tab.id); });
+          el.appendChild(closeBtn);
+        }
+        el.addEventListener('click', () => switchTab(tab.id));
+        tabBar.appendChild(el);
+      });
+      const addBtn = document.createElement('button');
+      addBtn.className = 'tab-add';
+      addBtn.textContent = '＋';
+      addBtn.addEventListener('click', () => createTab(`page-${tabs.length + 1}.html`, defaultTemplate));
+      tabBar.appendChild(addBtn);
+    }
+
+    function createTab(name, content, original = null) {
+      const id = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      tabs.push({ id, name, content, original: original ?? content });
+      switchTab(id);
+    }
+
+    function switchTab(id) {
+      const cur = getActiveTab();
+      if (cur && activeTabId !== null) cur.content = editor.value;
+      activeTabId = id;
+      const next = getActiveTab();
+      if (!next) return;
+      filenameInput.value = next.name;
+      editor.value = next.content;
+      overwriteBtn.style.display = folderHandles.has(next.name) ? 'inline-flex' : 'none';
+      historyStack = [next.content];
+      historyIdx = 0;
+      selectedEl = null;
+      selectedBadge.textContent = '選択: なし';
+      renderTabs();
+      updateLineNumbers();
+      updatePreview();
+      saveState();
+      highlightTree(next.name);
+    }
+
+    function closeTab(id) {
+      const idx = tabs.findIndex(t => t.id === id);
+      if (idx === -1 || tabs.length <= 1) return;
+      tabs.splice(idx, 1);
+      if (activeTabId === id) {
+        const nextTab = tabs[Math.max(0, idx - 1)];
+        activeTabId = null;
+        switchTab(nextTab.id);
+      } else {
+        renderTabs();
+        saveState();
+      }
+    }
+
+    function highlightTree(name) {
+      treeList.querySelectorAll('.tree-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.name === name);
+      });
+    }
+
+    // フォルダごと読み込み（File System Access API）
+    document.getElementById('openFolderBtn').addEventListener('click', async () => {
+      if (!window.showDirectoryPicker) {
+        alert('お使いのブラウザはフォルダ直接読み込みに未対応です（Chrome / Edge推奨）。代わりに「📂 開く」で複数選択してください。');
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        folderNameLabel.textContent = dirHandle.name;
+        sidebar.classList.remove('hidden');
+        folderHandles.clear();
+        treeList.innerHTML = '';
+        const files = [];
+        for await (const [name, handle] of dirHandle.entries()) {
+          if (handle.kind === 'file' && /\.(html?|css|js|txt)$/i.test(name)) {
+            files.push({ name, handle });
+            folderHandles.set(name, handle);
+          }
+        }
+        files.sort((a, b) => a.name.localeCompare(b.name));
+        if (files.length === 0) {
+          treeList.innerHTML = '<div class="tree-empty">HTMLファイルが見つかりませんでした。</div>';
+          return;
+        }
+        files.forEach(({ name, handle }) => {
+          const item = document.createElement('div');
+          item.className = 'tree-item';
+          item.dataset.name = name;
+          item.textContent = (/\.(html?)$/i.test(name) ? '🌐 ' : '📄 ') + name;
+          item.addEventListener('click', () => openFromFolder(name));
+          treeList.appendChild(item);
+        });
+        showToast(`${files.length} 件のファイルをツリーに追加しました`);
+        overwriteBtn.style.display = folderHandles.has(filenameInput.value.trim()) ? 'inline-flex' : 'none';
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('フォルダ読込がキャンセルまたは失敗しました');
+      }
+    });
+
+    async function openFromFolder(name) {
+      const existing = tabs.find(t => t.name === name);
+      if (existing) { switchTab(existing.id); return; }
+      const handle = folderHandles.get(name);
+      if (!handle) return;
+      const file = await handle.getFile();
+      const text = await file.text();
+      createTab(name, text, text);
+      showToast(`「${name}」を開きました`);
+    }
+
+    overwriteBtn.addEventListener('click', async () => {
+      const name = filenameInput.value.trim();
+      const handle = folderHandles.get(name);
+      if (!handle) return;
+      try {
+        const writable = await handle.createWritable();
+        await writable.write(editor.value);
+        await writable.close();
+        const t = getActiveTab();
+        if (t) t.original = editor.value;
+        showToast(`「${name}」を上書き保存しました`);
+      } catch (e) {
+        showToast('上書き保存に失敗しました');
+      }
+    });
+
+    document.getElementById('toggleTreeBtn').addEventListener('click', () => sidebar.classList.toggle('hidden'));
+    document.getElementById('closeSidebarBtn').addEventListener('click', () => sidebar.classList.add('hidden'));
+
+    // プレビュー更新 & 双方向同期
+    function updatePreview() {
+      const html = editor.value;
+      updateLineNumbers();
+      const t = getActiveTab();
+      if (t) { t.content = html; saveState(); }
+
+      preview.onload = () => {
+        const doc = preview.contentDocument;
+        if (!doc) return;
+
+        const helperStyle = doc.createElement('style');
+        helperStyle.dataset.editorHelper = 'true';
+        helperStyle.textContent = baseTableCSS + `.__editor-selected{outline:2px dashed #4ec9b0!important;outline-offset:2px!important;}`;
+        if (doc.head) doc.head.appendChild(helperStyle);
+
+        doc.designMode = (!isInspectMode && isDirectEdit) ? 'on' : 'off';
+
+        const trackCell = () => {
+          const sel = doc.getSelection();
+          if (!sel || !sel.anchorNode) return;
+          const node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+          activeTableCell = node ? node.closest('td, th') : null;
+        };
+
+        const syncToCode = () => {
+          if (isSyncingFromPreview) return;
+          isSyncingFromPreview = true;
+          clearTimeout(previewTimer);
+          previewTimer = setTimeout(() => {
+            const clone = doc.documentElement.cloneNode(true);
+            clone.querySelectorAll('[data-editor-helper]').forEach(el => el.remove());
+            clone.querySelectorAll('.__editor-selected').forEach(el => {
+              el.classList.remove('__editor-selected');
+              if (!el.getAttribute('class')) el.removeAttribute('class');
+            });
+            const doctype = doc.doctype ? `<!DOCTYPE ${doc.doctype.name}>\n` : '';
+            const out = doctype + clone.outerHTML;
+            editor.value = out;
+            pushHistory(out);
+            updateLineNumbers();
+            const ct = getActiveTab();
+            if (ct) { ct.content = out; saveState(); }
+            isSyncingFromPreview = false;
+          }, 160);
+        };
+
+        doc.addEventListener('mouseup', trackCell);
+        doc.addEventListener('keyup', () => { trackCell(); syncToCode(); });
+        doc.addEventListener('input', syncToCode);
+        doc.addEventListener('paste', syncToCode);
+
+        doc.addEventListener('click', (e) => {
+          if (isInspectMode) {
+            e.preventDefault();
+            e.stopPropagation();
+            selectElement(e.target);
+            return;
+          }
+          const link = e.target.closest('a[href]');
+          if (!link) return;
+          const href = (link.getAttribute('href') || '').trim();
+          if (/^(https?:|mailto:|tel:|#|javascript:)/i.test(href)) return;
+          if (/\.(html?|txt)$/i.test(href)) {
+            e.preventDefault();
+            const targetName = href.split('/').pop().split('?')[0].split('#')[0];
+            if (folderHandles.has(targetName)) {
+              openFromFolder(targetName);
+            } else {
+              const ex = tabs.find(tb => tb.name.toLowerCase() === targetName.toLowerCase());
+              if (ex) { switchTab(ex.id); showToast(`タブ「${ex.name}」へ移動`); }
+              else if (confirm(`「${targetName}」は未読込です。ファイルを選択して開きますか？`)) {
+                document.getElementById('previewFileInput').click();
+              }
+            }
+          }
+        }, true);
+      };
+      preview.srcdoc = html;
+    }
+
+    function syncPreviewNow() {
+      const doc = preview.contentDocument;
+      if (!doc) return;
+      doc.dispatchEvent(new Event('input'));
+    }
+
+    function rgbToHex(rgb) {
+      if (!rgb || rgb === 'transparent' || rgb === 'rgba(0, 0, 0, 0)') return null;
+      const m = rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (!m) return null;
+      return '#' + [m[1], m[2], m[3]].map(x => Number(x).toString(16).padStart(2, '0')).join('');
+    }
+
+    function selectElement(el) {
+      const doc = preview.contentDocument;
+      if (!doc || !el) return;
+      doc.querySelectorAll('.__editor-selected').forEach(n => n.classList.remove('__editor-selected'));
+      selectedEl = el;
+      selectedEl.classList.add('__editor-selected');
+
+      const tag = el.tagName.toLowerCase();
+      const cls = typeof el.className === 'string'
+        ? el.className.replace('__editor-selected', '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.')
+        : '';
+      selectedBadge.textContent = `選択: ${tag}${cls ? '.' + cls : ''}`;
+
+      const cs = doc.defaultView.getComputedStyle(el);
+      const bg = rgbToHex(cs.backgroundColor);
+      const bd = rgbToHex(cs.borderTopColor || cs.borderColor);
+      const tx = rgbToHex(cs.color);
+      if (bg) elBgColor.value = bg;
+      if (bd) elBorderColor.value = bd;
+      if (tx) elTextColor.value = tx;
+      padRange.value = Math.min(48, Math.round(parseFloat(cs.paddingTop) || 0));
+      radRange.value = Math.min(32, Math.round(parseFloat(cs.borderTopLeftRadius) || 0));
+    }
+
+    function getTarget() {
+      const doc = preview.contentDocument;
+      return selectedEl || (doc ? doc.body : null);
+    }
+
+    inspectModeBtn.addEventListener('click', () => {
+      isInspectMode = !isInspectMode;
+      inspectModeBtn.textContent = `🎯 枠選択: ${isInspectMode ? 'ON' : 'OFF'}`;
+      inspectModeBtn.classList.toggle('active', isInspectMode);
+      const doc = preview.contentDocument;
+      if (doc) doc.designMode = isInspectMode ? 'off' : (isDirectEdit ? 'on' : 'off');
+      showToast(isInspectMode ? 'カード枠やリンクをクリックして選択できます' : '枠選択をOFFにしました');
+    });
+
+    editModeBtn.addEventListener('click', () => {
+      isDirectEdit = !isDirectEdit;
+      editModeBtn.textContent = `✏️ 編集: ${isDirectEdit ? 'ON' : 'OFF'}`;
+      editModeBtn.classList.toggle('active', isDirectEdit);
+      if (preview.contentDocument && !isInspectMode) {
+        preview.contentDocument.designMode = isDirectEdit ? 'on' : 'off';
+      }
+    });
+
+    elBgColor.addEventListener('input', () => { const t = getTarget(); if (t) { t.style.backgroundColor = elBgColor.value; syncPreviewNow(); } });
+    elBorderColor.addEventListener('input', () => {
+      const t = getTarget(); if (!t) return;
+      t.style.borderColor = elBorderColor.value;
+      if (!t.style.borderStyle) t.style.borderStyle = 'solid';
+      if (!t.style.borderWidth) t.style.borderWidth = '1px';
+      syncPreviewNow();
+    });
+    elTextColor.addEventListener('input', () => { const t = getTarget(); if (t) { t.style.color = elTextColor.value; syncPreviewNow(); } });
+    document.getElementById('elBorderThickBtn').addEventListener('click', () => {
+      const t = getTarget(); if (!t) return;
+      const cur = parseFloat(t.style.borderWidth) || 1;
+      const next = cur >= 3 ? 0 : cur + 1;
+      if (next === 0) { t.style.border = 'none'; showToast('枠線を非表示'); }
+      else { t.style.borderStyle = 'solid'; t.style.borderWidth = `${next}px`; if (!t.style.borderColor) t.style.borderColor = elBorderColor.value; showToast(`枠線: ${next}px`); }
+      syncPreviewNow();
+    });
+    padRange.addEventListener('input', () => { const t = getTarget(); if (t) { t.style.padding = `${padRange.value}px`; syncPreviewNow(); } });
+    radRange.addEventListener('input', () => { const t = getTarget(); if (t) { t.style.borderRadius = `${radRange.value}px`; syncPreviewNow(); } });
+    shdRange.addEventListener('input', () => {
+      const t = getTarget(); if (!t) return;
+      const v = Number(shdRange.value);
+      t.style.boxShadow = v === 0 ? 'none' : `0 ${Math.round(v/3)}px ${v}px rgba(0,0,0,0.45)`;
+      syncPreviewNow();
+    });
+
+    // カード/枠の並べ替え・複製・削除
+    document.getElementById('moveUpBtn').addEventListener('click', () => {
+      if (!selectedEl || !selectedEl.previousElementSibling) { showToast('移動する枠を選択してください'); return; }
+      selectedEl.parentElement.insertBefore(selectedEl, selectedEl.previousElementSibling);
+      syncPreviewNow(); showToast('上へ移動しました');
+    });
+    document.getElementById('moveDownBtn').addEventListener('click', () => {
+      if (!selectedEl || !selectedEl.nextElementSibling) { showToast('移動する枠を選択してください'); return; }
+      selectedEl.parentElement.insertBefore(selectedEl.nextElementSibling, selectedEl);
+      syncPreviewNow(); showToast('下へ移動しました');
+    });
+    document.getElementById('dupElBtn').addEventListener('click', () => {
+      if (!selectedEl) { showToast('複製する枠を「🎯 枠選択」で選んでください'); return; }
+      const clone = selectedEl.cloneNode(true);
+      clone.classList.remove('__editor-selected');
+      selectedEl.parentElement.insertBefore(clone, selectedEl.nextSibling);
+      syncPreviewNow(); showToast('要素を複製しました');
+    });
+    document.getElementById('delElBtn').addEventListener('click', () => {
+      if (!selectedEl || selectedEl.tagName === 'BODY') { showToast('削除する枠を選んでください'); return; }
+      if (!confirm('選択中の要素を削除しますか？')) return;
+      selectedEl.remove(); selectedEl = null; selectedBadge.textContent = '選択: なし';
+      syncPreviewNow(); showToast('要素を削除しました');
+    });
+
+    // リンク先編集・開く
+    document.getElementById('editLinkBtn').addEventListener('click', () => {
+      const link = selectedEl ? (selectedEl.closest('a') || selectedEl.querySelector('a')) : null;
+      if (!link) { showToast('先にリンク（<a>）を含む枠を選択してください'); return; }
+      const next = prompt('リンク先HTMLファイル名またはURL:', link.getAttribute('href') || '');
+      if (next !== null) { link.setAttribute('href', next.trim()); syncPreviewNow(); showToast('リンク先を変更しました'); }
+    });
+    document.getElementById('openLinkedFileBtn').addEventListener('click', () => {
+      const link = selectedEl ? (selectedEl.closest('a') || selectedEl.querySelector('a')) : null;
+      if (link) {
+        const target = (link.getAttribute('href') || '').split('/').pop().split('?')[0].split('#')[0];
+        if (folderHandles.has(target)) { openFromFolder(target); return; }
+        const ex = tabs.find(t => t.name.toLowerCase() === target.toLowerCase());
+        if (ex) { switchTab(ex.id); return; }
+      }
+      document.getElementById('previewFileInput').click();
+    });
+
+    // :root テーマ色一括編集
+    document.getElementById('cssVarsBtn').addEventListener('click', () => {
+      const body = document.getElementById('cssVarsBody');
+      body.innerHTML = '';
+      const rootMatch = editor.value.match(/:root\s*\{([\s\S]*?)\}/i);
+      if (!rootMatch) {
+        body.innerHTML = '<p>このHTMLには <code>:root { --変数: 色; }</code> が見つかりませんでした。</p>';
+        openModal('cssVarsModal'); return;
+      }
+      const varRegex = /(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6})/g;
+      const vars = [];
+      let m;
+      while ((m = varRegex.exec(rootMatch[1])) !== null) vars.push({ name: m[1], val: m[2] });
+      if (vars.length === 0) {
+        body.innerHTML = '<p>:root 内に変更可能なHEXカラー変数が見つかりませんでした。</p>';
+        openModal('cssVarsModal'); return;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'var-grid';
+      vars.forEach(v => {
+        const fullHex = v.val.length === 4 ? '#' + v.val[1]+v.val[1]+v.val[2]+v.val[2]+v.val[3]+v.val[3] : v.val;
+        const card = document.createElement('div');
+        card.className = 'var-card';
+        card.innerHTML = `<span>${v.name}</span><input type="color" value="${fullHex}">`;
+        card.querySelector('input').addEventListener('input', e => {
+          const newColor = e.target.value;
+          const re = new RegExp(`(${v.name}\\s*:\\s*)#[0-9a-fA-F]{3,6}`);
+          editor.value = editor.value.replace(re, `$1${newColor}`);
+          updatePreview();
+        });
+        grid.appendChild(card);
+      });
+      body.appendChild(grid);
+      openModal('cssVarsModal');
+    });
+
+    // 差分確認（Diff）
+    document.getElementById('diffBtn').addEventListener('click', () => {
+      const t = getActiveTab();
+      const orig = (t?.original ?? '').split('\n');
+      const cur = editor.value.split('\n');
+      const maxLen = Math.max(orig.length, cur.length);
+      const body = document.getElementById('diffBody');
+      body.innerHTML = '';
+      let diffs = 0;
+      for (let i = 0; i < maxLen; i++) {
+        if (orig[i] !== cur[i]) {
+          diffs++;
+          if (orig[i] !== undefined) {
+            const d = document.createElement('div');
+            d.className = 'diff-line diff-del';
+            d.textContent = `- ${i + 1}: ${orig[i]}`;
+            body.appendChild(d);
+          }
+          if (cur[i] !== undefined) {
+            const a = document.createElement('div');
+            a.className = 'diff-line diff-add';
+            a.textContent = `+ ${i + 1}: ${cur[i]}`;
+            body.appendChild(a);
+          }
+        }
+      }
+      if (diffs === 0) body.innerHTML = '<p>初期状態からの変更点はありません。</p>';
+      openModal('diffModal');
+    });
+
+    // スナップショット履歴
+    function loadSnaps() {
+      try { return JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); } catch { return []; }
+    }
+    function renderSnaps() {
+      const list = document.getElementById('snapList');
+      const snaps = loadSnaps();
+      list.innerHTML = snaps.length === 0 ? '<p style="color:var(--text-muted)">保存された履歴はまだありません。</p>' : '';
+      snaps.forEach((s, idx) => {
+        const row = document.createElement('div');
+        row.className = 'snap-row';
+        row.innerHTML = `<div><b>${s.label}</b><br><span style="font-size:11px;color:var(--text-muted)">${s.file} / ${s.time}</span></div>
+          <div style="display:flex;gap:4px;"><button class="mini-btn" data-restore="${idx}">復元</button><button class="mini-btn danger" data-del="${idx}">削除</button></div>`;
+        row.querySelector('[data-restore]').addEventListener('click', () => {
+          editor.value = s.content; pushHistory(s.content); updatePreview(); closeModal('snapModal'); showToast('履歴を復元しました');
+        });
+        row.querySelector('[data-del]').addEventListener('click', () => {
+          const arr = loadSnaps(); arr.splice(idx, 1); localStorage.setItem(SNAP_KEY, JSON.stringify(arr)); renderSnaps();
+        });
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('snapBtn').addEventListener('click', () => { renderSnaps(); openModal('snapModal'); });
+    document.getElementById('saveSnapBtn').addEventListener('click', () => {
+      const inp = document.getElementById('snapNameInput');
+      const arr = loadSnaps();
+      arr.unshift({
+        label: inp.value.trim() || `スナップショット ${arr.length + 1}`,
+        file: filenameInput.value,
+        time: new Date().toLocaleString('ja-JP'),
+        content: editor.value
+      });
+      localStorage.setItem(SNAP_KEY, JSON.stringify(arr.slice(0, 20)));
+      inp.value = ''; renderSnaps(); showToast('スナップショットを保存しました');
+    });
+
+    // HTML簡易チェック
+    document.getElementById('checkBtn').addEventListener('click', () => {
+      const html = editor.value;
+      const issues = [];
+      ['div', 'section', 'table', 'tr', 'td', 'th', 'a', 'script', 'style'].forEach(tag => {
+        const opens = (html.match(new RegExp(`<${tag}(\\s|>)`, 'gi')) || []).length;
+        const closes = (html.match(new RegExp(`</${tag}>`, 'gi')) || []).length;
+        if (opens !== closes) issues.push(`<code>&lt;${tag}&gt;</code> の数が不一致（開始 ${opens} / 終了 ${closes}）`);
+      });
+      const hrefs = [...html.matchAll(/href="([^"#]+)"/gi)].map(m => m[1]);
+      hrefs.forEach(h => {
+        if (/^(https?:|mailto:|tel:|javascript:)/i.test(h)) return;
+        const fname = h.split('/').pop().split('?')[0];
+        if (folderHandles.size > 0 && !folderHandles.has(fname) && !tabs.some(t => t.name === fname)) {
+          issues.push(`リンク先 <code>${fname}</code> がフォルダ／タブに見つかりません`);
+        }
+      });
+      const body = document.getElementById('checkBody');
+      body.innerHTML = issues.length === 0
+        ? '<p>✅ 目立ったタグ不一致やリンク切れは見つかりませんでした。</p>'
+        : '<ul>' + issues.map(i => `<li>${i}</li>`).join('') + '</ul>';
+      warnStatus.textContent = issues.length ? `⚠ ${issues.length}件` : '';
+      openModal('checkModal');
+    });
+
+    // 取説ボタン
+    document.getElementById('manualBtn').addEventListener('click', () => openModal('manualModal'));
+
+    // 書式・表操作
+    document.querySelectorAll('.wysiwyg-bar button[data-cmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const doc = preview.contentDocument;
+        if (!doc || !isDirectEdit) return;
+        doc.execCommand(btn.dataset.cmd, false, null); syncPreviewNow();
+      });
+    });
+    document.getElementById('linkBtn').addEventListener('click', () => {
+      const doc = preview.contentDocument; if (!doc) return;
+      const url = prompt('リンク先URL:', 'https://');
+      if (url) { doc.execCommand('createLink', false, url); syncPreviewNow(); }
+    });
+    function getTableCtx() {
+      const doc = preview.contentDocument; if (!doc) return {};
+      const sel = doc.getSelection();
+      let cell = activeTableCell;
+      if (sel && sel.anchorNode) {
+        const n = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+        const f = n ? n.closest('td,th') : null; if (f) cell = f;
+      }
+      return { doc, cell, table: cell ? cell.closest('table') : doc.querySelector('table') };
+    }
+    document.getElementById('addRowBtn').addEventListener('click', () => {
+      const { doc, table, cell } = getTableCtx(); if (!table) return;
+      const row = cell ? cell.parentElement : table.rows[table.rows.length - 1];
+      const tr = doc.createElement('tr');
+      for (let i = 0; i < row.cells.length; i++) { const td = doc.createElement('td'); td.textContent = '新規'; tr.appendChild(td); }
+      row.parentElement.insertBefore(tr, row.nextSibling); syncPreviewNow();
+    });
+    document.getElementById('delRowBtn').addEventListener('click', () => {
+      const { table, cell } = getTableCtx(); if (!table || !cell || table.rows.length <= 1) return;
+      cell.parentElement.remove(); activeTableCell = null; syncPreviewNow();
+    });
+    document.getElementById('addColBtn').addEventListener('click', () => {
+      const { doc, table, cell } = getTableCtx(); if (!table) return;
+      const idx = cell ? cell.cellIndex + 1 : table.rows[0].cells.length;
+      Array.from(table.rows).forEach(r => {
+        const c = doc.createElement(r.cells[0]?.tagName === 'TH' ? 'th' : 'td');
+        c.textContent = '新規'; if (idx >= r.cells.length) r.appendChild(c); else r.insertBefore(c, r.cells[idx]);
+      });
+      syncPreviewNow();
+    });
+    document.getElementById('delColBtn').addEventListener('click', () => {
+      const { table, cell } = getTableCtx(); if (!table || !cell || table.rows[0].cells.length <= 1) return;
+      const idx = cell.cellIndex; Array.from(table.rows).forEach(r => r.cells[idx]?.remove()); activeTableCell = null; syncPreviewNow();
+    });
+
+    // 左右スプリッター
+    let isResizing = false;
+    splitter.addEventListener('pointerdown', e => { isResizing = true; splitter.setPointerCapture(e.pointerId); splitter.classList.add('dragging'); mainArea.classList.add('resizing'); });
+    splitter.addEventListener('pointermove', e => {
+      if (!isResizing) return;
+      const r = mainArea.getBoundingClientRect();
+      const offset = sidebar.classList.contains('hidden') ? 0 : sidebar.offsetWidth;
+      const next = Math.min(r.width - offset - 220, Math.max(200, e.clientX - r.left - offset));
+      editorPane.style.width = `${next}px`;
+    });
+    const stopResize = () => { if (!isResizing) return; isResizing = false; splitter.classList.remove('dragging'); mainArea.classList.remove('resizing'); };
+    splitter.addEventListener('pointerup', stopResize);
+    splitter.addEventListener('pointercancel', stopResize);
+    splitter.addEventListener('dblclick', () => { editorPane.style.width = '46%'; });
+
+    // ファイル読込・保存・整形・検索・Undo/Redo・表示切替
+    function loadFiles(list) {
+      if (!list) return;
+      Array.from(list).forEach(file => {
+        const r = new FileReader();
+        r.onload = ev => { createTab(file.name, ev.target.result, ev.target.result); showToast(`「${file.name}」読込完了`); };
+        r.readAsText(file, 'UTF-8');
+      });
+    }
+    ['fileInput', 'codeFileInput', 'previewFileInput'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('change', e => { loadFiles(e.target.files); el.value = ''; });
+    });
+    function setupDnD(zone) {
+      let c = 0;
+      zone.addEventListener('dragenter', e => { e.preventDefault(); c++; zone.classList.add('drag-over'); });
+      zone.addEventListener('dragover', e => e.preventDefault());
+      zone.addEventListener('dragleave', () => { c = Math.max(0, c - 1); if (!c) zone.classList.remove('drag-over'); });
+      zone.addEventListener('drop', e => { e.preventDefault(); c = 0; zone.classList.remove('drag-over'); loadFiles(e.dataTransfer?.files); });
+    }
+    setupDnD(editorWrap); setupDnD(previewStage);
+
+    function downloadCurrent() {
+      const raw = filenameInput.value.trim() || 'index.html';
+      const name = /\.(html?|xhtml)$/i.test(raw) ? raw : `${raw}.html`;
+      const url = URL.createObjectURL(new Blob([editor.value], { type: 'text/html;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      showToast(`「${name}」を保存しました`);
+    }
+    document.getElementById('downloadBtn').addEventListener('click', downloadCurrent);
+
+    filenameInput.addEventListener('input', () => {
+      const t = getActiveTab();
+      if (t) { t.name = filenameInput.value.trim() || 'untitled.html'; renderTabs(); saveState(); }
+    });
+    editor.addEventListener('input', () => {
+      if (isSyncingFromPreview) return;
+      updateLineNumbers();
+      clearTimeout(editorTimer);
+      editorTimer = setTimeout(() => { pushHistory(editor.value); updatePreview(); }, 250);
+    });
+    editor.addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = editor.selectionStart, end = editor.selectionEnd;
+        editor.value = editor.value.slice(0, s) + '  ' + editor.value.slice(end);
+        editor.selectionStart = editor.selectionEnd = s + 2;
+        updateLineNumbers(); pushHistory(editor.value); updatePreview();
+      }
+    });
+    document.getElementById('undoBtn').addEventListener('click', () => { if (historyIdx > 0) { editor.value = historyStack[--historyIdx]; updatePreview(); } });
+    document.getElementById('redoBtn').addEventListener('click', () => { if (historyIdx < historyStack.length - 1) { editor.value = historyStack[++historyIdx]; updatePreview(); } });
+    document.getElementById('tableInsertBtn').addEventListener('click', () => {
+      const s = editor.selectionStart, end = editor.selectionEnd;
+      editor.value = editor.value.slice(0, s) + '\n' + tableSnippet + '\n' + editor.value.slice(end);
+      pushHistory(editor.value); updatePreview();
+    });
+    document.getElementById('templateBtn').addEventListener('click', () => {
+      if (confirm('現在のタブをサンプルひな形で上書きしますか？')) { editor.value = defaultTemplate; pushHistory(editor.value); updatePreview(); }
+    });
+    document.getElementById('formatBtn').addEventListener('click', () => {
+      const voids = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i;
+      let ind = 0;
+      const lines = (editor.value.replace(/>\s+</g, '><').match(/<[^>]+>|[^<]+/g) || []).map(x => x.trim()).filter(Boolean).map(t => {
+        if (t.startsWith('</')) { ind = Math.max(0, ind - 1); return '  '.repeat(ind) + t; }
+        if (t.startsWith('<')) {
+          const out = '  '.repeat(ind) + t;
+          const m = t.match(/^<([a-zA-Z0-9-]+)/);
+          if (!(t.endsWith('/>') || t.startsWith('<!') || t.startsWith('<?') || (m && voids.test(m[1])))) ind++;
+          return out;
+        }
+        return '  '.repeat(ind) + t;
+      });
+      editor.value = lines.join('\n'); pushHistory(editor.value); updatePreview(); showToast('整形しました');
+    });
+
+    const findBar = document.getElementById('findBar'), findInput = document.getElementById('findInput'), replaceInput = document.getElementById('replaceInput'), findStatus = document.getElementById('findStatus');
+    document.getElementById('findToggleBtn').addEventListener('click', () => { findBar.classList.toggle('open'); if (findBar.classList.contains('open')) findInput.focus(); });
+    document.getElementById('findCloseBtn').addEventListener('click', () => findBar.classList.remove('open'));
+    document.getElementById('findNextBtn').addEventListener('click', () => {
+      const q = findInput.value; if (!q) return;
+      let i = editor.value.indexOf(q, editor.selectionEnd); if (i === -1) i = editor.value.indexOf(q, 0);
+      if (i !== -1) { editor.focus(); editor.setSelectionRange(i, i + q.length); findStatus.textContent = `位置 ${i + 1}`; }
+      else findStatus.textContent = 'なし';
+    });
+    document.getElementById('replaceOneBtn').addEventListener('click', () => {
+      const q = findInput.value, r = replaceInput.value; if (!q) return;
+      if (editor.value.slice(editor.selectionStart, editor.selectionEnd) === q) {
+        const s = editor.selectionStart; editor.value = editor.value.slice(0, s) + r + editor.value.slice(editor.selectionEnd);
+        pushHistory(editor.value); updatePreview(); findStatus.textContent = '1件置換';
+      } else document.getElementById('findNextBtn').click();
+    });
+    document.getElementById('replaceAllBtn').addEventListener('click', () => {
+      const q = findInput.value, r = replaceInput.value; if (!q) return;
+      const c = editor.value.split(q).length - 1;
+      if (c > 0) { editor.value = editor.value.split(q).join(r); pushHistory(editor.value); updatePreview(); findStatus.textContent = `${c}件置換`; }
+    });
+
+    document.querySelectorAll('.device-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); preview.style.width = btn.dataset.width;
+      });
+    });
+    document.getElementById('refreshBtn').addEventListener('click', updatePreview);
+    const layouts = ['split', 'preview-only', 'editor-only'], lLabels = ['👁 分割', '👁 プレビュー', '👁 エディタ'];
+    let lIdx = 0;
+    document.getElementById('layoutBtn').addEventListener('click', () => {
+      lIdx = (lIdx + 1) % layouts.length;
+      document.body.classList.remove('preview-only', 'editor-only');
+      if (layouts[lIdx] !== 'split') document.body.classList.add(layouts[lIdx]);
+      document.getElementById('layoutBtn').textContent = lLabels[lIdx];
+    });
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.getElementById('themeBtn').textContent = document.body.classList.toggle('light') ? '🌙 ダーク' : '☀️ ライト';
+    });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); downloadCurrent(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); findBar.classList.add('open'); findInput.focus(); }
+    });
+
+    // 起動（?file= パラメータ対応）
+    if (!loadState()) createTab('index.html', defaultTemplate);
+    else {
+      const t = getActiveTab();
+      filenameInput.value = t.name; editor.value = t.content;
+      historyStack = [t.content]; historyIdx = 0;
+      renderTabs(); updateLineNumbers(); updatePreview();
+    }
+
+    const urlFile = new URLSearchParams(location.search).get('file');
+    if (urlFile) {
+      const cleanPath = urlFile.trim().replace(/^\/+/, '');
+      if (/^[a-zA-Z0-9._/-]+\.html?$/i.test(cleanPath) && !cleanPath.includes('..')) {
+        const displayName = cleanPath.split('/').pop();
+        fetch(cleanPath)
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+          .then(text => {
+            const existing = tabs.find(tb => tb.name.toLowerCase() === displayName.toLowerCase());
+            if (existing) {
+              existing.content = text;
+              existing.original = text;
+              switchTab(existing.id);
+              showToast(`「${displayName}」をURL指定で再読込しました`);
+            } else {
+              createTab(displayName, text, text);
+              showToast(`「${displayName}」をURL指定で読み込みました`);
+            }
+          })
+          .catch(() => showToast(`「${displayName}」の自動読込に失敗しました（HTTP/HTTPS環境を確認）`));
+      } else {
+        showToast('無効な ?file= パラメータが指定されました');
+      }
+    }
+  </script>
+</body>
+</html>
