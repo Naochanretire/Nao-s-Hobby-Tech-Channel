@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>多言語ニュース語学学習 v9（IndexedDB・単語帳・音声強化）</title>
+<title>多言語ニュース語学学習 v11（IndexedDB・単語帳・音声強化）</title>
 <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
 <style>
   :root {
@@ -469,19 +469,16 @@
     #studyResources { padding: 6px; }
     .resource-card { padding: 5px 6px; }
   }
+  .news-text p { unicode-bidi: plaintext; text-align: start; }
 </style>
 </head>
 <body>
   <div class="toolbar">
     <div class="settings">
-      <strong>🎧 多言語ニュース <span style="font-size:0.75rem;color:#34d399;">v9</span></strong>
+      <strong>🎧 多言語ニュース <span style="font-size:0.75rem;color:#34d399;">v11</span></strong>
       <label>ソース:
-        <select id="sourceSelect" onchange="localStorage.setItem('news_source', this.value)">
-          <option value="guardian">The Guardian 国際</option>
-          <option value="nhk">NHK 主要ニュース（日本語）</option>
-          <option value="bbc">BBC World News（英語）</option>
-          <option value="npr">NPR News（英語）</option>
-        </select>
+        <select id="sourceSelect" onchange="localStorage.setItem('news_source', this.value)"></select>
+        <button type="button" class="secondary" id="testBtn" onclick="testSources()">配信元テスト</button>
       </label>
       <div class="lang-checks" id="langChecks"></div>
       <label>件数:
@@ -537,8 +534,10 @@
 
   <section id="studyResources" aria-label="おすすめ語学学習サイト">
     <div class="resources-heading">📚 語学学習サイト・リンク集
-      <small>中国語・英語・韓国語・スペイン語・フランス語・ドイツ語／初中級向け</small>
+      <small>27言語＋多言語サイト</small>
+      <input type="search" id="resourceSearch" class="vocab-search" placeholder="言語名・サイト名で絞り込み（例：イタリア）" aria-label="リンク集を絞り込み" oninput="filterResources(this.value)">
     </div>
+    <p id="resourceEmpty" hidden>該当するサイトがありません。言語名を短くして入力してください。</p>
     <div class="resource-grid">
       <article class="resource-card">
         <h3>🌐 6か国語共通・基礎を体系的に</h3>
@@ -555,6 +554,7 @@
         <div class="resource-links">
           <a href="https://www.coelang.tufs.ac.jp/modules/zh/" target="_blank" rel="noopener">東外大 中国語</a>
           <a href="https://chugokulab.com/" target="_blank" rel="noopener" class="secondary-link">中国語ラボ</a>
+          <a href="https://duchinese.net/" target="_blank" rel="noopener" class="secondary-link">DuChinese 読解</a>
         </div>
       </article>
       <article class="resource-card">
@@ -562,8 +562,9 @@
         <p>ニュース英語・日常会話・発音をやさしく学習。ニュースの聞き取り練習にも最適。</p>
         <div class="resource-links">
           <a href="https://www.bbc.co.uk/learningenglish" target="_blank" rel="noopener">BBC Learning English</a>
-          <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener" class="secondary-link">VOA Learning English</a>
+          <a href="https://learningenglish.voanews.com/" target="_blank" rel="noopener" class="secondary-link">VOA（過去教材・更新停止）</a>
           <a href="https://www.coelang.tufs.ac.jp/modules/en/" target="_blank" rel="noopener" class="secondary-link">東外大 英語</a>
+          <a href="https://learnenglish.britishcouncil.org/" target="_blank" rel="noopener" class="secondary-link">British Council</a>
         </div>
       </article>
       <article class="resource-card">
@@ -573,6 +574,7 @@
           <a href="https://hanguk.jp/lessons/" target="_blank" rel="noopener">寝る前HANGUK</a>
           <a href="https://www.sejonghakdang.org/" target="_blank" rel="noopener" class="secondary-link">ヌリ・世宗学堂</a>
           <a href="https://www.coelang.tufs.ac.jp/modules/ko/" target="_blank" rel="noopener" class="secondary-link">東外大 韓国語</a>
+          <a href="https://www.howtostudykorean.com/" target="_blank" rel="noopener" class="secondary-link">How to Study Korean</a>
         </div>
       </article>
       <article class="resource-card">
@@ -582,6 +584,7 @@
           <a href="https://www.nhk.jp/p/rs/NRZWXVGQ19/" target="_blank" rel="noopener">NHK まいにちスペイン語</a>
           <a href="https://www.spanishdict.com/" target="_blank" rel="noopener" class="secondary-link">SpanishDict 辞書・活用</a>
           <a href="https://www.coelang.tufs.ac.jp/modules/es/" target="_blank" rel="noopener" class="secondary-link">東外大 スペイン語</a>
+          <a href="https://studyspanish.com/" target="_blank" rel="noopener" class="secondary-link">StudySpanish</a>
         </div>
       </article>
       <article class="resource-card">
@@ -590,6 +593,7 @@
         <div class="resource-links">
           <a href="https://apprendre.tv5monde.com/ja" target="_blank" rel="noopener">TV5MONDE 学習</a>
           <a href="https://www.coelang.tufs.ac.jp/modules/fr/" target="_blank" rel="noopener" class="secondary-link">東外大 フランス語</a>
+          <a href="https://francaisfacile.rfi.fr/" target="_blank" rel="noopener" class="secondary-link">RFI やさしいフランス語</a>
         </div>
       </article>
       <article class="resource-card">
@@ -598,6 +602,165 @@
         <div class="resource-links">
           <a href="https://learngerman.dw.com/" target="_blank" rel="noopener">DW Learn German</a>
           <a href="https://www.coelang.tufs.ac.jp/modules/de/" target="_blank" rel="noopener" class="secondary-link">東外大 ドイツ語</a>
+          <a href="https://www.nachrichtenleicht.de/" target="_blank" rel="noopener" class="secondary-link">やさしいドイツ語ニュース</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🌐 多言語の総合学習</h3>
+        <div class="resource-links">
+          <a href="https://ja.duolingo.com/" target="_blank" rel="noopener" class="secondary-link">Duolingo</a>
+          <a href="https://www.lingq.com/" target="_blank" rel="noopener" class="secondary-link">LingQ</a>
+          <a href="https://www.memrise.com/" target="_blank" rel="noopener" class="secondary-link">Memrise</a>
+          <a href="https://www.clozemaster.com/" target="_blank" rel="noopener" class="secondary-link">Clozemaster</a>
+          <a href="https://www.languagetransfer.org/" target="_blank" rel="noopener" class="secondary-link">Language Transfer</a>
+          <a href="https://www.fsi-language-courses.org/" target="_blank" rel="noopener" class="secondary-link">FSI 教材</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🔤 多言語の辞書・例文・発音</h3>
+        <div class="resource-links">
+          <a href="https://ja.wiktionary.org/" target="_blank" rel="noopener" class="secondary-link">Wiktionary</a>
+          <a href="https://tatoeba.org/ja" target="_blank" rel="noopener" class="secondary-link">Tatoeba 例文</a>
+          <a href="https://ja.forvo.com/" target="_blank" rel="noopener" class="secondary-link">Forvo 発音</a>
+          <a href="https://youglish.com/" target="_blank" rel="noopener" class="secondary-link">YouGlish</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>📰 多言語ニュース</h3>
+        <div class="resource-links">
+          <a href="https://www3.nhk.or.jp/nhkworld/" target="_blank" rel="noopener" class="secondary-link">NHK WORLD</a>
+          <a href="https://www.bbc.co.uk/ws/languages" target="_blank" rel="noopener" class="secondary-link">BBC World Service</a>
+          <a href="https://www.dw.com/" target="_blank" rel="noopener" class="secondary-link">DW</a>
+          <a href="https://www.rfi.fr/" target="_blank" rel="noopener" class="secondary-link">RFI</a>
+          <a href="https://www.euronews.com/" target="_blank" rel="noopener" class="secondary-link">Euronews</a>
+          <a href="https://globalvoices.org/" target="_blank" rel="noopener" class="secondary-link">Global Voices</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇯🇵 日本語（外国人向け）</h3>
+        <div class="resource-links">
+          <a href="https://www3.nhk.or.jp/nhkworld/en/learnjapanese/" target="_blank" rel="noopener" class="secondary-link">NHK やさしい日本語</a>
+          <a href="https://www.irodori.jpf.go.jp/" target="_blank" rel="noopener" class="secondary-link">いろどり</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇮🇹 イタリア語</h3>
+        <div class="resource-links">
+          <a href="https://onlineitalianclub.com/" target="_blank" rel="noopener" class="secondary-link">Online Italian Club</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇵🇹 ポルトガル語</h3>
+        <div class="resource-links">
+          <a href="https://www.practiceportuguese.com/" target="_blank" rel="noopener" class="secondary-link">Practice Portuguese</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇷🇺 ロシア語</h3>
+        <div class="resource-links">
+          <a href="https://www.russianforfree.com/" target="_blank" rel="noopener" class="secondary-link">Russian for Free</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇳🇱 オランダ語</h3>
+        <div class="resource-links">
+          <a href="https://www.dutchpod101.com/" target="_blank" rel="noopener" class="secondary-link">DutchPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇸🇪 スウェーデン語</h3>
+        <div class="resource-links">
+          <a href="https://8sidor.se/" target="_blank" rel="noopener" class="secondary-link">8 Sidor やさしいニュース</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇳🇴 ノルウェー語</h3>
+        <div class="resource-links">
+          <a href="https://www.klartale.no/" target="_blank" rel="noopener" class="secondary-link">Klar Tale やさしいニュース</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇫🇮 フィンランド語</h3>
+        <div class="resource-links">
+          <a href="https://yle.fi/selkouutiset" target="_blank" rel="noopener" class="secondary-link">Yle やさしいニュース</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇵🇱 ポーランド語</h3>
+        <div class="resource-links">
+          <a href="https://www.polishpod101.com/" target="_blank" rel="noopener" class="secondary-link">PolishPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇬🇷 ギリシャ語</h3>
+        <div class="resource-links">
+          <a href="https://www.greekpod101.com/" target="_blank" rel="noopener" class="secondary-link">GreekPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇹🇷 トルコ語</h3>
+        <div class="resource-links">
+          <a href="https://www.turkishclass101.com/" target="_blank" rel="noopener" class="secondary-link">TurkishClass101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇸🇦 アラビア語</h3>
+        <div class="resource-links">
+          <a href="https://www.madinaharabic.com/" target="_blank" rel="noopener" class="secondary-link">Madinah Arabic</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇮🇱 ヘブライ語</h3>
+        <div class="resource-links">
+          <a href="https://www.hebrewpod101.com/" target="_blank" rel="noopener" class="secondary-link">HebrewPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇮🇳 ヒンディー語</h3>
+        <div class="resource-links">
+          <a href="https://www.hindipod101.com/" target="_blank" rel="noopener" class="secondary-link">HindiPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇹🇭 タイ語</h3>
+        <div class="resource-links">
+          <a href="http://www.thai-language.com/" target="_blank" rel="noopener" class="secondary-link">thai-language.com</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇻🇳 ベトナム語</h3>
+        <div class="resource-links">
+          <a href="https://www.vietnamesepod101.com/" target="_blank" rel="noopener" class="secondary-link">VietnamesePod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇮🇩 インドネシア語</h3>
+        <div class="resource-links">
+          <a href="https://www.indonesianpod101.com/" target="_blank" rel="noopener" class="secondary-link">IndonesianPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇵🇭 タガログ語</h3>
+        <div class="resource-links">
+          <a href="https://www.tagalog.com/" target="_blank" rel="noopener" class="secondary-link">Tagalog.com</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇭🇰 広東語</h3>
+        <div class="resource-links">
+          <a href="https://www.cantoneseclass101.com/" target="_blank" rel="noopener" class="secondary-link">CantoneseClass101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🇰🇪 スワヒリ語</h3>
+        <div class="resource-links">
+          <a href="https://www.swahilipod101.com/" target="_blank" rel="noopener" class="secondary-link">SwahiliPod101</a>
+        </div>
+      </article>
+      <article class="resource-card">
+        <h3>🟢 エスペラント</h3>
+        <div class="resource-links">
+          <a href="https://lernu.net/" target="_blank" rel="noopener" class="secondary-link">lernu!</a>
         </div>
       </article>
     </div>
@@ -645,11 +808,19 @@
   <div id="manualModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle" onclick="if (event.target === this) hideManual();">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="manualTitle">📖 多言語ニュース語学学習 v9 取扱説明書</h2>
+        <h2 id="manualTitle">📖 多言語ニュース語学学習 v11 取扱説明書</h2>
         <button type="button" class="secondary" onclick="hideManual()">✕ 閉じる</button>
       </div>
       <div class="modal-body manual-body">
-        <h3>1. v9 の主な変更点（単一HTML・GitHub Pages対応）</h3>
+        <h3>1. v11 の主な変更点</h3>
+        <ul>
+          <li><strong>ニュース配信元を追加：</strong>4件から60件（27言語）になりました。</li>
+          <li><strong>翻訳・読み上げ言語を追加：</strong>7言語から17言語になりました。</li>
+          <li><strong>配信元テスト：</strong>どの配信元が取得できるかを確認できます。</li>
+          <li><strong>語学学習サイトを大幅追加：</strong>イタリア語・ロシア語・アラビア語・タイ語など、合わせて27言語と、多言語の学習・辞書・ニュースサイトを掲載しました。</li>
+          <li><strong>絞り込み検索の追加：</strong>リンク集を言語名・サイト名で絞り込めます。</li>
+        </ul>
+        <p>v9から引き続き使える機能：</p>
         <ul>
           <li><strong>IndexedDB 対応（大容量キャッシュ）：</strong>前回取得したニュースの保存先を <code>localStorage</code>（約5MB上限）から <code>IndexedDB</code>（<code>lang_news_db_v9</code>）に移行しました。件数や言語数を増やしても安定して保存できます（旧 <code>localStorage</code> からの自動移行・フォールバック対応）。</li>
           <li><strong>単語帳機能の追加：</strong>語句選択ポップアップに<strong>「＋保存」</strong>ボタンを追加し、語句・ピンイン/読み・訳・辞書候補を <code>IndexedDB</code> に保存できるようになりました。ツールバーの<strong>「📒 単語帳 (件数)」</strong>から一覧確認・検索・出力が可能です。</li>
@@ -658,13 +829,44 @@
 
         <h3>2. 基本の使い方</h3>
         <ol>
-          <li>上部バーの<strong>「ソース」</strong>からニュース配信元（The Guardian / NHK / BBC / NPR）を選びます。</li>
-          <li>表示したい<strong>言語のチェックボックス</strong>（中国語・英語・日本語・韓国語・スペイン語・フランス語・ドイツ語）を選択します。</li>
+          <li>上部バーの<strong>「ソース」</strong>から配信元を選びます（言語ごとに分類）。<strong>「配信元テスト」</strong>を押すと、一覧に <strong>○（取得できた）/ ×（取得できない）</strong>が付きます。数分かかることがあり、×は一時的な混雑の場合もあります。</li>
+          <li>表示したい<strong>言語のチェックボックス</strong>（中国語・英語・日本語・韓国語・スペイン語・フランス語・ドイツ語・イタリア語・ポルトガル語・ロシア語・アラビア語・ヒンディー語・ベトナム語・タイ語・インドネシア語・トルコ語・オランダ語の17言語）を選択します。原文を読みたい場合は、配信元の言語にもチェックを入れます。</li>
           <li><strong>「件数」</strong>（3話 / 6話 / 10話）を選び、<strong>「🔄 最新ニュースを取得」</strong>を押します。完了した記事から順にカードが表示され、次回起動時は前回取得したニュースがそのまま復元されます。</li>
         </ol>
         <div class="manual-tip">
           設定（ソース・言語・件数・全文自動取得・枠の高さ）は <code>localStorage</code>、前回取得ニュースと単語帳は <code>IndexedDB</code> に自動保存されます。
         </div>
+
+        <h3>ニュース配信元一覧（60件）</h3>
+        <table class="manual-table"><tbody>
+<tr><td><strong>英語</strong></td><td>The Guardian、BBC、NPR、Al Jazeera、DW、France 24、CBC、ABC Australia、New York Times、Sky News、国連ニュース</td></tr>
+<tr><td><strong>日本語</strong></td><td>NHK、BBC</td></tr>
+<tr><td><strong>中国語</strong></td><td>BBC中文、DW中文、RFI中文、联合国新闻</td></tr>
+<tr><td><strong>韓国語</strong></td><td>聯合ニュース、BBC、ハンギョレ</td></tr>
+<tr><td><strong>スペイン語</strong></td><td>BBC Mundo、El País、France 24、DW、国連ニュース</td></tr>
+<tr><td><strong>フランス語</strong></td><td>France 24、RFI、Le Monde、国連ニュース</td></tr>
+<tr><td><strong>ドイツ語</strong></td><td>Tagesschau、DW、Der Spiegel</td></tr>
+<tr><td><strong>イタリア語</strong></td><td>ANSA</td></tr>
+<tr><td><strong>ポルトガル語</strong></td><td>BBC Brasil、G1、国連ニュース</td></tr>
+<tr><td><strong>ロシア語</strong></td><td>BBC、DW、国連ニュース</td></tr>
+<tr><td><strong>アラビア語</strong></td><td>BBC、国連ニュース</td></tr>
+<tr><td><strong>ヒンディー語</strong></td><td>BBC、国連ニュース</td></tr>
+<tr><td><strong>ベトナム語</strong></td><td>VnExpress、BBC</td></tr>
+<tr><td><strong>タイ語</strong></td><td>BBC</td></tr>
+<tr><td><strong>インドネシア語</strong></td><td>Antara、BBC</td></tr>
+<tr><td><strong>トルコ語</strong></td><td>BBC</td></tr>
+<tr><td><strong>オランダ語</strong></td><td>NOS</td></tr>
+<tr><td><strong>スウェーデン語</strong></td><td>SVT</td></tr>
+<tr><td><strong>ノルウェー語</strong></td><td>NRK</td></tr>
+<tr><td><strong>フィンランド語</strong></td><td>Yle</td></tr>
+<tr><td><strong>デンマーク語</strong></td><td>DR</td></tr>
+<tr><td><strong>ポーランド語</strong></td><td>TVN24</td></tr>
+<tr><td><strong>ウクライナ語</strong></td><td>BBC</td></tr>
+<tr><td><strong>ペルシア語</strong></td><td>BBC</td></tr>
+<tr><td><strong>ベンガル語</strong></td><td>BBC</td></tr>
+<tr><td><strong>ウルドゥー語</strong></td><td>BBC</td></tr>
+<tr><td><strong>スワヒリ語</strong></td><td>BBC</td></tr>
+        </tbody></table>
 
         <h3>3. ツールバー機能一覧</h3>
         <table class="manual-table">
@@ -713,25 +915,53 @@
         </ol>
 
         <h3>7. おすすめ語学学習サイトの使い方</h3>
-        <p>画面の一番下に<strong>「📚 語学学習サイト・リンク集」</strong>を配置しています。サイト名をクリックすると別タブで開き、アプリ画面はそのまま残ります。外部サイトで基礎を学びつつ、このアプリでニュース精読・聴解・単語帳復習を行うと効果的です。</p>
+        <ol>
+          <li>画面の一番下の<strong>「📚 語学学習サイト・リンク集」</strong>を開きます。</li>
+          <li>検索欄に<strong>言語名かサイト名</strong>（例：イタリア、辞書、DW）を入力すると絞り込めます。欄を空にすると全件に戻ります。</li>
+          <li>サイト名をクリックすると別タブで開き、アプリ画面はそのまま残ります。</li>
+        </ol>
+        <div class="manual-tip">リンク集で増えたのは外部サイトです。このアプリの翻訳・読み上げに対応する言語は、言語チェックボックスの17言語です。外部サイトには有料の機能や、日本語に対応していないものがあります。</div>
         <table class="manual-table">
-          <thead>
-            <tr><th>分類</th><th>掲載サイト・学習内容</th></tr>
-          </thead>
+          <thead><tr><th>分類</th><th>掲載サイト</th></tr></thead>
           <tbody>
-            <tr><td><strong>共通</strong></td><td>東外大 言語モジュール、HEYGOW 音声・フレーズ、NHK 語学講座</td></tr>
-            <tr><td><strong>中国語</strong></td><td>東外大 中国語モジュール、中国語ラボ</td></tr>
-            <tr><td><strong>英語</strong></td><td>BBC Learning English、VOA Learning English、東外大 英語モジュール</td></tr>
-            <tr><td><strong>韓国語</strong></td><td>寝る前HANGUK、ヌリ・世宗学堂、東外大 韓国語モジュール</td></tr>
-            <tr><td><strong>スペイン語</strong></td><td>NHK まいにちスペイン語、SpanishDict 辞書・活用、東外大 スペイン語モジュール</td></tr>
-            <tr><td><strong>フランス語</strong></td><td>TV5MONDE 学習、東外大 フランス語モジュール</td></tr>
-            <tr><td><strong>ドイツ語</strong></td><td>DW Learn German、東外大 ドイツ語モジュール</td></tr>
+            <tr><td><strong>🌐 6か国語共通・基礎を体系的に</strong></td><td>東外大 言語モジュール、HEYGOW 音声・フレーズ、NHK 語学講座</td></tr>
+            <tr><td><strong>🇨🇳 中国語</strong></td><td>東外大 中国語、中国語ラボ、DuChinese 読解</td></tr>
+            <tr><td><strong>🇺🇸 英語</strong></td><td>BBC Learning English、VOA（過去教材・更新停止）、東外大 英語、British Council</td></tr>
+            <tr><td><strong>🇰🇷 韓国語</strong></td><td>寝る前HANGUK、ヌリ・世宗学堂、東外大 韓国語、How to Study Korean</td></tr>
+            <tr><td><strong>🇪🇸 スペイン語</strong></td><td>NHK まいにちスペイン語、SpanishDict 辞書・活用、東外大 スペイン語、StudySpanish</td></tr>
+            <tr><td><strong>🇫🇷 フランス語</strong></td><td>TV5MONDE 学習、東外大 フランス語、RFI やさしいフランス語</td></tr>
+            <tr><td><strong>🇩🇪 ドイツ語</strong></td><td>DW Learn German、東外大 ドイツ語、やさしいドイツ語ニュース</td></tr>
+            <tr><td><strong>🌐 多言語の総合学習</strong></td><td>Duolingo、LingQ、Memrise、Clozemaster、Language Transfer、FSI 教材</td></tr>
+            <tr><td><strong>🔤 多言語の辞書・例文・発音</strong></td><td>Wiktionary、Tatoeba 例文、Forvo 発音、YouGlish</td></tr>
+            <tr><td><strong>📰 多言語ニュース</strong></td><td>NHK WORLD、BBC World Service、DW、RFI、Euronews、Global Voices</td></tr>
+            <tr><td><strong>🇯🇵 日本語（外国人向け）</strong></td><td>NHK やさしい日本語、いろどり</td></tr>
+            <tr><td><strong>🇮🇹 イタリア語</strong></td><td>Online Italian Club</td></tr>
+            <tr><td><strong>🇵🇹 ポルトガル語</strong></td><td>Practice Portuguese</td></tr>
+            <tr><td><strong>🇷🇺 ロシア語</strong></td><td>Russian for Free</td></tr>
+            <tr><td><strong>🇳🇱 オランダ語</strong></td><td>DutchPod101</td></tr>
+            <tr><td><strong>🇸🇪 スウェーデン語</strong></td><td>8 Sidor やさしいニュース</td></tr>
+            <tr><td><strong>🇳🇴 ノルウェー語</strong></td><td>Klar Tale やさしいニュース</td></tr>
+            <tr><td><strong>🇫🇮 フィンランド語</strong></td><td>Yle やさしいニュース</td></tr>
+            <tr><td><strong>🇵🇱 ポーランド語</strong></td><td>PolishPod101</td></tr>
+            <tr><td><strong>🇬🇷 ギリシャ語</strong></td><td>GreekPod101</td></tr>
+            <tr><td><strong>🇹🇷 トルコ語</strong></td><td>TurkishClass101</td></tr>
+            <tr><td><strong>🇸🇦 アラビア語</strong></td><td>Madinah Arabic</td></tr>
+            <tr><td><strong>🇮🇱 ヘブライ語</strong></td><td>HebrewPod101</td></tr>
+            <tr><td><strong>🇮🇳 ヒンディー語</strong></td><td>HindiPod101</td></tr>
+            <tr><td><strong>🇹🇭 タイ語</strong></td><td>thai-language.com</td></tr>
+            <tr><td><strong>🇻🇳 ベトナム語</strong></td><td>VietnamesePod101</td></tr>
+            <tr><td><strong>🇮🇩 インドネシア語</strong></td><td>IndonesianPod101</td></tr>
+            <tr><td><strong>🇵🇭 タガログ語</strong></td><td>Tagalog.com</td></tr>
+            <tr><td><strong>🇭🇰 広東語</strong></td><td>CantoneseClass101</td></tr>
+            <tr><td><strong>🇰🇪 スワヒリ語</strong></td><td>SwahiliPod101</td></tr>
+            <tr><td><strong>🟢 エスペラント</strong></td><td>lernu!</td></tr>
           </tbody>
         </table>
 
         <h3>8. 注意事項・うまく動かないとき</h3>
         <ul>
           <li>ニュース取得・翻訳・ピンイン変換にはインターネット接続が必要です。</li>
+          <li>外部サイトはURLや内容が変わることがあります。開けない場合はサイト名で検索してください。VOA Learning Englishは2025年3月から新しい記事の更新が止まっています。</li>
           <li>音声読み上げはブラウザ標準機能（Web Speech API）を使用します。特定言語の音が出ない場合は、OSの設定で該当言語の音声パックが導入されているか確認してください。</li>
           <li><code>IndexedDB</code> のデータ（前回ニュース・単語帳）はブラウザごとに保存されます。別端末へ移したい場合やブラウザの履歴・サイトデータを消去する前は、単語帳の<strong>JSON出力</strong>または<strong>CSV出力</strong>でバックアップしてください。</li>
           <li>外部プロキシや翻訳サービスの一時的な混雑時は、カード右上の<strong>「元記事リンク ↗」</strong>から本文をコピーし、<strong>「📋 記事コピペ翻訳」</strong>をご利用ください。</li>
@@ -743,10 +973,66 @@
 
 <script>
 const SOURCES = {
-  guardian: { url: "https://www.theguardian.com/world/rss", srcLang: "en", label: "The Guardian", useGuardianApi: true },
-  nhk:      { url: "https://www.nhk.or.jp/rss/news/cat0.xml", srcLang: "ja", label: "NHK" },
-  bbc:      { url: "https://feeds.bbci.co.uk/news/world/rss.xml", srcLang: "en", label: "BBC" },
-  npr:      { url: "https://feeds.npr.org/1001/rss.xml", srcLang: "en", label: "NPR" }
+  guardian: {"url": "https://www.theguardian.com/world/rss", "srcLang": "en", "label": "The Guardian（英語）", "group": "英語", "useGuardianApi": true},
+  bbc: {"url": "https://feeds.bbci.co.uk/news/world/rss.xml", "srcLang": "en", "label": "BBC（英語）", "group": "英語"},
+  npr: {"url": "https://feeds.npr.org/1001/rss.xml", "srcLang": "en", "label": "NPR（英語）", "group": "英語"},
+  aljazeera: {"url": "https://www.aljazeera.com/xml/rss/all.xml", "srcLang": "en", "label": "Al Jazeera（英語）", "group": "英語"},
+  dw_en: {"url": "https://rss.dw.com/rdf/rss-en-all", "srcLang": "en", "label": "DW（英語）", "group": "英語"},
+  f24_en: {"url": "https://www.france24.com/en/rss", "srcLang": "en", "label": "France 24（英語）", "group": "英語"},
+  cbc: {"url": "https://www.cbc.ca/webfeed/rss/rss-world", "srcLang": "en", "label": "CBC（英語）", "group": "英語"},
+  abc: {"url": "https://www.abc.net.au/news/feed/51120/rss.xml", "srcLang": "en", "label": "ABC Australia（英語）", "group": "英語"},
+  nyt: {"url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", "srcLang": "en", "label": "New York Times（英語）", "group": "英語"},
+  sky: {"url": "https://feeds.skynews.com/feeds/rss/world.xml", "srcLang": "en", "label": "Sky News（英語）", "group": "英語"},
+  un_en: {"url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml", "srcLang": "en", "label": "国連ニュース（英語）", "group": "英語"},
+  nhk: {"url": "https://www.nhk.or.jp/rss/news/cat0.xml", "srcLang": "ja", "label": "NHK（日本語）", "group": "日本語"},
+  bbc_ja: {"url": "https://feeds.bbci.co.uk/japanese/rss.xml", "srcLang": "ja", "label": "BBC（日本語）", "group": "日本語"},
+  bbc_zh: {"url": "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml", "srcLang": "zh-CN", "label": "BBC中文（中国語）", "group": "中国語"},
+  dw_zh: {"url": "https://rss.dw.com/rdf/rss-chi-all", "srcLang": "zh-CN", "label": "DW中文（中国語）", "group": "中国語"},
+  rfi_zh: {"url": "https://www.rfi.fr/cn/rss", "srcLang": "zh-CN", "label": "RFI中文（中国語）", "group": "中国語"},
+  un_zh: {"url": "https://news.un.org/feed/subscribe/zh/news/all/rss.xml", "srcLang": "zh-CN", "label": "联合国新闻（中国語）", "group": "中国語"},
+  yna: {"url": "https://www.yna.co.kr/rss/news.xml", "srcLang": "ko", "label": "聯合ニュース（韓国語）", "group": "韓国語"},
+  bbc_ko: {"url": "https://feeds.bbci.co.uk/korean/rss.xml", "srcLang": "ko", "label": "BBC（韓国語）", "group": "韓国語"},
+  hani: {"url": "https://www.hani.co.kr/rss/", "srcLang": "ko", "label": "ハンギョレ（韓国語）", "group": "韓国語"},
+  bbc_es: {"url": "https://feeds.bbci.co.uk/mundo/rss.xml", "srcLang": "es", "label": "BBC Mundo（スペイン語）", "group": "スペイン語"},
+  elpais: {"url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "srcLang": "es", "label": "El País（スペイン語）", "group": "スペイン語"},
+  f24_es: {"url": "https://www.france24.com/es/rss", "srcLang": "es", "label": "France 24（スペイン語）", "group": "スペイン語"},
+  dw_es: {"url": "https://rss.dw.com/rdf/rss-sp-all", "srcLang": "es", "label": "DW（スペイン語）", "group": "スペイン語"},
+  un_es: {"url": "https://news.un.org/feed/subscribe/es/news/all/rss.xml", "srcLang": "es", "label": "国連ニュース（スペイン語）", "group": "スペイン語"},
+  f24_fr: {"url": "https://www.france24.com/fr/rss", "srcLang": "fr", "label": "France 24（フランス語）", "group": "フランス語"},
+  rfi_fr: {"url": "https://www.rfi.fr/fr/rss", "srcLang": "fr", "label": "RFI（フランス語）", "group": "フランス語"},
+  lemonde: {"url": "https://www.lemonde.fr/rss/une.xml", "srcLang": "fr", "label": "Le Monde（フランス語）", "group": "フランス語"},
+  un_fr: {"url": "https://news.un.org/feed/subscribe/fr/news/all/rss.xml", "srcLang": "fr", "label": "国連ニュース（フランス語）", "group": "フランス語"},
+  tagesschau: {"url": "https://www.tagesschau.de/xml/rss2/", "srcLang": "de", "label": "Tagesschau（ドイツ語）", "group": "ドイツ語"},
+  dw_de: {"url": "https://rss.dw.com/rdf/rss-de-all", "srcLang": "de", "label": "DW（ドイツ語）", "group": "ドイツ語"},
+  spiegel: {"url": "https://www.spiegel.de/schlagzeilen/index.rss", "srcLang": "de", "label": "Der Spiegel（ドイツ語）", "group": "ドイツ語"},
+  ansa: {"url": "https://www.ansa.it/sito/ansait_rss.xml", "srcLang": "it", "label": "ANSA（イタリア語）", "group": "イタリア語"},
+  bbc_pt: {"url": "https://feeds.bbci.co.uk/portuguese/rss.xml", "srcLang": "pt", "label": "BBC Brasil（ポルトガル語）", "group": "ポルトガル語"},
+  g1: {"url": "https://g1.globo.com/rss/g1/", "srcLang": "pt", "label": "G1（ポルトガル語）", "group": "ポルトガル語"},
+  un_pt: {"url": "https://news.un.org/feed/subscribe/pt/news/all/rss.xml", "srcLang": "pt", "label": "国連ニュース（ポルトガル語）", "group": "ポルトガル語"},
+  bbc_ru: {"url": "https://feeds.bbci.co.uk/russian/rss.xml", "srcLang": "ru", "label": "BBC（ロシア語）", "group": "ロシア語"},
+  dw_ru: {"url": "https://rss.dw.com/rdf/rss-ru-all", "srcLang": "ru", "label": "DW（ロシア語）", "group": "ロシア語"},
+  un_ru: {"url": "https://news.un.org/feed/subscribe/ru/news/all/rss.xml", "srcLang": "ru", "label": "国連ニュース（ロシア語）", "group": "ロシア語"},
+  bbc_ar: {"url": "https://feeds.bbci.co.uk/arabic/rss.xml", "srcLang": "ar", "label": "BBC（アラビア語）", "group": "アラビア語"},
+  un_ar: {"url": "https://news.un.org/feed/subscribe/ar/news/all/rss.xml", "srcLang": "ar", "label": "国連ニュース（アラビア語）", "group": "アラビア語"},
+  bbc_hi: {"url": "https://feeds.bbci.co.uk/hindi/rss.xml", "srcLang": "hi", "label": "BBC（ヒンディー語）", "group": "ヒンディー語"},
+  un_hi: {"url": "https://news.un.org/feed/subscribe/hi/news/all/rss.xml", "srcLang": "hi", "label": "国連ニュース（ヒンディー語）", "group": "ヒンディー語"},
+  vnexpress: {"url": "https://vnexpress.net/rss/tin-moi-nhat.rss", "srcLang": "vi", "label": "VnExpress（ベトナム語）", "group": "ベトナム語"},
+  bbc_vi: {"url": "https://feeds.bbci.co.uk/vietnamese/rss.xml", "srcLang": "vi", "label": "BBC（ベトナム語）", "group": "ベトナム語"},
+  bbc_th: {"url": "https://feeds.bbci.co.uk/thai/rss.xml", "srcLang": "th", "label": "BBC（タイ語）", "group": "タイ語"},
+  antara: {"url": "https://www.antaranews.com/rss/terkini.xml", "srcLang": "id", "label": "Antara（インドネシア語）", "group": "インドネシア語"},
+  bbc_id: {"url": "https://feeds.bbci.co.uk/indonesia/rss.xml", "srcLang": "id", "label": "BBC（インドネシア語）", "group": "インドネシア語"},
+  bbc_tr: {"url": "https://feeds.bbci.co.uk/turkce/rss.xml", "srcLang": "tr", "label": "BBC（トルコ語）", "group": "トルコ語"},
+  nos: {"url": "https://feeds.nos.nl/nosnieuwsalgemeen", "srcLang": "nl", "label": "NOS（オランダ語）", "group": "オランダ語"},
+  svt: {"url": "https://www.svt.se/nyheter/rss.xml", "srcLang": "sv", "label": "SVT（スウェーデン語）", "group": "スウェーデン語"},
+  nrk: {"url": "https://www.nrk.no/toppsaker.rss", "srcLang": "no", "label": "NRK（ノルウェー語）", "group": "ノルウェー語"},
+  yle: {"url": "https://feeds.yle.fi/uutiset/v1/majorHeadlines/YLE_UUTISET.rss", "srcLang": "fi", "label": "Yle（フィンランド語）", "group": "フィンランド語"},
+  dr: {"url": "https://www.dr.dk/nyheder/service/feeds/allenyheder", "srcLang": "da", "label": "DR（デンマーク語）", "group": "デンマーク語"},
+  tvn24: {"url": "https://tvn24.pl/najnowsze.xml", "srcLang": "pl", "label": "TVN24（ポーランド語）", "group": "ポーランド語"},
+  bbc_uk: {"url": "https://feeds.bbci.co.uk/ukrainian/rss.xml", "srcLang": "uk", "label": "BBC（ウクライナ語）", "group": "ウクライナ語"},
+  bbc_fa: {"url": "https://feeds.bbci.co.uk/persian/rss.xml", "srcLang": "fa", "label": "BBC（ペルシア語）", "group": "ペルシア語"},
+  bbc_bn: {"url": "https://feeds.bbci.co.uk/bengali/rss.xml", "srcLang": "bn", "label": "BBC（ベンガル語）", "group": "ベンガル語"},
+  bbc_ur: {"url": "https://feeds.bbci.co.uk/urdu/rss.xml", "srcLang": "ur", "label": "BBC（ウルドゥー語）", "group": "ウルドゥー語"},
+  bbc_sw: {"url": "https://feeds.bbci.co.uk/swahili/rss.xml", "srcLang": "sw", "label": "BBC（スワヒリ語）", "group": "スワヒリ語"}
 };
 
 const LANGS = [
@@ -757,6 +1043,16 @@ const LANGS = [
   { key: "es", code: "es",    bcp47: "es-ES", name: "🇪🇸 スペイン語",   defaultOn: false },
   { key: "fr", code: "fr",    bcp47: "fr-FR", name: "🇫🇷 フランス語",   defaultOn: false },
   { key: "de", code: "de",    bcp47: "de-DE", name: "🇩🇪 ドイツ語",     defaultOn: false },
+  { key: "it", code: "it", bcp47: "it-IT", name: "🇮🇹 イタリア語", defaultOn: false },
+  { key: "pt", code: "pt", bcp47: "pt-BR", name: "🇵🇹 ポルトガル語", defaultOn: false },
+  { key: "ru", code: "ru", bcp47: "ru-RU", name: "🇷🇺 ロシア語", defaultOn: false },
+  { key: "ar", code: "ar", bcp47: "ar-SA", name: "🇸🇦 アラビア語", defaultOn: false },
+  { key: "hi", code: "hi", bcp47: "hi-IN", name: "🇮🇳 ヒンディー語", defaultOn: false },
+  { key: "vi", code: "vi", bcp47: "vi-VN", name: "🇻🇳 ベトナム語", defaultOn: false },
+  { key: "th", code: "th", bcp47: "th-TH", name: "🇹🇭 タイ語", defaultOn: false },
+  { key: "id", code: "id", bcp47: "id-ID", name: "🇮🇩 インドネシア語", defaultOn: false },
+  { key: "tr", code: "tr", bcp47: "tr-TR", name: "🇹🇷 トルコ語", defaultOn: false },
+  { key: "nl", code: "nl", bcp47: "nl-NL", name: "🇳🇱 オランダ語", defaultOn: false }
 ];
 
 const MAX_ARTICLE_CHARS = 5000;
@@ -858,7 +1154,35 @@ function hideVocabModal() {
   document.getElementById("vocabModal").classList.remove("open");
 }
 
+function buildSourceOptions() {
+  const groups = {};
+  Object.entries(SOURCES).forEach(([key, v]) => {
+    (groups[v.group] ||= []).push(`<option value="${key}">${v.label}</option>`);
+  });
+  document.getElementById("sourceSelect").innerHTML = Object.entries(groups)
+    .map(([g, o]) => `<optgroup label="${g}">${o.join("")}</optgroup>`).join("");
+}
+
+// 全配信元を1件ずつ取得し、結果を一覧の先頭に ○ / × で表示
+async function testSources() {
+  const btn = document.getElementById("testBtn");
+  const status = document.getElementById("status");
+  const options = Array.from(document.querySelectorAll("#sourceSelect option"));
+  let done = 0, ok = 0;
+  btn.disabled = true;
+  await mapWithConcurrency(options, 2, async opt => {
+    const source = SOURCES[opt.value];
+    let mark = "× ";
+    try { await fetchRssItems(source, 1); mark = "○ "; ok++; } catch (_) {}
+    opt.textContent = mark + source.label;
+    status.textContent = `テスト中 ${++done} / ${options.length}（成功 ${ok}）`;
+  });
+  status.textContent = `テスト完了：${options.length}件中 ${ok}件が取得できました`;
+  btn.disabled = false;
+}
+
 function initUI() {
+  buildSourceOptions();
   const savedLangs = JSON.parse(localStorage.getItem("news_langs") || "null");
   document.getElementById("countSelect").value = localStorage.getItem("news_count") || "6";
   document.getElementById("sourceSelect").value = localStorage.getItem("news_source") || "guardian";
@@ -1783,6 +2107,17 @@ document.addEventListener("keydown", (e) => {
 initUI();
 refreshVocabCache();
 restoreCachedNews();
+
+function filterResources(q) {
+  const key = q.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll("#studyResources .resource-card").forEach(card => {
+    const hit = !key || card.textContent.toLowerCase().includes(key);
+    card.style.display = hit ? "" : "none";
+    if (hit) shown++;
+  });
+  document.getElementById("resourceEmpty").hidden = shown > 0;
+}
 </script>
 </body>
 </html>
