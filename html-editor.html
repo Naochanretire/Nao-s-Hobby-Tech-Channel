@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>高機能・双方向HTMLエディタ Pro v5.1（右側編集改善）</title>
+  <title>高機能・双方向HTMLエディタ Pro v6（シンプル操作）</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -491,7 +491,7 @@
 <body>
 
   <header>
-    <div class="title">HTMLエディタ Pro v5.1</div>
+    <div class="title">HTMLエディタ Pro v6</div>
     <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
     <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
     <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
@@ -577,7 +577,7 @@
           <label class="btn mini-btn" title="プレビュー側からHTML読込">
             📥 読込<input type="file" id="previewFileInput" accept=".html,.htm,.txt" multiple>
           </label>
-          <button class="mini-btn" id="editModeBtn" title="文章の直接編集ON/OFF">✏️ 編集: ON</button>
+          <button class="mini-btn" id="editModeBtn" style="display:none;">編集</button>
           <button class="mini-btn" id="refreshBtn">🔄 更新</button>
         </div>
       </div>
@@ -595,7 +595,7 @@
         <button class="mini-btn" id="addColBtn">＋列</button>
         <button class="mini-btn danger" id="delColBtn">－列</button>
         <div class="sep"></div>
-        <button class="mini-btn" id="inspectModeBtn" title="ONでカードや枠をクリックして選択・移動・色変更">🎯 枠選択: OFF</button>
+        <button class="mini-btn" id="inspectModeBtn" style="display:none;">枠選択</button>
         <button class="mini-btn" id="moveUpBtn" title="選択した枠を1つ上（前）へ移動">⬆ 上へ</button>
         <button class="mini-btn" id="moveDownBtn" title="選択した枠を1つ下（後）へ移動">⬇ 下へ</button>
         <button class="mini-btn" id="dupElBtn" title="選択したカード/枠を複製">📑 複製</button>
@@ -616,7 +616,7 @@
         <button class="mini-btn" id="openLinkedFileBtn" title="リンク先のHTMLを開く">📂 先を開く</button>
       </div>
       <div class="wysiwyg-bar" id="quickEditBar" style="background: var(--header-bg); gap: 6px;">
-        <span style="font-size:11px; color:var(--text-muted);">右側クイック編集:</span>
+        <span style="font-size:11px; color:var(--text-muted);">クリックした場所を編集:</span>
         <input type="text" id="quickTextInput" placeholder="選択要素のテキスト" style="width:180px;">
         <button class="mini-btn primary" id="applyQuickTextBtn">文字反映</button>
         <input type="text" id="quickHrefInput" placeholder="リンク先 (例: new-tool.html)" style="width:170px;">
@@ -643,7 +643,7 @@
   <div class="modal-backdrop" id="manualModal">
     <div class="modal">
       <div class="modal-header">
-        <span>❓ 高機能HTMLエディタ Pro v5.1 取扱説明書</span>
+        <span>❓ 高機能HTMLエディタ Pro v6 取扱説明書</span>
         <button class="mini-btn" data-close="manualModal">✕ 閉じる</button>
       </div>
       <div class="modal-body">
@@ -654,12 +654,12 @@
           <li><code>💾 保存</code>（または <code>Ctrl+S</code>）で編集中のHTMLをダウンロードします。</li>
           <li><b>URL指定で自動読込（GitHub Pages等）</b>：<code>html-editor-pro-v5.html?file=language-trainer.html</code> のように <code>?file=</code> を付けて開くと、同一フォルダ／同一サイト上の指定HTMLを自動で読み込んでタブに表示します（<code>../</code> を含むパスは無効）。※HTTP/HTTPS環境前提です。</li>
         </ul>
-        <h3>2. ポータル画面のカード枠・色・リンク編集</h3>
+        <h3>2. ポータル画面のカード枠・色・リンク編集（シンプル操作）</h3>
         <ul>
-          <li><code>🎯 枠選択: OFF</code> をクリックして <b>ON</b> にすると、プレビュー上の四角いカード枠やリンクをクリックして選択できます。</li>
-          <li><b>背景・枠色・文字</b>のカラーピッカー、<b>枠太さ</b>、<b>余白・角丸・影</b>スライダーで見た目を調整できます（コードへ自動反映）。</li>
-          <li><code>⬆ 上へ</code> <code>⬇ 下へ</code> でカードの並べ替え、<code>📑 複製</code> で新ツールのカード追加、<code>🗑 削除</code> で不要カードの削除が可能です。</li>
-          <li><code>🔗 先変更</code> または下の<b>右側クイック編集</b>（<code>文字反映</code> / <code>リンク反映</code>）で、ポップアップなしに文字とリンク先を書き換えられます。</li>
+          <li><b>ON/OFF切り替えは不要</b>です。右側プレビューの好きな場所をクリックするだけで、そのまま選択＆文字入力ができます。</li>
+          <li>カードやリンクをクリックすると、上の<b>クリックした場所を編集</b>欄に文字とリンク先が自動で入ります。書き換えて <code>文字反映</code> / <code>リンク反映</code> を押してください。</li>
+          <li><b>背景・枠色・文字</b>、<b>余白・角丸・影</b>スライダー、<code>⬆ 上へ</code> / <code>⬇ 下へ</code> / <code>📑 複製</code> / <code>🗑 削除</code> も、クリックした場所に対してそのまま使えます。</li>
+          <li>リンクをクリックしても確認ポップアップは出ません。</li>
         </ul>
         <h3>3. テーマ色一括・コード支援・チェック機能</h3>
         <ul>
@@ -1024,7 +1024,7 @@
         helperStyle.textContent = baseTableCSS + `.__editor-selected{outline:2px dashed #4ec9b0!important;outline-offset:2px!important;}`;
         if (doc.head) doc.head.appendChild(helperStyle);
 
-        doc.designMode = (!isInspectMode && isDirectEdit) ? 'on' : 'off';
+        doc.designMode = 'on';
 
         const trackCell = () => {
           const sel = doc.getSelection();
@@ -1061,29 +1061,12 @@
         doc.addEventListener('paste', syncToCode);
 
         doc.addEventListener('click', (e) => {
-          if (isInspectMode) {
-            e.preventDefault();
-            e.stopPropagation();
-            selectElement(e.target);
-            return;
-          }
           const link = e.target.closest('a[href]');
-          if (!link) return;
-          const href = (link.getAttribute('href') || '').trim();
-          if (/^(https?:|mailto:|tel:|#|javascript:)/i.test(href)) return;
-          if (/\.(html?|txt)$/i.test(href)) {
+          if (link) {
             e.preventDefault();
-            const targetName = href.split('/').pop().split('?')[0].split('#')[0];
-            if (folderHandles.has(targetName)) {
-              openFromFolder(targetName);
-            } else {
-              const ex = tabs.find(tb => tb.name.toLowerCase() === targetName.toLowerCase());
-              if (ex) { switchTab(ex.id); showToast(`タブ「${ex.name}」へ移動`); }
-              else {
-                selectElement(link);
-                showToast(`「${targetName}」は未読込です。下の「リンク反映」か「📂 先を開く」を使ってください`);
-              }
-            }
+            selectElement(link);
+          } else {
+            selectElement(e.target);
           }
         }, true);
       };
