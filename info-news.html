@@ -1011,7 +1011,8 @@
   その地域の天気へ切り替わります。
 
 [一括更新]
-  全5モジュールのデータを最新状態へ手動更新します。
+  全5モジュールのデータ更新を実行します。上部の一括更新アイコンは回転せず、
+  各モジュールの更新中のみ個別表示します（未更新・DEMO/基準値維持時は停止）。
 
 [並べ替え・表示設定]
   モジュールの表示順・幅・表示ON/OFFを一覧で編集する設定画面を開きます。
@@ -1163,6 +1164,8 @@ NHK、経済・金融、IT・テック、国際の4ソースから、各ソー�
 ・黄（DEMO / 基準値表示 / 厳選10選）
   APIキー未設定、または通信制限・オフライン等のため、
   内蔵の最新基準値・厳選リストを表示しています。
+  ※一括更新時は、実際にLIVE更新されたモジュールのみスピンを表示し、
+    未更新（DEMO/基準値維持）の箇所は回転しません。
 
 
 ------------------------------------------------------------------------
@@ -1368,6 +1371,21 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
           }
         } catch (err) {
           console.warn('Lucideアイコン描画スキップ:', err);
+        }
+      }
+
+      function setModuleSpinning(moduleId, spinning) {
+        const badge = document.getElementById(`badge-${moduleId}`);
+        if (!badge) return;
+        let spinEl = badge.querySelector('.mod-refresh-spin');
+        if (spinning) {
+          if (!spinEl) {
+            spinEl = document.createElement('span');
+            spinEl.className = 'mod-refresh-spin inline-block w-2.5 h-2.5 rounded-full border-2 border-current border-t-transparent animate-spin';
+            badge.prepend(spinEl);
+          }
+        } else if (spinEl) {
+          spinEl.remove();
         }
       }
 
@@ -2077,15 +2095,17 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
               `${fmtMDHM(asOf)} 時点の予報 ・ 緯度 ${Number(lat).toFixed(4)} / 経度 ${Number(lon).toFixed(4)}`;
           }
           setStatusBadge('badge-weather', 'live', 'LIVE');
+          renderWeatherAll();
+          return true;
         } catch (err) {
           console.warn('Open-Meteo取得失敗のためフォールバックを使用:', err);
           appState.weatherData = buildFallbackWeather();
           document.getElementById('weather-coords-label').textContent =
             `${fmtMDHM(new Date())} 時点（サンプル値） ・ 緯度 ${Number(lat).toFixed(4)} / 経度 ${Number(lon).toFixed(4)}`;
           setStatusBadge('badge-weather', 'demo', 'DEMO');
+          renderWeatherAll();
+          return false;
         }
-
-        renderWeatherAll();
       }
 
       function renderWeatherAll() {
@@ -2514,6 +2534,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         }
 
         renderMarketAll();
+        return Boolean(hasStockLive || fxLive || liveCount > 0);
       }
 
       function renderMarketAll() {
@@ -2691,10 +2712,12 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
           freshItems.push(item);
         });
 
+        let isLive = false;
         if (freshItems.length >= 3) {
           freshItems.sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
           appState.newsItems = freshItems;
           setStatusBadge('badge-news', 'live', 'LIVE');
+          isLive = true;
         } else {
           appState.newsItems = buildFallbackNews();
           setStatusBadge('badge-news', 'demo', 'DEMO');
@@ -2702,6 +2725,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
 
         renderNewsSourceToggles();
         renderNewsList();
+        return isLive;
       }
 
       function renderNewsSourceToggles() {
@@ -2827,7 +2851,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
               }));
               setStatusBadge('badge-xtrend', 'live', 'LIVE');
               renderXTrends();
-              return;
+              return true;
             }
           } catch (err) {
             console.warn('カスタムXエンドポイント取得失敗:', err);
@@ -2837,6 +2861,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         appState.xItems = clone(FALLBACK_X_TRENDS);
         setStatusBadge('badge-xtrend', 'demo', 'DEMO');
         renderXTrends();
+        return false;
       }
 
       function renderXTrends() {
@@ -2944,7 +2969,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
               }));
               setStatusBadge('badge-youtube', 'live', 'LIVE');
               renderYouTubeList();
-              return;
+              return true;
             }
           } catch (err) {
             console.warn('YouTube API取得失敗のため最新実在リストを使用:', err);
@@ -2954,6 +2979,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         appState.youtubeItems = clone(FALLBACK_YT_LIST);
         setStatusBadge('badge-youtube', 'demo', '厳選10選');
         renderYouTubeList();
+        return false;
       }
 
       function openYouTubeModal(videoId, title) {
@@ -3311,22 +3337,43 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
 
       async function refreshAll(notify) {
         const icon = document.getElementById('refresh-icon');
-        if (icon) icon.classList.add('animate-spin');
+        if (icon) icon.classList.remove('animate-spin');
+        MODULE_IDS.forEach((id) => setModuleSpinning(id, true));
 
-        await Promise.allSettled([
-          fetchWeather(),
-          fetchMarket(),
-          fetchNews(),
-          fetchXTrends(),
-          fetchYouTube(),
-        ]);
+        const tasks = [
+          ['weather', fetchWeather],
+          ['market',  fetchMarket],
+          ['news',    fetchNews],
+          ['xtrend',  fetchXTrends],
+          ['youtube', fetchYouTube],
+        ];
 
+        const results = await Promise.all(
+          tasks.map(async ([id, fn]) => {
+            try {
+              const updated = await fn();
+              setModuleSpinning(id, false);
+              return { id, updated: Boolean(updated) };
+            } catch (e) {
+              setModuleSpinning(id, false);
+              return { id, updated: false };
+            }
+          })
+        );
+
+        const updatedCount = results.filter((r) => r.updated).length;
         const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         const updEl = document.getElementById('last-updated-label');
         if (updEl) updEl.textContent = `最終更新 ${nowStr}`;
 
         if (icon) icon.classList.remove('animate-spin');
-        if (notify) showToast('全モジュールのデータを更新しました', 'success');
+        if (notify) {
+          if (updatedCount === 0) {
+            showToast('更新対象が未取得のため基準値/DEMOを維持しました', 'info');
+          } else {
+            showToast(`${updatedCount}モジュールを更新しました`, 'success');
+          }
+        }
       }
 
       /* ===================================================================
@@ -3587,7 +3634,9 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         setupAutoRefresh();
         renderIcons();
 
-        // 初回データ取得
+        // 一括更新アイコンは常時停止状態にし、初回データ取得
+        const topRefreshIcon = document.getElementById('refresh-icon');
+        if (topRefreshIcon) topRefreshIcon.classList.remove('animate-spin');
         refreshAll(false);
       }
 
