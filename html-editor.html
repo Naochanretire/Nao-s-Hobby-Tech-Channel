@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>高機能・双方向HTMLエディタ Pro v6（シンプル操作）</title>
+  <title>高機能・双方向HTMLエディタ Pro v6.1（右側だけでリンク・絵文字変更）</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -491,7 +491,7 @@
 <body>
 
   <header>
-    <div class="title">HTMLエディタ Pro v6</div>
+    <div class="title">HTMLエディタ Pro v6.1</div>
     <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
     <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
     <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
@@ -615,12 +615,20 @@
         <button class="mini-btn" id="editLinkBtn" title="リンク先のHTMLファイル名を変更">🔗 先変更</button>
         <button class="mini-btn" id="openLinkedFileBtn" title="リンク先のHTMLを開く">📂 先を開く</button>
       </div>
-      <div class="wysiwyg-bar" id="quickEditBar" style="background: var(--header-bg); gap: 6px;">
-        <span style="font-size:11px; color:var(--text-muted);">クリックした場所を編集:</span>
-        <input type="text" id="quickTextInput" placeholder="選択要素のテキスト" style="width:180px;">
+      <div class="wysiwyg-bar" id="quickEditBar" style="background: var(--header-bg); gap: 5px;">
+        <span style="font-size:11px; color:var(--text-muted);">右側編集:</span>
+        <input type="text" id="quickTextInput" placeholder="文字" style="width:125px;">
         <button class="mini-btn primary" id="applyQuickTextBtn">文字反映</button>
-        <input type="text" id="quickHrefInput" placeholder="リンク先 (例: new-tool.html)" style="width:170px;">
+        <select id="cardLinkSelect" title="カード内のリンクを選択" style="max-width:140px;">
+          <option value="">リンク選択</option>
+        </select>
+        <input type="text" id="quickHrefInput" placeholder="リンク先 (例: ./html-editor.html)" style="width:165px;">
+        <label style="font-size:10.5px;display:inline-flex;align-items:center;gap:2px;" title="カード内のファイル名表示も同時に書き換える">
+          <input type="checkbox" id="syncLinkLabelChk" checked>表示も変更
+        </label>
         <button class="mini-btn primary" id="applyQuickHrefBtn">リンク反映</button>
+        <input type="text" id="quickEmojiInput" placeholder="絵文字" style="width:58px;">
+        <button class="mini-btn" id="applyQuickEmojiBtn">絵文字反映</button>
       </div>
 
       <div class="preview-stage" id="previewStage">
@@ -643,7 +651,7 @@
   <div class="modal-backdrop" id="manualModal">
     <div class="modal">
       <div class="modal-header">
-        <span>❓ 高機能HTMLエディタ Pro v6 取扱説明書</span>
+        <span>❓ 高機能HTMLエディタ Pro v6.1 取扱説明書</span>
         <button class="mini-btn" data-close="manualModal">✕ 閉じる</button>
       </div>
       <div class="modal-body">
@@ -1114,8 +1122,34 @@
         const directText = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
         qText.value = directText || (el.children.length === 0 ? el.textContent.trim() : '');
       }
-      const link = el.closest('a[href]') || el.querySelector('a[href]');
+      const card = el.closest('.card') || el.closest('a') || el;
+      const links = [...new Set([
+        ...(el.matches('a[href]') ? [el] : []),
+        ...(el.closest('a[href]') ? [el.closest('a[href]')] : []),
+        ...(card && card.querySelectorAll ? [...card.querySelectorAll('a[href]')] : [])
+      ])];
+      const selBox = document.getElementById('cardLinkSelect');
+      if (selBox) {
+        selBox.innerHTML = '<option value="">リンク選択</option>';
+        links.forEach((a, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = a.getAttribute('href') || '(空)';
+          selBox.appendChild(opt);
+        });
+        selBox._links = links;
+      }
+      const link = links[0] || el.closest('a[href]') || el.querySelector('a[href]');
       if (qHref) qHref.value = link ? (link.getAttribute('href') || '') : '';
+      const qEmoji = document.getElementById('quickEmojiInput');
+      if (qEmoji && card && card.querySelector) {
+        const iconEl = card.querySelector('.card-icon, .icon, svg, img');
+        if (iconEl && iconEl.tagName !== 'SVG' && iconEl.tagName !== 'IMG') {
+          qEmoji.value = iconEl.textContent.trim();
+        } else {
+          qEmoji.value = '';
+        }
+      }
     }
 
     function getTarget() {
@@ -1192,9 +1226,16 @@
       syncPreviewNow(); showToast('要素を削除しました');
     });
 
-    // 右側クイック編集（文字・リンク先）
+    // 右側クイック編集（文字・リンク先・絵文字）
+    document.getElementById('cardLinkSelect').addEventListener('change', (e) => {
+      const links = e.target._links || [];
+      const idx = Number(e.target.value);
+      if (!Number.isNaN(idx) && links[idx]) {
+        document.getElementById('quickHrefInput').value = links[idx].getAttribute('href') || '';
+      }
+    });
     document.getElementById('applyQuickTextBtn').addEventListener('click', () => {
-      if (!selectedEl) { showToast('先に「🎯 枠選択」で要素を選んでください'); return; }
+      if (!selectedEl) { showToast('先に右側のカードや文字をクリックしてください'); return; }
       const val = document.getElementById('quickTextInput').value;
       const textNode = [...selectedEl.childNodes].find(n => n.nodeType === 3 && n.textContent.trim() !== '');
       if (textNode) textNode.textContent = val;
@@ -1203,13 +1244,56 @@
       showToast('テキストを反映しました');
     });
     document.getElementById('applyQuickHrefBtn').addEventListener('click', () => {
-      if (!selectedEl) { showToast('先に「🎯 枠選択」で要素を選んでください'); return; }
-      const link = selectedEl.closest('a') || selectedEl.querySelector('a');
-      if (!link) { showToast('選択要素内にリンク（<a>）が見つかりません'); return; }
+      if (!selectedEl) { showToast('先に右側のカードやリンクをクリックしてください'); return; }
+      const selBox = document.getElementById('cardLinkSelect');
+      const links = selBox && selBox._links ? selBox._links : [];
+      const chosenIdx = selBox && selBox.value !== '' ? Number(selBox.value) : 0;
+      const card = selectedEl.closest('.card') || selectedEl.closest('a') || selectedEl;
+      const targets = links.length ? [links[chosenIdx] || links[0]] : [
+        ...(selectedEl.matches('a') ? [selectedEl] : []),
+        ...(selectedEl.closest('a') ? [selectedEl.closest('a')] : []),
+        ...(card && card.querySelectorAll ? [...card.querySelectorAll('a[href]')] : [])
+      ];
+      const validTargets = [...new Set(targets.filter(Boolean))];
+      if (!validTargets.length) { showToast('この枠内にリンク（<a>）が見つかりません'); return; }
       const val = document.getElementById('quickHrefInput').value.trim();
-      link.setAttribute('href', val);
+      const syncLabel = document.getElementById('syncLinkLabelChk')?.checked;
+      validTargets.forEach(a => {
+        const oldHref = (a.getAttribute('href') || '').replace(/^\.\//, '');
+        a.setAttribute('href', val);
+        if (syncLabel && card && card.querySelectorAll) {
+          const cleanNew = val.replace(/^\.\//, '').split('?')[0];
+          card.querySelectorAll('code, span, small, div, p').forEach(node => {
+            if (node.children.length === 0) {
+              const txt = node.textContent.trim();
+              if (txt === 'invest-history.html' || (oldHref && txt === oldHref)) {
+                node.textContent = cleanNew;
+              }
+            }
+          });
+        }
+      });
       syncPreviewNow();
       showToast('リンク先を反映しました');
+    });
+    document.getElementById('applyQuickEmojiBtn').addEventListener('click', () => {
+      if (!selectedEl) { showToast('先に右側のカードをクリックしてください'); return; }
+      const emoji = document.getElementById('quickEmojiInput').value.trim();
+      if (!emoji) { showToast('絵文字を入力してください'); return; }
+      const card = selectedEl.closest('.card') || selectedEl.closest('a') || selectedEl;
+      const iconEl = card && card.querySelector ? card.querySelector('.card-icon, .icon, svg, img') : null;
+      if (iconEl) {
+        const span = document.createElement('span');
+        span.className = iconEl.className || 'card-icon';
+        span.textContent = emoji;
+        iconEl.replaceWith(span);
+      } else if (selectedEl.firstChild && selectedEl.firstChild.nodeType === 3) {
+        selectedEl.firstChild.textContent = emoji + ' ';
+      } else {
+        selectedEl.insertAdjacentText('afterbegin', emoji + ' ');
+      }
+      syncPreviewNow();
+      showToast('絵文字を反映しました');
     });
 
     // リンク先編集・開く
