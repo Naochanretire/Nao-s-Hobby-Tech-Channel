@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>高機能・双方向HTMLエディタ Pro v5（?file=対応）</title>
+  <title>高機能・双方向HTMLエディタ Pro v5.1（右側編集改善）</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -491,7 +491,7 @@
 <body>
 
   <header>
-    <div class="title">HTMLエディタ Pro v5</div>
+    <div class="title">HTMLエディタ Pro v5.1</div>
     <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
     <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
     <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
@@ -615,6 +615,13 @@
         <button class="mini-btn" id="editLinkBtn" title="リンク先のHTMLファイル名を変更">🔗 先変更</button>
         <button class="mini-btn" id="openLinkedFileBtn" title="リンク先のHTMLを開く">📂 先を開く</button>
       </div>
+      <div class="wysiwyg-bar" id="quickEditBar" style="background: var(--header-bg); gap: 6px;">
+        <span style="font-size:11px; color:var(--text-muted);">右側クイック編集:</span>
+        <input type="text" id="quickTextInput" placeholder="選択要素のテキスト" style="width:180px;">
+        <button class="mini-btn primary" id="applyQuickTextBtn">文字反映</button>
+        <input type="text" id="quickHrefInput" placeholder="リンク先 (例: new-tool.html)" style="width:170px;">
+        <button class="mini-btn primary" id="applyQuickHrefBtn">リンク反映</button>
+      </div>
 
       <div class="preview-stage" id="previewStage">
         <iframe id="preview" sandbox="allow-scripts allow-modals allow-forms allow-same-origin"></iframe>
@@ -636,7 +643,7 @@
   <div class="modal-backdrop" id="manualModal">
     <div class="modal">
       <div class="modal-header">
-        <span>❓ 高機能HTMLエディタ Pro v5 取扱説明書</span>
+        <span>❓ 高機能HTMLエディタ Pro v5.1 取扱説明書</span>
         <button class="mini-btn" data-close="manualModal">✕ 閉じる</button>
       </div>
       <div class="modal-body">
@@ -652,7 +659,7 @@
           <li><code>🎯 枠選択: OFF</code> をクリックして <b>ON</b> にすると、プレビュー上の四角いカード枠やリンクをクリックして選択できます。</li>
           <li><b>背景・枠色・文字</b>のカラーピッカー、<b>枠太さ</b>、<b>余白・角丸・影</b>スライダーで見た目を調整できます（コードへ自動反映）。</li>
           <li><code>⬆ 上へ</code> <code>⬇ 下へ</code> でカードの並べ替え、<code>📑 複製</code> で新ツールのカード追加、<code>🗑 削除</code> で不要カードの削除が可能です。</li>
-          <li><code>🔗 先変更</code> で「開く →」のリンク先ファイル名を書き換え、<code>📂 先を開く</code> でそのHTMLを別タブまたはツリーから開けます。</li>
+          <li><code>🔗 先変更</code> または下の<b>右側クイック編集</b>（<code>文字反映</code> / <code>リンク反映</code>）で、ポップアップなしに文字とリンク先を書き換えられます。</li>
         </ul>
         <h3>3. テーマ色一括・コード支援・チェック機能</h3>
         <ul>
@@ -1072,8 +1079,9 @@
             } else {
               const ex = tabs.find(tb => tb.name.toLowerCase() === targetName.toLowerCase());
               if (ex) { switchTab(ex.id); showToast(`タブ「${ex.name}」へ移動`); }
-              else if (confirm(`「${targetName}」は未読込です。ファイルを選択して開きますか？`)) {
-                document.getElementById('previewFileInput').click();
+              else {
+                selectElement(link);
+                showToast(`「${targetName}」は未読込です。下の「リンク反映」か「📂 先を開く」を使ってください`);
               }
             }
           }
@@ -1117,6 +1125,14 @@
       if (tx) elTextColor.value = tx;
       padRange.value = Math.min(48, Math.round(parseFloat(cs.paddingTop) || 0));
       radRange.value = Math.min(32, Math.round(parseFloat(cs.borderTopLeftRadius) || 0));
+      const qText = document.getElementById('quickTextInput');
+      const qHref = document.getElementById('quickHrefInput');
+      if (qText) {
+        const directText = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+        qText.value = directText || (el.children.length === 0 ? el.textContent.trim() : '');
+      }
+      const link = el.closest('a[href]') || el.querySelector('a[href]');
+      if (qHref) qHref.value = link ? (link.getAttribute('href') || '') : '';
     }
 
     function getTarget() {
@@ -1191,6 +1207,26 @@
       if (!confirm('選択中の要素を削除しますか？')) return;
       selectedEl.remove(); selectedEl = null; selectedBadge.textContent = '選択: なし';
       syncPreviewNow(); showToast('要素を削除しました');
+    });
+
+    // 右側クイック編集（文字・リンク先）
+    document.getElementById('applyQuickTextBtn').addEventListener('click', () => {
+      if (!selectedEl) { showToast('先に「🎯 枠選択」で要素を選んでください'); return; }
+      const val = document.getElementById('quickTextInput').value;
+      const textNode = [...selectedEl.childNodes].find(n => n.nodeType === 3 && n.textContent.trim() !== '');
+      if (textNode) textNode.textContent = val;
+      else selectedEl.textContent = val;
+      syncPreviewNow();
+      showToast('テキストを反映しました');
+    });
+    document.getElementById('applyQuickHrefBtn').addEventListener('click', () => {
+      if (!selectedEl) { showToast('先に「🎯 枠選択」で要素を選んでください'); return; }
+      const link = selectedEl.closest('a') || selectedEl.querySelector('a');
+      if (!link) { showToast('選択要素内にリンク（<a>）が見つかりません'); return; }
+      const val = document.getElementById('quickHrefInput').value.trim();
+      link.setAttribute('href', val);
+      syncPreviewNow();
+      showToast('リンク先を反映しました');
     });
 
     // リンク先編集・開く
