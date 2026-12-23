@@ -696,9 +696,9 @@
         <ul>
           <li><b>Tokenの準備</b>：GitHubの Settings → Developer settings → Personal access tokens → Fine-grained tokens で作成します。対象は保存先のリポジトリだけを選び、<b>Contents を「Read and write」</b>にします。</li>
           <li><code>☁ GitHub読込</code>：オーナー・リポジトリ・ブランチ・Tokenを入力し、一覧からファイルをクリックして開きます。公開リポジトリは読み込みだけならTokenは不要です。</li>
-          <li><code>☁ GitHub保存</code>：確認画面の保存先（リポジトリ・ブランチ・ファイル名）を確かめて「OK」を押します。読み込んだファイルは元のフォルダに保存します。</li>
+          <li><code>☁ GitHub保存</code>：GitHubから読み込んだファイルは、<b>1クリックで元の場所に上書き保存</b>します。新規作成・別名保存・GitHub側で変更されていた場合などは確認画面が出るので、保存先を確かめて「OK」を押します。</li>
           <li>上部のファイル名を変えて保存すると、同じフォルダに別名で保存します（元のファイルは残ります）。</li>
-          <li>読み込んだ後にGitHub側で変更されていた場合は、確認画面でお知らせします。</li>
+          <li>Tokenの入力は最初の一度だけです（有効期限が切れたら入れ直します）。</li>
           <li><b>注意</b>：共用パソコンでは「Tokenを端末に記憶」のチェックを外してください。プレビュー内のスクリプトからTokenを読める作りのため、出所の分からないHTMLは開かないでください。</li>
           <li><b>保存できないとき</b>：Tokenの期限・対象リポジトリ・権限、ブランチ名を確認してください。</li>
         </ul>
@@ -1901,7 +1901,9 @@
         if (!sha) question += 'を新規作成しますか？';
         else if (sameRepo && tab.ghPath === repoPath && tab.ghSha && tab.ghSha !== sha) question += 'は読込後にGitHub側で変更されています。上書きしますか？';
         else question += 'を上書き保存しますか？';
-        if (!confirm(question)) return;
+        // 読み込んだファイルをそのまま上書きする場合は確認を省略（1クリック保存）
+        const safeOverwrite = sameRepo && tab.ghPath === repoPath && !!sha && tab.ghSha === sha;
+        if (!safeOverwrite && !confirm(question)) return;
 
         const bytes = new TextEncoder().encode(content);
         let bin = '';
