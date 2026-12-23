@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>高機能・双方向HTMLエディタ Pro v6.2（GitHub一覧読込・直接保存）</title>
+  <title>高機能・双方向HTMLエディタ Pro v6.3（GitHub一覧読込・直接保存）</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -491,7 +491,7 @@
 <body>
 
   <header>
-    <div class="title">HTMLエディタ Pro v6.2</div>
+    <div class="title">HTMLエディタ Pro v6.3</div>
     <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
     <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
     <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
@@ -681,26 +681,38 @@
   <div class="modal-backdrop" id="manualModal">
     <div class="modal">
       <div class="modal-header">
-        <span>❓ 高機能HTMLエディタ Pro v6.2 取扱説明書</span>
+        <span>❓ 高機能HTMLエディタ Pro v6.3 取扱説明書</span>
         <button class="mini-btn" data-close="manualModal">✕ 閉じる</button>
       </div>
       <div class="modal-body">
         <h3>1. 基本操作（読み込み・保存・タブ）</h3>
         <ul>
-          <li><code>📂 開く</code> または左右の画面へのドラッグ＆ドロップで複数HTMLをタブで開けます。</li>
-          <li><code>☁ GitHub読込</code>：GitHubリポジトリ内をエクスプローラー風に一覧表示し、クリックだけでHTMLを開けます（URLからオーナー/リポジトリを自動推測）。</li>
-          <li><code>☁ GitHub保存</code>：Fine-grained PAT（Contents: Read and write）を入力すると、ダウンロードなしでGitHubへ直接コミット保存できます。</li>
-          <li><code>🗂 フォルダ読込</code>（Chrome/Edge対応）でPCフォルダから即切替＆<code>✍️ 上書き保存</code>、<code>💾 保存</code>（<code>Ctrl+S</code>）でHTMLダウンロードも可能です。</li>
-          <li><b>URL指定で自動読込（GitHub Pages等）</b>：<code>html-editor-pro-v5.html?file=language-trainer.html</code> のように <code>?file=</code> を付けて開くと、同一フォルダ／同一サイト上の指定HTMLを自動で読み込んでタブに表示します（<code>../</code> を含むパスは無効）。※HTTP/HTTPS環境前提です。</li>
+          <li><code>📂 開く</code> または左右の画面へのドラッグ＆ドロップで、複数のHTMLをタブで開けます。</li>
+          <li><code>💾 保存</code>（<code>Ctrl+S</code>）は<b>パソコンへのダウンロード</b>です。GitHubには保存されません。</li>
+          <li><code>🗂 フォルダ読込</code>（Chrome/Edge対応）で開いたファイルは、<code>✍️ 上書き保存</code> できます。</li>
+          <li><b>URL指定で自動読込</b>：<code>html-editor.html?file=language-trainer.html</code> のように開くと、同じサイト上のHTMLを読み込みます（<code>../</code> を含むパスは無効）。</li>
         </ul>
-        <h3>2. ポータル画面のカード枠・色・リンク編集（シンプル操作）</h3>
+        <h3>2. GitHubの読み込みと保存</h3>
         <ul>
-          <li><b>ON/OFF切り替えは不要</b>です。右側プレビューの好きな場所をクリックするだけで、そのまま選択＆文字入力ができます。</li>
-          <li>カードやリンクをクリックすると、上の<b>クリックした場所を編集</b>欄に文字とリンク先が自動で入ります。書き換えて <code>文字反映</code> / <code>リンク反映</code> を押してください。</li>
-          <li><b>背景・枠色・文字</b>、<b>余白・角丸・影</b>スライダー、<code>⬆ 上へ</code> / <code>⬇ 下へ</code> / <code>📑 複製</code> / <code>🗑 削除</code> も、クリックした場所に対してそのまま使えます。</li>
-          <li>リンクをクリックしても確認ポップアップは出ません。</li>
+          <li><b>Tokenの準備</b>：GitHubの Settings → Developer settings → Personal access tokens → Fine-grained tokens で作成します。対象は保存先のリポジトリだけを選び、<b>Contents を「Read and write」</b>にします。</li>
+          <li><code>☁ GitHub読込</code>：オーナー・リポジトリ・ブランチ・Tokenを入力し、一覧からファイルをクリックして開きます。公開リポジトリは読み込みだけならTokenは不要です。</li>
+          <li><code>☁ GitHub保存</code>：確認画面の保存先（リポジトリ・ブランチ・ファイル名）を確かめて「OK」を押します。読み込んだファイルは元のフォルダに保存します。</li>
+          <li>上部のファイル名を変えて保存すると、同じフォルダに別名で保存します（元のファイルは残ります）。</li>
+          <li>読み込んだ後にGitHub側で変更されていた場合は、確認画面でお知らせします。</li>
+          <li><b>注意</b>：共用パソコンでは「Tokenを端末に記憶」のチェックを外してください。プレビュー内のスクリプトからTokenを読める作りのため、出所の分からないHTMLは開かないでください。</li>
+          <li><b>保存できないとき</b>：Tokenの期限・対象リポジトリ・権限、ブランチ名を確認してください。</li>
         </ul>
-        <h3>3. テーマ色一括・コード支援・チェック機能</h3>
+        <h3>3. 右側画面の編集とリンク貼り付け</h3>
+        <ul>
+          <li>右側プレビューの好きな場所をクリックすると、選択と文字入力ができます。</li>
+          <li><b>文字にリンクを付ける</b>：文字を選択 → <code>🔗 リンク</code> → URLを貼り付けます。</li>
+          <li><b>URLをそのまま貼る</b>：貼りたい位置をクリック → <code>Ctrl+V</code>（<code>http://</code> か <code>https://</code> で始まるURLは自動でリンクになります）。</li>
+          <li><b>リンク先を変える</b>：リンクをクリック →「右側編集」のリンク先欄に貼り付け → <code>リンク反映</code>。</li>
+          <li>文字は文字欄を書き換えて <code>文字反映</code> を押しても変更できます。</li>
+          <li><b>背景・枠色・文字</b>、<b>余白・角丸・影</b>、<code>⬆ 上へ</code> / <code>⬇ 下へ</code> / <code>📑 複製</code> / <code>🗑 削除</code> は、クリックした場所に使えます。</li>
+          <li><b>注意</b>：JavaScriptで画面を作るページは、生成された内容までコードに書き込まれることがあります。左側のコードで直すのが安全です。</li>
+        </ul>
+        <h3>4. テーマ色一括・コード支援・チェック機能</h3>
         <ul>
           <li><code>🎨 テーマ色</code>：HTML内の <code>:root { --変数名: #xxxxxx; }</code> を自動抽出し、ページ全体の色をまとめて変更します。</li>
           <li><code>✨ 整形</code>：インデントを整えます。<code>🩺 チェック</code>：タグ閉じ忘れや存在しないリンク先を簡易診断します。</li>
@@ -869,7 +881,7 @@
 
     function saveState() {
       try {
-        const cleanTabs = tabs.map(({ id, name, content, original }) => ({ id, name, content, original }));
+        const cleanTabs = tabs.map(({ id, name, content, original, ghPath, ghSha, ghRepo }) => ({ id, name, content, original, ghPath, ghSha, ghRepo }));
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ tabs: cleanTabs, activeTabId }));
       } catch (e) {}
     }
@@ -1097,7 +1109,11 @@
         doc.addEventListener('mouseup', trackCell);
         doc.addEventListener('keyup', () => { trackCell(); syncToCode(); });
         doc.addEventListener('input', syncToCode);
-        doc.addEventListener('paste', syncToCode);
+        doc.addEventListener('paste', (e) => {
+          const text = (e.clipboardData?.getData('text/plain') || '').trim();
+          if (/^https?:\/\/\S+$/i.test(text)) { e.preventDefault(); insertLink(doc, text); }
+          else syncToCode();
+        });
 
         doc.addEventListener('click', (e) => {
           const link = e.target.closest('a[href]');
@@ -1483,10 +1499,23 @@
         doc.execCommand(btn.dataset.cmd, false, null); syncPreviewNow();
       });
     });
+    function insertLink(doc, url) {
+      const sel = doc.getSelection();
+      if (sel && sel.rangeCount && !sel.isCollapsed) {
+        doc.execCommand('createLink', false, url);
+      } else {
+        const a = doc.createElement('a');
+        a.setAttribute('href', url);
+        a.textContent = url;
+        if (sel && sel.rangeCount && doc.body.contains(sel.anchorNode)) doc.execCommand('insertHTML', false, a.outerHTML);
+        else doc.body.appendChild(a);
+      }
+      syncPreviewNow();
+    }
     document.getElementById('linkBtn').addEventListener('click', () => {
       const doc = preview.contentDocument; if (!doc) return;
-      const url = prompt('リンク先URL:', 'https://');
-      if (url) { doc.execCommand('createLink', false, url); syncPreviewNow(); }
+      const url = (prompt('リンク先URL（貼り付けできます）:', 'https://') || '').trim();
+      if (url && url !== 'https://') insertLink(doc, url);
     });
     function getTableCtx() {
       const doc = preview.contentDocument; if (!doc) return {};
@@ -1715,7 +1744,7 @@
           ghState.owner = cfg.owner || guessed.owner;
           ghState.repo = cfg.repo || guessed.repo;
           ghState.branch = cfg.branch || 'main';
-          ghState.token = cfg.token || '';
+          ghState.token = cfg.token || ghState.token;
           return;
         }
       } catch (e) {}
@@ -1804,21 +1833,26 @@
       const statusEl = document.getElementById('ghStatusMsg');
       statusEl.textContent = `「${item.name}」を読み込み中...`;
       try {
-        const res = await fetch(item.download_url || item.url, { headers: item.download_url ? {} : ghHeaders() });
+        const res = await fetch(`${item.url}`, { headers: { ...ghHeaders(), 'Accept': 'application/vnd.github.raw+json' }, cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         ghState.shaMap.set(item.path, item.sha);
-        const existing = tabs.find(t => t.name === item.name);
-        if (existing) {
-          existing.content = text;
-          existing.original = text;
-          existing.ghPath = item.path;
-          switchTab(existing.id);
+        let tab = tabs.find(t => t.name === item.name);
+        if (tab) {
+          if (tab.content !== tab.original && !confirm(`「${item.name}」の未保存の変更を破棄して読み込みますか？`)) return;
+          switchTab(tab.id);
+          editor.value = text;
+          tab.original = text;
+          historyStack = [text]; historyIdx = 0;
+          updatePreview();
         } else {
           createTab(item.name, text, text);
-          const cur = getActiveTab();
-          if (cur) cur.ghPath = item.path;
+          tab = getActiveTab();
         }
+        tab.ghPath = item.path;
+        tab.ghSha = item.sha;
+        tab.ghRepo = ghRepoKey();
+        saveState();
         closeModal('ghModal');
         showToast(`GitHubから「${item.name}」を読み込みました`);
       } catch (err) {
@@ -1826,40 +1860,53 @@
       }
     }
 
+    function ghRepoKey() { return `${ghState.owner}/${ghState.repo}@${ghState.branch}`; }
+
+    function ghErrorText(status, msg) {
+      if (status === 401) return 'Tokenが間違っているか、期限切れです。';
+      if (status === 403) return 'Tokenに書き込み権限がありません（Contents: Read and write が必要）。';
+      if (status === 404) return 'リポジトリが見つからないか、Tokenの対象外です（権限不足でも出ます）。';
+      if (status === 409 || status === 422) return '保存が競合しました。ブランチ名を確認し、もう一度試してください。';
+      return 'HTTP ' + status + ' ' + (msg || '');
+    }
+
     async function saveToGh() {
-      loadGhCfg();
       readGhInputsToState();
       const tab = getActiveTab();
-      const fileName = (filenameInput.value.trim() || tab?.name || 'index.html');
-      const repoPath = tab?.ghPath || (ghState.path ? `${ghState.path}/${fileName}` : fileName);
-
       if (!ghState.owner || !ghState.repo || !ghState.token) {
         syncGhInputsFromState();
         openModal('ghModal');
-        document.getElementById('ghStatusMsg').textContent = '直接保存するには GitHub Token（Contents: Read and write）を入力してください。';
+        document.getElementById('ghStatusMsg').textContent = 'オーナー・リポジトリ・Tokenを入力して閉じ、もう一度「GitHub保存」を押してください。';
         return;
       }
 
+      const fileName = filenameInput.value.trim() || tab?.name || 'index.html';
+      const sameRepo = tab?.ghRepo === ghRepoKey() && !!tab?.ghPath;
+      const dir = sameRepo ? tab.ghPath.split('/').slice(0, -1).join('/') : ghState.path;
+      const repoPath = dir ? `${dir}/${fileName}` : fileName;
       const encPath = repoPath.split('/').map(encodeURIComponent).join('/');
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghState.owner)}/${encodeURIComponent(ghState.repo)}/contents/${encPath}`;
+      const content = editor.value;
+      const btn = document.getElementById('ghSaveBtn');
+      btn.disabled = true;
 
       try {
-        let sha = ghState.shaMap.get(repoPath);
-        if (!sha) {
-          const metaRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghState.branch)}`, { headers: ghHeaders() });
-          if (metaRes.ok) {
-            const meta = await metaRes.json();
-            sha = meta.sha;
-          }
-        }
-        const bytes = new TextEncoder().encode(editor.value);
+        // 保存直前に最新のshaを取得（キャッシュは使わない）
+        const metaRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghState.branch)}`, { headers: ghHeaders(), cache: 'no-store' });
+        let sha = null;
+        if (metaRes.ok) sha = (await metaRes.json()).sha;
+        else if (metaRes.status !== 404) throw new Error(ghErrorText(metaRes.status));
+
+        let question = `${ghState.owner}/${ghState.repo}（${ghState.branch}）の\n「${repoPath}」`;
+        if (!sha) question += 'を新規作成しますか？';
+        else if (sameRepo && tab.ghPath === repoPath && tab.ghSha && tab.ghSha !== sha) question += 'は読込後にGitHub側で変更されています。上書きしますか？';
+        else question += 'を上書き保存しますか？';
+        if (!confirm(question)) return;
+
+        const bytes = new TextEncoder().encode(content);
         let bin = '';
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        const payload = {
-          message: `Update ${repoPath} via HTMLエディタ Pro v6.2`,
-          content: btoa(bin),
-          branch: ghState.branch
-        };
+        const payload = { message: `Update ${repoPath} via HTMLエディタ Pro v6.3`, content: btoa(bin), branch: ghState.branch };
         if (sha) payload.sha = sha;
 
         const putRes = await fetch(apiUrl, {
@@ -1868,15 +1915,22 @@
           body: JSON.stringify(payload)
         });
         if (!putRes.ok) {
-          const errJson = await putRes.json().catch(() => ({}));
-          throw new Error(errJson.message || ('HTTP ' + putRes.status));
+          const err = await putRes.json().catch(() => ({}));
+          throw new Error(ghErrorText(putRes.status, err.message));
         }
         const result = await putRes.json();
-        if (result.content?.sha) ghState.shaMap.set(repoPath, result.content.sha);
-        if (tab) { tab.original = editor.value; tab.ghPath = repoPath; }
-        showToast(`GitHubへ「${repoPath}」を直接保存しました`);
+        if (tab) {
+          tab.original = content;
+          tab.ghPath = repoPath;
+          tab.ghSha = result.content?.sha;
+          tab.ghRepo = ghRepoKey();
+          saveState();
+        }
+        showToast(`GitHubへ「${repoPath}」を保存しました`);
       } catch (err) {
-        alert('GitHub直接保存に失敗しました: ' + err.message + '\n代わりに「💾 保存」でダウンロードしてアップロードしてください。');
+        alert('GitHub保存に失敗しました: ' + err.message);
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -1895,6 +1949,7 @@
     });
     document.getElementById('ghSaveBtn').addEventListener('click', saveToGh);
     loadGhCfg();
+    syncGhInputsFromState();
 
   </script>
 </body>
