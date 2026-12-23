@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>高機能・双方向HTMLエディタ Pro v6.3（GitHub一覧読込・直接保存）</title>
+  <title>高機能・双方向HTMLエディタ Pro v7.0（GitHub一覧読込・直接保存）</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -491,7 +491,7 @@
 <body>
 
   <header>
-    <div class="title">HTMLエディタ Pro v6.3</div>
+    <div class="title">HTMLエディタ Pro v7.0</div>
     <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
     <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
     <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
@@ -512,6 +512,7 @@
     <div class="spacer"></div>
     <button id="layoutBtn" title="画面分割切り替え">👁 分割</button>
     <button id="themeBtn" title="ダーク/ライト切り替え">☀️ ライト</button>
+    <button class="primary" id="moreBtn">➕ 便利機能</button>
     <button class="primary" id="manualBtn" title="取扱説明書を表示">❓ 取説</button>
   </header>
 
@@ -677,11 +678,32 @@
     </div>
   </div>
 
+  <!-- 便利機能モーダル -->
+  <div class="modal-backdrop" id="moreModal">
+    <div class="modal">
+      <div class="modal-header"><span>➕ 便利機能</span><button class="mini-btn" data-close="moreModal">✕ 閉じる</button></div>
+      <div class="modal-body">
+        <h3>GitHub</h3>
+        <button id="openPublicBtn">🌐 公開ページを開く</button>
+        <label class="btn">🖼 画像を追加<input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+        <button id="historyBtn">⏪ 前の版に戻す</button>
+        <h3>部品の挿入（右側で選んだ場所の後ろに入ります）</h3>
+        <button data-part="heading">🔤 見出し</button>
+        <button data-part="button">🔘 ボタン</button>
+        <button data-part="card">🗂 カード</button>
+        <button data-part="youtube">▶ YouTube</button>
+        <button data-part="hr">➖ 区切り線</button>
+        <div id="moreMsg" style="margin-top:10px;color:var(--warn);"></div>
+        <div id="historyList" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 取説モーダル -->
   <div class="modal-backdrop" id="manualModal">
     <div class="modal">
       <div class="modal-header">
-        <span>❓ 高機能HTMLエディタ Pro v6.3 取扱説明書</span>
+        <span>❓ 高機能HTMLエディタ Pro v7.0 取扱説明書</span>
         <button class="mini-btn" data-close="manualModal">✕ 閉じる</button>
       </div>
       <div class="modal-body">
@@ -718,6 +740,13 @@
           <li><code>✨ 整形</code>：インデントを整えます。<code>🩺 チェック</code>：タグ閉じ忘れや存在しないリンク先を簡易診断します。</li>
           <li><code>Δ 差分</code>：最初に開いた状態からどこを変更したか行単位で比較できます。</li>
           <li><code>⏱ 履歴</code>：作業途中の状態を名前付きスナップショットとして保存し、いつでも復元できます。</li>
+        </ul>
+        <h3>5. ➕ 便利機能</h3>
+        <ul>
+          <li><b>🌐 公開ページを開く</b>：GitHub Pagesのページを別タブで開きます。保存の反映には数分かかることがあります。</li>
+          <li><b>🖼 画像を追加</b>：画像（5MBまで）を、ページと同じ場所の <code>images</code> フォルダへアップロードし、ページに貼り付けます。Tokenが必要です。画像は選んだ直後の確認で「OK」を押すとGitHubに上がります（公開リポジトリでは誰でも見られます）。そのあと「GitHub保存」を押してください。反映されるまで右側に画像が出ないことがあります。</li>
+          <li><b>⏪ 前の版に戻す</b>：直近20件の保存履歴から選ぶと、エディタに読み込みます。この時点ではGitHubは変わりません。内容を確かめて「GitHub保存」を押すと確定します。</li>
+          <li><b>部品の挿入</b>：右側で場所をクリックしてから、見出し・ボタン・カード・YouTube・区切り線を選びます。選んでいないときはページの最後に入ります。</li>
         </ul>
       </div>
     </div>
@@ -1908,7 +1937,7 @@
         const bytes = new TextEncoder().encode(content);
         let bin = '';
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        const payload = { message: `Update ${repoPath} via HTMLエディタ Pro v6.3`, content: btoa(bin), branch: ghState.branch };
+        const payload = { message: `Update ${repoPath} via HTMLエディタ Pro v7.0`, content: btoa(bin), branch: ghState.branch };
         if (sha) payload.sha = sha;
 
         const putRes = await fetch(apiUrl, {
@@ -1952,6 +1981,142 @@
     document.getElementById('ghSaveBtn').addEventListener('click', saveToGh);
     loadGhCfg();
     syncGhInputsFromState();
+
+    // === 便利機能 ===
+    const moreMsg = t => { document.getElementById('moreMsg').textContent = t; };
+    const escHtml = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
+    const repoApi = () => `https://api.github.com/repos/${encodeURIComponent(ghState.owner)}/${encodeURIComponent(ghState.repo)}`;
+
+    function currentRepoPath() {
+      const tab = getActiveTab();
+      if (tab?.ghPath && tab.ghRepo === ghRepoKey()) return tab.ghPath;
+      const name = filenameInput.value.trim() || 'index.html';
+      return ghState.path ? `${ghState.path}/${name}` : name;
+    }
+
+    function insertPart(html) {
+      const doc = preview.contentDocument;
+      if (!doc || !doc.body) return;
+      const sel = selectedEl && selectedEl.isConnected && selectedEl !== doc.body && doc.body.contains(selectedEl) ? selectedEl : null;
+      const cell = sel?.closest('td, th');
+      if (cell) cell.insertAdjacentHTML('beforeend', html);
+      else if (sel) sel.insertAdjacentHTML('afterend', html);
+      else doc.body.insertAdjacentHTML('beforeend', html);
+      syncPreviewNow();
+    }
+
+    document.getElementById('moreBtn').addEventListener('click', () => {
+      moreMsg(''); document.getElementById('historyList').innerHTML = '';
+      openModal('moreModal');
+    });
+
+    document.getElementById('openPublicBtn').addEventListener('click', () => {
+      readGhInputsToState();
+      if (!ghState.owner || !ghState.repo) { moreMsg('先に「GitHub読込」でオーナーとリポジトリを設定してください。'); return; }
+      const host = `${ghState.owner.toLowerCase()}.github.io`;
+      const base = ghState.repo.toLowerCase() === host ? `https://${host}/` : `https://${host}/${encodeURIComponent(ghState.repo)}/`;
+      window.open(base + encodePath(currentRepoPath()), '_blank', 'noopener');
+    });
+
+    document.getElementById('imageInput').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      readGhInputsToState();
+      if (!ghState.owner || !ghState.repo || !ghState.token) { moreMsg('先に「GitHub読込」でTokenを設定してください。'); return; }
+      if (file.size > 5 * 1024 * 1024) { moreMsg('画像は5MBまでにしてください。'); return; }
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+      const name = `img-${Date.now()}.${ext}`;
+      const dir = currentRepoPath().split('/').slice(0, -1).join('/');
+      const path = (dir ? dir + '/' : '') + 'images/' + name;
+      if (!confirm(`「${file.name}」をGitHubの「${path}」へアップロードしますか？`)) return;
+      const tabId = activeTabId;
+      moreMsg('アップロード中...');
+      try {
+        const data = await new Promise((ok, ng) => {
+          const r = new FileReader();
+          r.onload = () => ok(r.result.split(',')[1]); r.onerror = ng;
+          r.readAsDataURL(file);
+        });
+        const res = await fetch(`${repoApi()}/contents/${encodePath(path)}`, {
+          method: 'PUT',
+          headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: `Add ${path}`, content: data, branch: ghState.branch })
+        });
+        if (!res.ok) throw new Error(ghErrorText(res.status));
+        if (activeTabId !== tabId) { moreMsg(`アップロードしました（${path}）。タブが変わったので貼り付けは省略しました。`); return; }
+        insertPart(`<img src="images/${name}" alt="${escHtml(file.name)}" style="max-width:100%;height:auto;">`);
+        closeModal('moreModal');
+        showToast('画像を追加しました。「GitHub保存」を押してください');
+      } catch (err) { moreMsg('画像の追加に失敗しました: ' + err.message); }
+    });
+
+    document.getElementById('historyBtn').addEventListener('click', async () => {
+      readGhInputsToState();
+      if (!ghState.owner || !ghState.repo) { moreMsg('先に「GitHub読込」でファイルを開いてください。'); return; }
+      const path = currentRepoPath();
+      const tabId = activeTabId;
+      const list = document.getElementById('historyList');
+      list.innerHTML = ''; moreMsg('履歴を取得中...');
+      try {
+        const res = await fetch(`${repoApi()}/commits?path=${encodeURIComponent(path)}&sha=${encodeURIComponent(ghState.branch)}&per_page=20`, { headers: ghHeaders(), cache: 'no-store' });
+        if (!res.ok) throw new Error(ghErrorText(res.status));
+        const commits = await res.json();
+        moreMsg(commits.length ? `「${path}」の履歴（新しい順）` : '履歴がありません。');
+        commits.forEach(c => {
+          const row = document.createElement('div');
+          row.className = 'snap-row';
+          const label = document.createElement('span');
+          label.textContent = `${new Date(c.commit.author.date).toLocaleString('ja-JP')}　${c.commit.message.split('\n')[0]}`;
+          const btn = document.createElement('button');
+          btn.textContent = 'この版にする';
+          btn.addEventListener('click', async () => {
+            if (activeTabId !== tabId) { moreMsg('タブが変わりました。もう一度「前の版に戻す」を押してください。'); return; }
+            if (!confirm('今の編集内容を、この版に置き換えますか？')) return;
+            try {
+              const r = await fetch(`${repoApi()}/contents/${encodePath(path)}?ref=${c.sha}`, { headers: { ...ghHeaders(), 'Accept': 'application/vnd.github.raw+json' } });
+              if (!r.ok) throw new Error(ghErrorText(r.status));
+              editor.value = await r.text();
+              pushHistory(editor.value);
+              const tab = getActiveTab();
+              if (tab) tab.ghSha = null; // 保存時に確認画面を出す
+              updatePreview();
+              closeModal('moreModal');
+              showToast('前の版を読み込みました。確認して「GitHub保存」を押してください');
+            } catch (err) { moreMsg('読込に失敗しました: ' + err.message); }
+          });
+          row.append(label, btn);
+          list.appendChild(row);
+        });
+      } catch (err) { moreMsg('履歴の取得に失敗しました: ' + err.message); }
+    });
+
+    document.querySelectorAll('[data-part]').forEach(btn => btn.addEventListener('click', () => {
+      const kind = btn.dataset.part;
+      let html = '';
+      if (kind === 'hr') html = '<hr style="margin:20px 0;">';
+      else if (kind === 'youtube') {
+        const url = prompt('YouTubeの動画URLを貼り付けてください:');
+        if (!url) return;
+        const m = url.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+        if (!m) { moreMsg('YouTubeの動画URLを確認してください。'); return; }
+        html = `<iframe src="https://www.youtube.com/embed/${m[1]}" title="YouTube" style="width:100%;max-width:640px;aspect-ratio:16/9;border:0;" allowfullscreen></iframe>`;
+      } else {
+        const text = prompt(kind === 'button' ? 'ボタンの文字:' : kind === 'card' ? 'カードのタイトル:' : '見出しの文字:');
+        if (!text) return;
+        if (kind === 'heading') html = `<h2>${escHtml(text)}</h2>`;
+        else if (kind === 'card') html = `<div class="card" style="border:1px solid #888;border-radius:10px;padding:16px;margin:12px 0;"><h3>${escHtml(text)}</h3><p>説明を入力してください。</p></div>`;
+        else {
+          const link = (prompt('ボタンのリンク先URL:', 'https://') || '').trim();
+          if (!link || link === 'https://' || /^javascript:/i.test(link)) return;
+          html = `<a href="${escHtml(link)}" style="display:inline-block;padding:10px 24px;margin:8px 0;border-radius:8px;background:#0e639c;color:#fff;text-decoration:none;">${escHtml(text)}</a>`;
+        }
+      }
+      insertPart(html);
+      closeModal('moreModal');
+      showToast('部品を挿入しました');
+    }));
 
   </script>
 </body>
