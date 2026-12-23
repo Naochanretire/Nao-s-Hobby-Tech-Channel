@@ -589,8 +589,9 @@
       <button type="button" class="pill-btn active" data-dd-mode="index">インデックスで比較</button>
       <button type="button" class="pill-btn" data-dd-mode="period">期間で比較</button>
       <select id="ddRange">
-        <option value="250">1年</option>
-        <option value="750" selected>3年</option>
+        <option value="125" selected>6か月</option>
+<option value="250">1年</option>
+        <option value="750">3年</option>
         <option value="1250">5年</option>
       </select>
       <select id="ddSingleIndex" style="display:none;"></select>
@@ -631,8 +632,9 @@
       <div class="card-header">
         <h2 class="card-title" id="fundsHeading">S&P 500 実力比較</h2>
         <div class="controls" style="margin:0;">
+          <button type="button" class="pill-btn active" data-f-period="122">6か月</button>
           <button type="button" class="pill-btn" data-f-period="245">1年</button>
-          <button type="button" class="pill-btn active" data-f-period="735">3年</button>
+          <button type="button" class="pill-btn" data-f-period="735">3年</button>
           <button type="button" class="pill-btn" data-f-period="1225">5年</button>
           <button type="button" class="pill-btn" data-f-period="1500">最長</button>
         </div>
@@ -737,8 +739,8 @@
       <div class="card-header">
         <h2 class="card-title">ドル円（USD/JPY）仲値（TTM）の推移（過去1年）</h2>
         <div class="controls" style="margin:0;">
-          <button type="button" class="pill-btn active" data-ttm-range="245">過去1年</button>
-          <button type="button" class="pill-btn" data-ttm-range="126">6か月</button>
+          <button type="button" class="pill-btn" data-ttm-range="245">過去1年</button>
+          <button type="button" class="pill-btn active" data-ttm-range="126">6か月</button>
           <button type="button" class="pill-btn" data-ttm-range="63">3か月</button>
           <button type="button" class="pill-btn" data-ttm-range="21">1か月</button>
         </div>
@@ -853,13 +855,16 @@
         <li><strong>ドローダウン比較</strong>: 各指数の最高値からの下落率推移を、インデックス別または期間別で比較します。</li>
         <li><strong>投信の実力比較</strong>: 同一指数に連動する投資信託同士（A・B）の期間騰落率や差分推移を比較します。</li>
         <li><strong>年初一括 vs 分割</strong>: 年初一括・毎月分割・毎日分割・任意月一括などの積立パターン別成績を年ごとに比較します。</li>
-        <li><strong>経済指標・決算</strong>: 米国の主要経済指標（日本時間換算）や決算スケジュールを一覧表示し、予想・前回・結果を直接入力・判定できます。</li>
+        <li><strong>経済指標・決算</strong>: 米国の主要経済指標（日本時間換算）や決算スケジュールを一覧表示し、予想・前回・結果を直接入力・判定できます。表示期間の初期値は<strong>前後1か月</strong>です。</li>
+        <li><strong>その他の表示期間</strong>: ドローダウン比較・投信の実力比較・ドル円仲値推移の初期値は<strong>過去6か月</strong>です（画面で変更できます）。</li>
         <li><strong>ドル円仲値推移</strong>: 過去1年・6か月・3か月・1か月の仲値（TTM）推移、20日移動平均線、期間平均・最高値・最安値を確認できます。下部フォームから日付と仲値を手動追加・上書きできます（GAS APIが <code>_ttmHistory</code> を返した場合は自動反映）。</li>
       </ul>
 
       <h3>4. データ更新（手動のみ）</h3>
       <ul>
-        <li><strong>自動更新はありません。</strong>通信は <strong>🔄 データ更新</strong>（経済指標・決算タブでは <strong>🔄 更新</strong>）を押したときだけ行われます。</li>
+        <li><strong>経済指標・決算は自動取得します。</strong>ページを開いたとき、別の画面から戻ったとき（前回取得から5分以上）、発表後で結果が未反映のとき（約3分おき。指標は発表35分後まで、決算は90分後まで）に取得します。</li>
+        <li>発表の30分後には結果を確認できることを目安にしています。ただし、ページを表示していること、GAS APIが結果を返すことが条件です。出ない場合は <strong>🔄 更新</strong> を押してください。</li>
+        <li>相場と基準価額は自動更新しません。<strong>🔄 データ更新</strong> を押すと、相場を先に表示し、続けて基準価額を反映します。</li>
         <li>ページを開いた直後は、前回保存された値（または初期値）を表示します。</li>
         <li><strong>USD/JPY・仲値（TTM）</strong>: 日本時間9:55までは「リアル − 前日仲値」、9:55以降は「リアル − 当日仲値」で計算します。</li>
       </ul>
@@ -1236,14 +1241,18 @@ window.addEventListener('error', function(e) {
     }
   }
 
+  let gasError = '';
   async function fetchAllViaGasApi(symbols) {
     if (!gasApiUrl || !gasApiUrl.startsWith('http')) return null;
     try {
       const url = `${gasApiUrl}?symbols=${encodeURIComponent(symbols.join(','))}&calendar=1&_=${Date.now()}`;
       const res = await fetchWithTimeout(url, 30000);
-      if (!res.ok) return null;
-      return await res.json();
-    } catch (_) {
+      if (!res.ok) { gasError = `HTTP ${res.status}`; return null; }
+      const data = await res.json();
+      gasError = data.error ? String(data.error) : '';
+      return data;
+    } catch (err) {
+      gasError = err.name === 'AbortError' ? '30秒以内に応答なし' : err.name === 'SyntaxError' ? '応答がデータ形式でない' : '接続できない';
       return null;
     }
   }
@@ -1328,8 +1337,6 @@ window.addEventListener('error', function(e) {
         navCount = Object.keys(gasNavs).filter(k => k !== '_updatedAt' && Number(gasNavs[k]) > 0).length;
       }
 
-      btn.textContent = '⏳ 基準価額を取得中...';
-      const direct = await updateDirectNavs();
 
       let liveCount = 0;
 
@@ -1367,6 +1374,10 @@ window.addEventListener('error', function(e) {
       if (Array.isArray(quoteMap._ttmHistory)) { gasTtmHistory = quoteMap._ttmHistory; safeSetStorage('toruoka_gas_ttm_history', gasTtmHistory); }
       Object.keys(seriesCache).forEach(k => delete seriesCache[k]);
       refreshAllViews();
+      btn.textContent = '⏳ 基準価額を取得中...';
+      status.textContent = '相場・指標を反映済み';
+      const direct = await updateDirectNavs();
+      refreshAllViews();
 
       const now = new Date();
       const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
@@ -1376,7 +1387,7 @@ window.addEventListener('error', function(e) {
         safeSetStorage('toruoka_quotes_v1', { fx: { rate: fxState.rate }, idx: idxCache, ts: ts });
       }
       const navSuffix = (navCount > 0 ? `+基準${navCount}` : '') + (direct.total ? `+協会${direct.ok}/${direct.total}` : '');
-      status.textContent = liveCount > 0 ? `${sourceLabel}更新 (${liveCount}件${navSuffix} ${ts})` : `前回値 (${ts})`;
+      status.textContent = liveCount > 0 ? (sourceLabel === 'GAS' ? `GAS更新 (${liveCount}件${navSuffix} ${ts})` : `⚠️ GAS取得失敗：${gasError || '空の応答'} (${ts})`) : `前回値 (${ts})`;
     } catch (err) {
       status.textContent = '更新エラー';
     } finally {
@@ -1743,7 +1754,7 @@ window.addEventListener('error', function(e) {
   // ===== 3. 投信の実力比較 =====
   const FUNDS_INDEX_IDS = ['sp500', 'ndx', 'nk225', 'topix', 'acwi', 'kokusai', 'schd'];
   let fundsIdx = 'sp500';
-  let fundsPeriod = 735;
+  let fundsPeriod = 122;
   let fundAIdx = 0;
   let fundBIdx = 1;
 
@@ -2023,17 +2034,20 @@ window.addEventListener('error', function(e) {
     ['2026-12-15', '08:30', 'PPI 前月比(11月)', { fc: '-0.2%', prev: '0.1%', act: '-0.1%' }],
     ['2026-12-15', '08:30', 'PPI 前年比(11月)', { fc: '6.0%', prev: '6.3%', act: '5.7%' }],
     ['2026-12-15', '08:30', 'コアPPI 前月比(11月)', { fc: '0.2%', prev: '0.0%', act: '0.4%' }],
-    ['2026-12-16', '08:30', '小売売上高(11月)', {}],
-    ['2026-12-23', '08:30', 'PCE物価指数（商務省発表）', {}],
+    ['2026-12-16', '08:30', '小売売上高(11月)', { fc: '0.0%', prev: '0.3%', act: '0.0%' }],
+    ['2026-12-23', '08:30', 'PCE物価指数 前月比(11月)', { prev: '0.3%', act: '0.1%' }],
     ['2026-12-30', '14:00', 'FOMC議事録(12/8-9会合)', {}],
     ['2027-01-05', '10:00', 'JOLTS求人件数(11月)', {}],
     ['2027-01-08', '08:30', '雇用統計(12月)', {}],
     ['2027-01-13', '08:30', '消費者物価指数(CPI・12月)', {}],
     ['2027-01-14', '08:30', '生産者物価指数(PPI・12月)', {}],
-    ['2027-01-29', '08:30', '雇用コスト指数(第4四半期)', {}]
+    ['2027-01-29', '08:30', '雇用コスト指数(第4四半期)', {}],
+    ['2026-12-23', '08:30', 'PCE物価指数 前年比(11月)', { prev: '3.9%', act: '3.8%' }],
+    ['2026-12-23', '08:30', 'コアPCE 前月比(11月)', { fc: '0.2%', prev: '0.3%', act: '0.2%' }],
+    ['2026-12-23', '08:30', 'コアPCE 前年比(11月)', { fc: '3.4%', prev: '3.3%', act: '3.4%' }]
   ];
   const SEED = SEED_ET.map(([d, t, n, v], i) => ({ id: 'seed' + i, name: n, src: 'seed', fc: '', prev: '', act: '', ...v, ...etToJst(d, t) }));
-  let watchRange = 'fwd', watchFilter = '';
+  let watchRange = 'both', watchFilter = '';
   let ovr = safeGetStorage('toruoka_watch_ovr', {});
   const evKey = e => e.id || `${e.date}_${e.name}`;
   const addDays = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
@@ -2063,7 +2077,7 @@ window.addEventListener('error', function(e) {
     const today = ymd(getJstNow());
     const span = { fwd: [0, 31], both: [-31, 31], back: [-31, 0], today: [0, 0] }[watchRange];
     const lo = addDays(today, span[0]), hi = addDays(today, span[1]);
-    const src = eco ? [...SEED, ...gasCal.map(e => ({ ...e, src: 'gas' })), ...userEco.map(e => ({ ...e, src: 'user' }))]
+    const src = eco ? [...SEED.filter(x => !gasCal.some(g => g.date === x.date && g.name === x.name)), ...gasCal.map(e => ({ ...e, src: 'gas' })), ...userEco.map(e => ({ ...e, src: 'user' }))]
                     : [...gasEarn.map(e => ({ ...e, src: 'gas' })), ...userEarn.map(e => ({ ...e, src: 'user' }))];
     const all = src.map(e => ({ ...e, ...(ovr[evKey(e)] || {}) }));
     const sel = document.getElementById('wFilter');
@@ -2073,7 +2087,7 @@ window.addEventListener('error', function(e) {
     sel.value = watchFilter;
     const rows = all.filter(e => e.date >= lo && e.date <= hi && (!watchFilter || e.name === watchFilter))
       .sort((a, b) => (a.date + String(a.time)).localeCompare(b.date + String(b.time)));
-    document.getElementById('watchNote').textContent = `${lo.slice(5)} 〜 ${hi.slice(5)}・${rows.length}件`;
+    document.getElementById('watchNote').textContent = `${lo.slice(5)} 〜 ${hi.slice(5)}・${rows.length}件${gasError ? `・⚠️ GAS取得失敗：${gasError}` : ''}`;
     const ncol = eco ? 5 : 6;
     document.getElementById('watchHead').innerHTML = eco
       ? '<tr><th>時刻</th><th>指標</th><th class="num">予想</th><th class="num">前回</th><th class="num">結果</th></tr>'
@@ -2134,15 +2148,52 @@ window.addEventListener('error', function(e) {
     if (e.target.id === 'wRange') { watchRange = e.target.value; renderWatch(); }
     if (e.target.id === 'wFilter') { watchFilter = e.target.value; renderWatch(); }
   });
-  document.getElementById('watchRefreshBtn').addEventListener('click', async () => { await runMarketUpdate(); renderWatch(); });
+  let calBusy = false, calLast = 0;
+  async function fetchCalendarOnly() {
+    if (calBusy) return;
+    calBusy = true; calLast = Date.now();
+    const btn = document.getElementById('watchRefreshBtn');
+    btn.disabled = true; btn.textContent = '⏳ 取得中...';
+    let ok = false;
+    try {
+      const d = await fetchAllViaGasApi(['USDJPY=X']);
+      if (d && Array.isArray(d._calendar)) { ok = true; if (d._calendar.length) { gasCal = d._calendar; safeSetStorage('toruoka_gas_cal', gasCal); } }
+      if (d && Array.isArray(d._earnings)) { ok = true; if (d._earnings.length) { gasEarn = d._earnings; safeSetStorage('toruoka_gas_earn', gasEarn); } }
+      // 入力中は表を書き換えない
+      if (!document.activeElement?.classList.contains('wcell')) renderWatch();
+    } finally {
+      calBusy = false; btn.disabled = false;
+      btn.textContent = ok ? '🔄 更新' : '⚠️ 失敗・再取得';
+    }
+  }
+  // 発表後〜結果が未反映の予定があるか（指標は35分、決算は90分まで追う）
+  function hasPending() {
+    const now = getJstNow().getTime();
+    const list = [...SEED, ...gasCal, ...userEco, ...gasEarn.map(e => ({ ...e, earn: 1 })), ...userEarn.map(e => ({ ...e, earn: 1 }))];
+    return list.some(e => {
+      if ({ ...e, ...(ovr[evKey(e)] || {}) }.act) return false;
+      let date = e.date, time = e.time;
+      if (e.earn && !/^\d{1,2}:\d{2}$/.test(time)) {
+        if (!date) return false;
+        ({ date, time } = etToJst(date, time === '寄付前' ? '09:00' : '16:30'));
+      }
+      if (!date || !/^\d{1,2}:\d{2}$/.test(time)) return false;
+      const min = (now - new Date(`${date}T${time.padStart(5, '0')}:00`).getTime()) / 60000;
+      return min >= 1 && min <= (e.earn ? 90 : 35);
+    });
+  }
+  setInterval(() => { if (!document.hidden && Date.now() - calLast >= 170000 && hasPending()) fetchCalendarOnly(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - calLast >= 300000) fetchCalendarOnly(); });
+  document.getElementById('watchRefreshBtn').addEventListener('click', fetchCalendarOnly);
   buildWatchForm();
+  setTimeout(fetchCalendarOnly, 0);
 
   // ===== 6. ドル円仲値（TTM）過去1年推移 =====
   const TTM_USER_KEY = 'toruoka_user_ttm_history_v1';
   const TTM_GAS_KEY = 'toruoka_gas_ttm_history';
   let userTtmHistory = safeGetStorage(TTM_USER_KEY, {});
   let gasTtmHistory = safeGetStorage(TTM_GAS_KEY, []);
-  let ttmRangeDays = 245;
+  let ttmRangeDays = 126;
 
   function buildTtmSeries() {
     const today = getJstNow();
