@@ -1754,6 +1754,62 @@
 
     // === GitHub エクスプローラー（読込・直接保存） ===
     const GH_CFG_KEY = 'dual_html_editor_gh_cfg_v1';
+
+    // カタログの「編集」ボタンから指定されたGitHubファイルを読み込む
+    async function openFromCatalog() {
+      const q = new URLSearchParams(location.search);
+      const owner = q.get('ghowner'), repo = q.get('ghrepo'), path = q.get('ghpath');
+      const branch = q.get('ghbranch') || 'main';
+      if (!owner || !repo || !path) return;
+      // 他人のHTMLをプレビューするとTokenを読まれる恐れがあるため、自分のリポジトリに限定
+      if (owner.toLowerCase() !== 'naochanretire' || !/\.html?$/i.test(path) || path.split('/').includes('..')) {
+        showToast('このファイルは読み込めません'); return;
+      }
+      loadGhCfg();
+      Object.assign(ghState, { owner, repo, branch, path: path.split('/').slice(0, -1).join('/') });
+      saveGhCfg_keep();
+      syncGhInputsFromState();
+      const name = path.split('/').pop();
+      const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
+      try {
+        const res = await fetch(api, { headers: ghHeaders(), cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const meta = await res.json();
+        let text;
+        if (meta.encoding === 'base64') {
+          text = new TextDecoder().decode(Uint8Array.from(atob(meta.content.replace(/\s/g, '')), c => c.charCodeAt(0)));
+        } else { // 1MBを超えるファイル
+          const raw = await fetch(api, { headers: { ...ghHeaders(), 'Accept': 'application/vnd.github.raw+json' }, cache: 'no-store' });
+          if (!raw.ok) throw new Error('HTTP ' + raw.status);
+          text = await raw.text();
+        }
+        let tab = tabs.find(t => t.ghRepo === ghRepoKey() && t.ghPath === path);
+        if (tab) {
+          switchTab(tab.id);
+          if (tab.content !== tab.original) { showToast('未保存の変更があるため、編集中の内容を表示しています'); return; }
+          tab.content = tab.original = editor.value = text;
+          historyStack = [text]; updateLineNumbers(); updatePreview();
+        } else {
+          createTab(name, text, text);
+          tab = getActiveTab();
+        }
+        Object.assign(tab, { ghPath: path, ghSha: meta.sha, ghRepo: ghRepoKey() });
+        saveState();
+        history.replaceState(null, '', location.pathname);
+        showToast(`GitHubから「${name}」を読み込みました`);
+      } catch (e) {
+        showToast(`「${name}」の読込に失敗しました（${e.message}）`);
+      }
+    }
+    // Tokenの「端末に記憶」設定を変えずに、接続先だけ保存する
+    function saveGhCfg_keep() {
+      try {
+        const old = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
+        localStorage.setItem(GH_CFG_KEY, JSON.stringify({ ...old, owner: ghState.owner, repo: ghState.repo, branch: ghState.branch }));
+      } catch (e) {}
+    }
+    // 画面の初期化がすべて終わってから実行
+    setTimeout(openFromCatalog, 0);
     let ghState = { owner: '', repo: '', branch: 'main', path: '', token: '', shaMap: new Map() };
 
     function guessGhFromLocation() {
