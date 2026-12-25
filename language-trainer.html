@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>多言語ニュース語学学習 v11（IndexedDB・単語帳・音声強化）</title>
+<title>多言語ニュース語学学習 v13（単語カード・TTS台本・Wikipedia要約・取説統合）</title>
 <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
 <style>
   :root {
@@ -475,7 +475,7 @@
 <body>
   <div class="toolbar">
     <div class="settings">
-      <strong>🎧 多言語ニュース <span style="font-size:0.75rem;color:#34d399;">v11</span></strong>
+      <strong>🎧 多言語ニュース <span style="font-size:0.75rem;color:#34d399;">v13</span></strong>
       <label>ソース:
         <select id="sourceSelect" onchange="localStorage.setItem('news_source', this.value)"></select>
         <button type="button" class="secondary" id="testBtn" onclick="testSources()">配信元テスト</button>
@@ -518,6 +518,8 @@
       </select>
     </label>
     <button class="vocab-btn" id="vocabOpenBtn" onclick="openVocabModal()">📒 単語帳 (0)</button>
+    <button class="secondary" style="background:#059669;" onclick="openFlashcardModal()">🃏 単語カード</button>
+    <button class="secondary" style="background:#0d9488;" onclick="openWikiModal()">📚 Wiki要約</button>
     <button class="manual-btn" onclick="openManual()">📖 取扱説明書</button>
   </div>
 
@@ -804,11 +806,60 @@
     </div>
   </div>
 
+  
+  <!-- 単語カード（フラッシュカード）モーダル（study-hub統合） -->
+  <div id="flashcardModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fcTitle" onclick="if (event.target === this) hideFlashcardModal();">
+    <div class="modal-dialog" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 id="fcTitle">🃏 単語カード（フラッシュカード）</h2>
+        <button type="button" class="secondary" onclick="hideFlashcardModal()">✕ 閉じる</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <select id="fcLangFilter" onchange="fcIdx=0; fcShowBack=false; renderFlashcard();">
+            <option value="all">すべての言語</option>
+          </select>
+          <span id="fcCounter" style="font-size:0.82rem; color:#94a3b8;">0 / 0</span>
+        </div>
+        <div id="fcBox" onclick="fcShowBack=!fcShowBack; renderFlashcard();" style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:26px 18px; min-height:170px; display:flex; flex-direction:column; justify-content:center; gap:8px; cursor:pointer;">
+          <div id="fcFront" style="font-size:1.7rem; font-weight:bold; color:#f8fafc;">-</div>
+          <div id="fcSub" style="font-size:0.95rem; color:#34d399;"></div>
+          <div id="fcBack" style="font-size:1.05rem; color:#e2e8f0; border-top:1px solid #334155; padding-top:10px; display:none;"></div>
+          <div id="fcHint" style="font-size:0.75rem; color:#94a3b8;">カードをクリックして意味を表示</div>
+        </div>
+        <div style="display:flex; justify-content:center; gap:8px; margin-top:14px;">
+          <button type="button" class="secondary" onclick="fcMove(-1)">← 前へ</button>
+          <button type="button" onclick="fcSpeak()">🔊 発音</button>
+          <button type="button" class="secondary" onclick="fcMove(1)">次へ →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wikipedia クイック要約モーダル（world-info-board統合） -->
+  <div id="wikiModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="wikiTitle" onclick="if (event.target === this) hideWikiModal();">
+    <div class="modal-dialog" style="max-width:600px;">
+      <div class="modal-header">
+        <h2 id="wikiTitle">📚 Wikipedia クイック要約（日本語）</h2>
+        <button type="button" class="secondary" onclick="hideWikiModal()">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="wikiInput" class="vocab-search" placeholder="ニュースの背景・地名・用語を検索（例：京成電鉄、S&P500）" onkeydown="if(event.key==='Enter') runWikiLookup();">
+          <button type="button" onclick="runWikiLookup()">要約取得</button>
+        </div>
+        <div id="wikiResult" style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px; min-height:90px; font-size:0.9rem; line-height:1.6; color:#e2e8f0;">
+          キーワードを入れて「要約取得」を押すと、ニュースの背景用語や地名の概要を確認できます。
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 取扱説明書モーダル -->
   <div id="manualModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle" onclick="if (event.target === this) hideManual();">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="manualTitle">📖 多言語ニュース語学学習 v11 取扱説明書</h2>
+        <h2 id="manualTitle">📖 多言語ニュース語学学習 v13 取扱説明書</h2>
         <button type="button" class="secondary" onclick="hideManual()">✕ 閉じる</button>
       </div>
       <div class="modal-body manual-body">
@@ -819,6 +870,9 @@
           <li><strong>配信元テスト：</strong>どの配信元が取得できるかを確認できます。</li>
           <li><strong>語学学習サイトを大幅追加：</strong>イタリア語・ロシア語・アラビア語・タイ語など、合わせて27言語と、多言語の学習・辞書・ニュースサイトを掲載しました。</li>
           <li><strong>絞り込み検索の追加：</strong>リンク集を言語名・サイト名で絞り込めます。</li>
+          <li><strong>辞書ポップアップの耐障害性強化（v12）：</strong>Google翻訳の複数エンドポイント自動切替・リトライに加え、MyMemory API およびオフライン語彙表（<code>力争</code> 等の頻出語）へのフォールバックを追加しました。</li>
+          <li><strong>🃏 単語カード（フラッシュカード）統合（v13）：</strong><code>study-hub.html</code> の単語カード機能を内蔵しました。保存した単語帳データをカード形式でめくりながら、発音再生・言語別フィルタで復習できます。</li>
+          <li><strong>📚 Wikipedia クイック要約統合（v13）：</strong><code>world-info-board.html</code> の Wikipedia 要約検索をモーダルとして統合しました。ニュース内の地名・企業名・専門用語の背景をアプリ内で即座に確認できます。</li>
         </ul>
         <p>v9から引き続き使える機能：</p>
         <ul>
@@ -1958,15 +2012,19 @@ function speakPhrase(phrase, bcp47) {
   window.speechSynthesis.speak(uttr);
 }
 
-async function lookupWordMeaning(phrase, srcCode, targetCode) {
-  const cacheKey = `${srcCode}|${targetCode}|${phrase}`;
-  if (wordLookupCache.has(cacheKey)) return wordLookupCache.get(cacheKey);
+const LOCAL_ZH_DICT = {
+  "力争": { reading: "lì zhēng", main: "〜を目指して努力する、〜を勝ち取ろうとする", dict: "[動詞] 奮闘・目標達成を目指す" },
+  "恢复": { reading: "huī fù", main: "回復する、復旧する、再開する", dict: "[動詞] 元の状態に戻る" },
+  "运营": { reading: "yùn yíng", main: "運営、運行", dict: "[動詞/名詞] 事業・路線の運用" },
+  "首班车": { reading: "shǒu bān chē", main: "始発列車・始発バス", dict: "[名詞] 1日の最初の便" },
+  "取消": { reading: "qǔ xiāo", main: "取り消す、運休・中止する", dict: "[動詞] 予定をなくす" }
+};
 
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(srcCode)}&tl=${encodeURIComponent(targetCode)}&dt=t&dt=bd&dt=rm&q=${encodeURIComponent(phrase)}`;
+async function fetchGoogleDictEndpoint(phrase, srcCode, targetCode, clientName) {
+  const url = `https://translate.googleapis.com/translate_a/single?client=${clientName}&sl=${encodeURIComponent(srcCode)}&tl=${encodeURIComponent(targetCode)}&dt=t&dt=bd&dt=rm&q=${encodeURIComponent(phrase)}`;
   const res = await fetchWithTimeout(url, 8000);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
-
   const main = Array.isArray(data[0]) ? data[0].map(p => p[0] || "").join("") : "";
   let reading = "";
   if (Array.isArray(data[0])) {
@@ -1981,9 +2039,54 @@ async function lookupWordMeaning(phrase, srcCode, targetCode) {
       if (terms) dictLines.push(`${pos}${terms}`);
     }
   }
-  const result = { main, dict: dictLines.join(" / "), reading };
-  wordLookupCache.set(cacheKey, result);
-  return result;
+  if (!main && !dictLines.length) throw new Error("empty translation");
+  return { main, dict: dictLines.join(" / "), reading };
+}
+
+async function lookupWordMeaning(phrase, srcCode, targetCode) {
+  const cacheKey = `${srcCode}|${targetCode}|${phrase}`;
+  if (wordLookupCache.has(cacheKey)) return wordLookupCache.get(cacheKey);
+
+  const clients = ["gtx", "dict-chrome-ex", "webapp"];
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (const clientName of clients) {
+      try {
+        const result = await fetchGoogleDictEndpoint(phrase, srcCode, targetCode, clientName);
+        wordLookupCache.set(cacheKey, result);
+        return result;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (attempt === 0) await new Promise(r => setTimeout(r, 350));
+  }
+
+  // フォールバック1: MyMemory 無料翻訳API
+  try {
+    const mmSrc = srcCode === "auto" ? "zh-CN" : srcCode;
+    const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(phrase)}&langpair=${encodeURIComponent(mmSrc)}|${encodeURIComponent(targetCode)}`;
+    const res = await fetchWithTimeout(mmUrl, 8000);
+    if (res.ok) {
+      const json = await res.json();
+      const mmText = json?.responseData?.translatedText || "";
+      if (mmText && !/MYMEMORY WARNING/i.test(mmText)) {
+        const result = { main: mmText, dict: "代替API (MyMemory)", reading: "" };
+        wordLookupCache.set(cacheKey, result);
+        return result;
+      }
+    }
+  } catch (_) {}
+
+  // フォールバック2: ローカル語彙表
+  const localHit = LOCAL_ZH_DICT[phrase];
+  if (localHit) {
+    const result = { ...localHit, dict: `${localHit.dict}（オフライン辞書）` };
+    wordLookupCache.set(cacheKey, result);
+    return result;
+  }
+
+  throw lastErr || new Error("lookup failed");
 }
 
 function positionZhPopup(rect) {
@@ -2064,7 +2167,7 @@ async function handleZhSelection() {
     positionZhPopup(rect);
   } catch (_) {
     if (reqId !== zhPopupReqId) return;
-    document.getElementById("zhPopMeaning").textContent = "意味の取得に失敗しました";
+    document.getElementById("zhPopMeaning").textContent = "意味の取得に失敗しました（通信制限の可能性：少し待って再選択するか、右上の🔊で発音を確認してください）";
   }
 }
 
@@ -2101,8 +2204,93 @@ document.addEventListener("keydown", (e) => {
     hideZhPopup();
     hideManual();
     hideVocabModal();
+    hideFlashcardModal();
+    hideWikiModal();
   }
 });
+
+
+// --- 単語カード（フラッシュカード）---
+let fcIdx = 0;
+let fcShowBack = false;
+function openFlashcardModal() {
+  hideZhPopup();
+  refreshVocabCache().then(() => {
+    const sel = document.getElementById("fcLangFilter");
+    if (sel && sel.options.length <= 1) {
+      LANGS.forEach(l => {
+        const opt = document.createElement("option");
+        opt.value = l.key;
+        opt.textContent = l.name;
+        sel.appendChild(opt);
+      });
+    }
+    fcIdx = 0;
+    fcShowBack = false;
+    renderFlashcard();
+    document.getElementById("flashcardModal").classList.add("open");
+  });
+}
+function hideFlashcardModal() {
+  document.getElementById("flashcardModal").classList.remove("open");
+}
+function getFilteredFc() {
+  const f = document.getElementById("fcLangFilter")?.value || "all";
+  return vocabCache.filter(it => f === "all" || it.langKey === f);
+}
+function renderFlashcard() {
+  const arr = getFilteredFc();
+  if (fcIdx >= arr.length) fcIdx = Math.max(0, arr.length - 1);
+  document.getElementById("fcCounter").textContent = arr.length ? `${fcIdx + 1} / ${arr.length}` : "0 / 0";
+  const cur = arr[fcIdx];
+  document.getElementById("fcFront").textContent = cur ? cur.phrase : "単語がありません";
+  document.getElementById("fcSub").textContent = cur ? (cur.reading || "") : "";
+  const backEl = document.getElementById("fcBack");
+  if (cur && fcShowBack) {
+    backEl.textContent = (cur.meaning || "意味未登録") + (cur.dict ? ` （${cur.dict}）` : "");
+    backEl.style.display = "block";
+    document.getElementById("fcHint").textContent = "もう一度クリックで意味を隠す";
+  } else {
+    backEl.style.display = "none";
+    document.getElementById("fcHint").textContent = cur ? "カードをクリックして意味を表示" : "本文の語句をドラッグ選択し「＋保存」で追加してください";
+  }
+}
+function fcMove(delta) {
+  const arr = getFilteredFc();
+  if (!arr.length) return;
+  fcIdx = (fcIdx + delta + arr.length) % arr.length;
+  fcShowBack = false;
+  renderFlashcard();
+}
+function fcSpeak() {
+  const cur = getFilteredFc()[fcIdx];
+  if (cur) speakPhrase(cur.phrase, cur.bcp47);
+}
+
+// --- Wikipedia クイック要約 ---
+function openWikiModal() {
+  hideZhPopup();
+  document.getElementById("wikiModal").classList.add("open");
+  document.getElementById("wikiInput")?.focus();
+}
+function hideWikiModal() {
+  document.getElementById("wikiModal").classList.remove("open");
+}
+async function runWikiLookup() {
+  const q = (document.getElementById("wikiInput")?.value || "").trim();
+  const out = document.getElementById("wikiResult");
+  if (!q || !out) return;
+  out.textContent = "検索中...";
+  try {
+    const res = await fetchWithTimeout(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`, 8000);
+    if (!res.ok) throw new Error("記事が見つかりませんでした");
+    const d = await res.json();
+    const pageUrl = d.content_urls?.desktop?.page || "";
+    out.innerHTML = `<strong style="color:#38bdf8;">${escapeHtml(d.title || q)}</strong><div style="margin:6px 0;">${escapeHtml(d.extract || "要約なし")}</div>${pageUrl ? `<a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener" style="color:#34d399;">Wikipedia全文を開く ↗</a>` : ""}`;
+  } catch (e) {
+    out.textContent = e.message || "取得に失敗しました";
+  }
+}
 
 initUI();
 refreshVocabCache();
