@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>総合リアルタイム情報ダッシュボード</title>
+  <title>総合リアルタイム情報ダッシュボード v2（世界為替・地震・Wikipedia統合版）</title>
 
   <!-- Google Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -106,13 +106,34 @@
             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-500 shrink-0 pointer-events-none"></i>
             <select id="city-select" aria-label="都市選択"
               class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer pr-1 text-slate-800 dark:text-slate-100">
-              <option value="35.0028,137.0497,愛知県知立市">愛知県知立市</option>
-              <option value="35.1815,136.9066,名古屋市">名古屋市</option>
-              <option value="35.6762,139.6503,東京都">東京都</option>
-              <option value="34.6937,135.5023,大阪市">大阪市</option>
-              <option value="43.0618,141.3545,札幌市">札幌市</option>
-              <option value="33.5902,130.4017,福岡市">福岡市</option>
-              <option value="26.2124,127.6809,那覇市">那覇市</option>
+              <optgroup label="日本">
+                <option value="35.0028,137.0497,愛知県知立市">愛知県知立市</option>
+                <option value="35.1815,136.9066,名古屋市">名古屋市</option>
+                <option value="35.6762,139.6503,東京都">東京都</option>
+                <option value="35.0116,135.7681,京都市">京都市</option>
+                <option value="34.6937,135.5023,大阪市">大阪市</option>
+                <option value="34.7108,137.7261,浜松市">浜松市</option>
+                <option value="43.0618,141.3545,札幌市">札幌市</option>
+                <option value="33.5902,130.4017,福岡市">福岡市</option>
+                <option value="26.2124,127.6809,那覇市">那覇市</option>
+              </optgroup>
+              <optgroup label="アジア">
+                <option value="31.2304,121.4737,上海">上海</option>
+                <option value="30.2741,120.1551,杭州">杭州</option>
+                <option value="34.3416,108.9398,西安">西安</option>
+                <option value="32.0603,118.7969,南京">南京</option>
+                <option value="37.5665,126.9780,ソウル">ソウル</option>
+                <option value="25.0330,121.5654,台北">台北</option>
+                <option value="13.7563,100.5018,バンコク">バンコク</option>
+                <option value="1.3521,103.8198,シンガポール">シンガポール</option>
+              </optgroup>
+              <optgroup label="欧米・オセアニア">
+                <option value="51.5072,-0.1276,ロンドン">ロンドン</option>
+                <option value="48.8566,2.3522,パリ">パリ</option>
+                <option value="40.7128,-74.0060,ニューヨーク">ニューヨーク</option>
+                <option value="34.0522,-118.2437,ロサンゼルス">ロサンゼルス</option>
+                <option value="-33.8688,151.2093,シドニー">シドニー</option>
+              </optgroup>
             </select>
           </div>
 
@@ -177,7 +198,7 @@
             class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer">
             <i data-lucide="layout-grid" class="w-3.5 h-3.5 pointer-events-none"></i>
             <span>すべて表示</span>
-            <span id="tab-badge-all" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-black/15 dark:bg-white/15">5</span>
+            <span id="tab-badge-all" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-black/15 dark:bg-white/15">7</span>
             <kbd class="hidden xl:inline text-[9px] opacity-65 font-mono">0</kbd>
           </button>
 
@@ -221,6 +242,22 @@
               <span>YouTube 急上昇</span>
               <span id="tab-badge-youtube" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300">10</span>
               <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">5</kbd>
+            </button>
+
+            <button type="button" data-view-tab="earthquake" data-tab-module="earthquake" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="activity" class="w-3.5 h-3.5 text-amber-500 pointer-events-none"></i>
+              <span>地震情報</span>
+              <span id="tab-badge-earthquake" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300">M4+</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">6</kbd>
+            </button>
+
+            <button type="button" data-view-tab="wiki" data-tab-module="wiki" role="tab" aria-selected="false"
+              class="view-tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">
+              <i data-lucide="book-a" class="w-3.5 h-3.5 text-teal-500 pointer-events-none"></i>
+              <span>Wikipedia要約</span>
+              <span id="tab-badge-wiki" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-500/15 text-teal-600 dark:text-teal-300">検索</span>
+              <kbd class="tab-shortcut-key hidden xl:inline text-[9px] opacity-60 font-mono">7</kbd>
             </button>
           </div>
         </div>
@@ -459,6 +496,7 @@
           <button type="button" data-market-tab="all" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">すべて</button>
           <button type="button" data-market-tab="indices" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">主要指数</button>
           <button type="button" data-market-tab="fx" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">為替・暗号資産</button>
+          <button type="button" data-market-tab="worldfx" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">世界26通貨</button>
           <button type="button" data-market-tab="stocks" class="market-tab-btn flex-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer">個別銘柄</button>
         </div>
 
@@ -476,6 +514,44 @@
             <span id="fx-crypto-status" class="text-[10px] text-slate-400">確認中</span>
           </div>
           <div id="market-fx-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 世界26通貨 為替一覧セクション -->
+        <div id="market-sec-worldfx" class="hidden mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-500"></i>世界26通貨（1単位 → JPY）
+            </h3>
+            <button id="btn-fx-csv" type="button"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">
+              <i data-lucide="download" class="w-3 h-3 pointer-events-none"></i>CSV保存
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 mb-2">
+            <input id="world-fx-filter" type="text" placeholder="通貨コード・国名（例: THB, 台湾）"
+              class="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-[11px] focus:outline-none" />
+            <select id="world-fx-group" aria-label="通貨区分"
+              class="px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-bold focus:outline-none cursor-pointer">
+              <option value="all">すべて</option>
+              <option value="major">主要通貨</option>
+              <option value="asia">アジア・豪州</option>
+              <option value="other">欧州・米州・他</option>
+            </select>
+          </div>
+          <div class="max-h-64 overflow-y-auto rounded-2xl border border-slate-200/70 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/40">
+            <table class="w-full text-[11px] border-collapse">
+              <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th class="text-left py-1.5 px-2.5">通貨</th>
+                  <th class="text-left py-1.5 px-2">国・地域</th>
+                  <th class="text-right py-1.5 px-2.5">→ JPY</th>
+                </tr>
+              </thead>
+              <tbody id="world-fx-tbody">
+                <tr><td colspan="3" class="py-3 px-2.5 text-center text-slate-400">読み込み中...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <!-- 注目個別銘柄セクション -->
@@ -720,12 +796,100 @@
         <div id="youtube-list" class="space-y-2.5 overflow-y-auto max-h-[540px] pr-1 flex-1"></div>
       </section>
 
+      <!-- ===============================================================
+           モジュール 6：最新の地震情報（USGS・data-module-id="earthquake"）
+      =============================================================== -->
+      <section data-module-id="earthquake"
+        class="module-card lg:col-span-4 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="地震情報をドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <i data-lucide="activity" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight truncate">最新の地震情報</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">USGS API（M4.0以上・直近7日間）</p>
+            </div>
+          </div>
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"><i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+              <button type="button" data-action="move-down" title="次へ移動" class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"><i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+              <button type="button" data-action="cycle-span" title="幅を切替" class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer"><i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i><span class="span-label">標準</span></button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示" class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-amber-600 transition cursor-pointer"><i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+            <span id="badge-earthquake" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>読込中</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">表示範囲</span>
+          <select id="eq-scope-select" aria-label="地震表示範囲"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-[11px] font-bold focus:outline-none cursor-pointer">
+            <option value="jp">日本周辺</option>
+            <option value="world">全世界</option>
+          </select>
+        </div>
+        <div id="eq-list" class="space-y-2 overflow-y-auto max-h-[380px] pr-1 flex-1">
+          <div class="text-xs text-slate-400">読み込み中...</div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           モジュール 7：Wikipedia クイック要約（data-module-id="wiki"）
+      =============================================================== -->
+      <section data-module-id="wiki"
+        class="module-card lg:col-span-4 flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-bento dark:shadow-bento-dark p-4 sm:p-5 transition-all duration-200">
+        <div class="module-header flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800/80 select-none cursor-grab active:cursor-grabbing">
+          <div class="flex items-center gap-2 min-w-0">
+            <div role="button" tabindex="0" title="ドラッグで移動" aria-label="Wikipedia要約をドラッグして移動"
+              class="drag-handle grid-only-ctrl inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/20 cursor-grab active:cursor-grabbing transition shrink-0 touch-none">
+              <i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i>
+              <span class="hidden sm:inline text-[10px] font-bold pointer-events-none">移動</span>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+              <i data-lucide="book-a" class="w-5 h-5 pointer-events-none"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold tracking-tight truncate">Wikipedia クイック要約</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">APIキー不要・日本語REST API</p>
+            </div>
+          </div>
+          <div class="no-drag flex items-center gap-1 sm:gap-1.5 ml-auto cursor-default">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200/70 dark:border-slate-700/70">
+              <button type="button" data-action="move-up" title="前へ移動" class="module-move-up p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"><i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+              <button type="button" data-action="move-down" title="次へ移動" class="module-move-down p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"><i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+              <button type="button" data-action="cycle-span" title="幅を切替" class="module-span-btn grid-only-ctrl inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 transition cursor-pointer"><i data-lucide="columns-2" class="w-3.5 h-3.5 pointer-events-none"></i><span class="span-label">標準</span></button>
+            </div>
+            <button type="button" data-action="focus" title="全幅フォーカス表示" class="module-focus-btn p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-500 hover:text-teal-600 transition cursor-pointer"><i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+            <span id="badge-wiki" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>待機</span>
+          </div>
+        </div>
+        <form id="wiki-search-form" class="flex items-center gap-1.5 mb-2.5">
+          <input id="wiki-search-input" type="text" placeholder="例：知立市、ホテル・カリフォルニア、S&P500"
+            class="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 text-xs focus:outline-none" />
+          <button type="submit" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-teal-600 hover:bg-teal-700 text-white transition cursor-pointer shrink-0">要約取得</button>
+        </form>
+        <div class="flex flex-wrap gap-1.5 mb-3">
+          <button type="button" class="wiki-chip px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/20 text-slate-600 dark:text-slate-300 cursor-pointer" data-q="知立市">知立市</button>
+          <button type="button" class="wiki-chip px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/20 text-slate-600 dark:text-slate-300 cursor-pointer" data-q="S&P500">S&P500</button>
+          <button type="button" class="wiki-chip px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/20 text-slate-600 dark:text-slate-300 cursor-pointer" data-q="ビートルズ">ビートルズ</button>
+        </div>
+        <div id="wiki-output" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 text-xs leading-relaxed flex-1 overflow-y-auto max-h-[300px]">
+          <span class="text-slate-400">キーワードを入れて「要約取得」を押すと概要とリンクを表示します。</span>
+        </div>
+      </section>
+
     </div>
   </main>
 
   <!-- フッター -->
   <footer class="max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 text-center text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-200/70 dark:border-slate-800/70">
-    総合リアルタイム情報ダッシュボード • 天気: Open-Meteo / 為替: ExchangeRate-API / 暗号資産: CoinGecko / ニュース: 公開RSS / 動画: YouTube
+    総合リアルタイム情報ダッシュボード v2 • 天気: Open-Meteo / 為替: er-api & Frankfurter / 暗号資産: CoinGecko / 地震: USGS / 要約: Wikipedia / ニュース: 公開RSS / 動画: YouTube
   </footer>
 
   <!-- =====================================================================
@@ -879,7 +1043,7 @@
           </div>
           <div class="min-w-0">
             <h3 id="manual-modal-title" class="text-sm sm:text-base font-bold truncate">総合リアルタイム情報ダッシュボード 取扱説明書</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">内蔵ドキュメント（総合情報News.txt 全文） • Escキーで閉じる</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">内蔵ドキュメント（info-news-v2 対応版） • Escキーで閉じる</p>
           </div>
         </div>
         <button id="btn-close-manual-top" type="button" aria-label="取扱説明書を閉じる"
@@ -957,12 +1121,12 @@
        ※ type="text/plain" によりクォートや記号によるJS構文エラーを完全に防止
   ===================================================================== -->
   <script type="text/plain" id="embedded-manual-raw">========================================================================
-総合リアルタイム情報ダッシュボード 取扱説明書
-対象ファイル：realtime_dashboard.html
+総合リアルタイム情報ダッシュボード v2 取扱説明書
+対象ファイル：info-news-v2.html
 ========================================================================
 
 本ドキュメントは、単一ファイル完結型のWebアプリケーション
-「総合リアルタイム情報ダッシュボード（realtime_dashboard.html）」の
+「総合リアルタイム情報ダッシュボード v2（info-news-v2.html）」の
 操作マニュアルです。
 
 
@@ -970,29 +1134,29 @@
 1. はじめに・動作環境
 ------------------------------------------------------------------------
 
-■ 主な特徴
-・5大情報を1画面に集約
-  天気予報、株式・マーケット動向、マルチソースニュース、
-  Xトレンドトップ10、YouTube急上昇トップ10をまとめて確認できます。
-・単一HTMLファイルで完結
-  サーバー構築は不要で、realtime_dashboard.html をブラウザで開くだけで
-  動作します。
-・柔軟なレイアウト変更
-  ドラッグ＆ドロップやボタン操作でモジュールの並び順・幅・表示/非表示を
-  自由にカスタマイズでき、設定は自動保存されます。
+■ 主な特徴（v2 で追加・強化された機能）
+・7大情報を1画面に集約
+  天気予報、株式・マーケット動向（世界26通貨為替付き）、
+  マルチソースニュース、Xトレンドトップ10、YouTube急上昇トップ10、
+  最新の地震情報（USGS）、Wikipedia クイック要約をまとめて確認できます。
+・日本・アジア・欧米・オセアニアの主要都市に対応
+  従来の日本7都市に加え、京都・浜松・上海・杭州・西安・南京・ソウル・
+  台北・バンコク・シンガポール・ロンドン・パリ・NY・LA・シドニーを選択可能。
+・単一HTMLファイルで完結・自動保存
+  サーバー構築不要でブラウザで開くだけで動作し、並び順・幅・表示ON/OFF
+  などの設定はブラウザ（localStorage）に自動保存されます。
 ・安心のフォールバック設計
-  APIキー未設定時や通信エラー時でも、自動で基準値・サンプルデータに
-  切り替わり画面が崩れません。
+  APIキー未設定時や通信エラー時でも、自動で代替API（er-api ⇔ Frankfurter）
+  や基準値・サンプルデータに切り替わり画面が崩れません。
 
 ■ 推奨動作環境
 ・対応ブラウザ：Google Chrome / Microsoft Edge / Safari / Firefox の最新版
   （PC・スマートフォン・タブレット対応）
-・ネットワーク：インターネット接続が必要です
-  （画面デザイン・グラフ描画・アイコン表示・リアルタイムデータ取得に使用）
+・ネットワーク：インターネット接続が必要です。
 
 
 ------------------------------------------------------------------------
-2. 画面構成と基本操作
+2. 画面構成とキーボードショートカット
 ------------------------------------------------------------------------
 
 画面上部には、常に固定表示される「ヘッダー」と「モジュール切替タブバー」が
@@ -1000,240 +1164,108 @@
 
 ■ ヘッダーの機能
 [デジタル時計 / 最終更新]
-  現在日時を秒単位でリアルタイム表示し、隣にデータの最終更新時刻を表示します。
+  現在日時を秒単位でリアルタイム表示し、隣に最終更新時刻を表示します。
 
-[都市選択プルダウン]
-  天気予報の対象都市を切り替えます。
-  初期値：愛知県知立市（名古屋・東京・大阪・札幌・福岡・那覇を選択可能）
+[都市選択プルダウン（日本・アジア・欧米・オセアニア）]
+  天気予報の対象都市を切り替えます。初期値：愛知県知立市。
 
 [任意都市検索]
-  任意の都市名（例：横浜、金沢、京都 など）を入力して検索すると、
-  その地域の天気へ切り替わります。
+  任意の都市名を入力して検索すると、その地域の天気へ切り替わります。
 
 [一括更新]
-  全5モジュールのデータ更新を実行します。上部の一括更新アイコンは回転せず、
-  各モジュールの更新中のみ個別表示します（未更新・DEMO/基準値維持時は停止）。
+  全モジュールのデータ更新を実行します。
 
 [並べ替え・表示設定]
-  モジュールの表示順・幅・表示ON/OFFを一覧で編集する設定画面を開きます。
+  全7モジュールの表示順・幅・表示ON/OFFを一覧で編集する設定画面を開きます。
+
+[取扱説明書]
+  本マニュアル（検索・コピー・.txt保存対応）をモーダル表示します。
 
 [API設定（歯車アイコン）]
   YouTube APIキー、Finnhub APIキー、X用カスタムURL、自動更新間隔を設定します。
 
 [テーマ切替（月/太陽アイコン）]
-  ダークモードとライトモードを切り替えます（グラフ配色も自動連動します）。
+  ダークモードとライトモードを切り替えます。
 
 [保存]
-  現在のダッシュボードを realtime_dashboard.html として
-  ローカルにダウンロードします。
+  現在のダッシュボードを HTML としてローカルにダウンロードします。
 
-■ モジュール切替タブバー＆キーボードショートカット
-ヘッダー直下のタブバーから、「一覧表示（すべて表示）」と
-「個別フォーカス表示（全幅表示）」をワンクリックで切り替えられます。
-キーボード操作にも対応しています。
-
+■ ショートカットキー（0〜7 / Esc）
 ・[0] キー       ：すべて表示（12カラムBentoグリッド一覧）に戻る
-・[1] 〜 [5] キー：現在の並び順に応じて、1番目〜5番目のモジュールを全幅表示
-・[Esc] キー     ：開いている設定モーダルやYouTube動画プレイヤーを閉じる
-
-※ヒント：各タブには現在の気温・日経平均騰落率・ニュース表示件数などの
-  サマリーバッジが表示されます。
+・[1] 〜 [7] キー：現在の並び順に応じて、1番目〜7番目のモジュールを全幅表示
+・[Esc] キー     ：開いている設定モーダル・取扱説明書・YouTube動画再生を閉じる
 
 
 ------------------------------------------------------------------------
 3. モジュールの並べ替え・レイアウト変更
 ------------------------------------------------------------------------
 
-表示順やカード幅は、使いやすい3通りの方法で変更できます。
-変更内容はブラウザ（localStorage）に即時保存され、次回開いたときも維持されます。
-
-■ 方法1：ドラッグ＆ドロップ（一覧表示時）
-1. 各モジュール左上にある「移動」ハンドル（またはヘッダーの余白部分）をつかみます。
-2. 移動したい位置へドラッグして離します。
-3. 移動完了するとカードが青くハイライトされ、上部タブバーの並び順も自動連動します。
-
-■ 方法2：各モジュール右上のクイックボタン
-・[↑] / [↓] ボタン  ：モジュールを1つ前または1つ後ろへ移動します。
-・[広] / [標準] ボタン：カードの横幅を「広（8列）」⇔「標準（4列）」で切り替えます。
-・[最大化 / 最小化]   ：そのモジュールだけを全幅で集中表示（フォーカス表示）します。
-
-■ 方法3：「並べ替え・表示設定」モーダル
-ヘッダーの「並べ替え・表示設定」ボタンから、全モジュールを一括管理できます。
-・行のドラッグ、[先頭] / [↑] / [↓] ボタンで順序変更
-・[標準] / [広] の幅切替
-・[ON / OFF] トグルスイッチで不要なモジュールを一時非表示
-・左下の「初期状態にリセット」で並び順・幅・表示状態をすべて元に戻せます。
+1. ドラッグ＆ドロップ：各モジュール左上の「移動」ハンドルをつかんで移動。
+2. クイックボタン：[↑] / [↓] で移動、[広] / [標準] で幅切替、最大化ボタンで全幅表示。
+3. 「並べ替え・表示設定」モーダル：全7モジュールの一括並べ替え・ON/OFF・初期化。
 
 
 ------------------------------------------------------------------------
-4. 各モジュールの使い方
+4. 各モジュールの使い方（全7モジュール）
 ------------------------------------------------------------------------
 
-■ (1) 天気予報
-Open-Meteo API（APIキー不要）を利用し、選択した都市の最新気象データを取得します。
-・現在値サマリー
-  天気概況、現在気温、最高/最低気温、体感温度、湿度、降水確率、
-  風速と16方位の風向、気圧、UV指数を表示します。
-・予報の日時表示
-  見出しの下に「11月28日 10:15 時点の予報」のように、データの日付と時刻を
-  表示します（取得失敗時は「サンプル値」と表示）。
-・3つの表示タブ
-  1) 時間毎 (24時間)
-     気温（°C）と湿度（%）の2軸折れ線グラフと、横スクロール可能な
-     1時間ごとの詳細カードを表示します。
-  2) 今日・明日 (詳細)
-     今日・明日の「朝（06時）・昼（12時）・夕（18時）・夜（21時）」の
-     天気・気温・湿度・降水確率を比較できます。
-  3) 週間 (7日間)
-     7日分の天気・降水確率・湿度・風速と、最低〜最高気温を視覚的に
-     比較できるレンジバーを表示します。
+■ (1) 天気予報（Open-Meteo API・APIキー不要）
+・現在値サマリー、24時間（2軸グラフ＋カード）、今日・明日詳細、週間7日間。
+・ヘッダーの都市プルダウン（世界主要都市）または任意都市検索に連動します。
 
-■ (2) 株式・マーケット動向
-カテゴリ別タブ（すべて / 主要指数 / 為替・暗号資産 / 個別銘柄）で切り替えられます。
-・主要指数
-  日経平均、TOPIX、NYダウ、S&P 500、NASDAQ の現在値と騰落率をカードで
-  一覧表示します。各カードのリンクから Yahoo!ファイナンスの詳細ページへ
-  直接移動できます。
-・為替・暗号資産
-  USD/JPY、EUR/JPY（ExchangeRate-API）および
-  BTC/JPY、ETH/JPY（CoinGecko）をリアルタイム取得します。
-・注目個別銘柄
-  トヨタ自動車、東京エレクトロン、ソフトバンクG、ソニーグループ、NVIDIA、Apple を
-  一覧表示します。各指数や銘柄のリンクから Yahoo!ファイナンスの詳細ページへ
-  直接移動できます。
-・日付・時刻の表示
-  見出しの下に更新日時（例：ライブ取得済 11月28日 10:15 更新）を表示します。
-  基準値表示のときは「日本株 11月27日 15:30 終値 / 米国株 11月25日 終値」
-  のように、基準となる日付と時刻を表示します。
+■ (2) 株式・マーケット動向（＋世界26通貨 為替一覧）
+カテゴリ別タブ（すべて / 主要指数 / 為替・暗号資産 / 世界26通貨 / 個別銘柄）
+で切り替えられます。
+・主要指数：日経平均、TOPIX、NYダウ、S&P 500、NASDAQ。
+・為替・暗号資産：USD/JPY、EUR/JPY、BTC/JPY、ETH/JPY。
+・世界26通貨（対JPY）：USD, EUR, GBP, CHF, CAD, AUD, NZD, CNY, HKD, TWD,
+  KRW, SGD, THB, MYR, IDR, PHP, VND, INR, SEK, NOK, TRY, ZAR, MXN, BRL,
+  AED, SAR。区分フィルタ・検索・CSV保存（world-fx-jpy.csv）に対応。
+  ※ open.er-api.com を優先し、失敗時は Frankfurter API へ自動切替します。
+・注目個別銘柄：トヨタ、東エレク、SBG、ソニー、NVIDIA、Apple。
 
 ■ (3) マルチソースニュース
-NHK、経済・金融、IT・テック、国際の4ソースから、各ソース最新6件ずつ
-（合計最大24件）を自動取得します。
-・複数ソースON/OFF
-  各ソースボタンをクリックして表示する媒体を自由に組み合わせられます。
-・単一ソース表示
-  各ソースボタン右端の「のみ」を押すと、その媒体だけに絞り込めます。
-  全選択に戻す場合は「すべて選択」を押します。
-・キーワード検索＆鮮度フィルター
-  検索欄で見出し・要約を絞り込めるほか、プルダウンから
-  「24時間以内」「3日以内」「7日以内（初期値）」「30日以内」を選択できます。
-・ゆったり読めるカード表示
-  1件ごとの表示を縦に広く取り、見出しは最大3行、要約は最大3行まで
-  大きめの文字で表示します。件数が多い場合は一覧内をスクロールしてください。
+・NHK、経済・金融、IT・テック、国際の4ソース。
+・複数ON/OFF、「のみ」単一表示、キーワード検索、鮮度フィルター（1〜30日）。
 
 ■ (4) X（旧Twitter）トレンドトップ10
-・キーワード検索
-  上部の検索欄に任意のワードを入力して「X検索」ボタンを押すと、
-  Xの検索結果ページを新しいタブで直接開きます。
-・カテゴリ絞り込み
-  「総合」「ニュース」「テック」「エンタメ」タブで話題を絞り込めます。
-・各トレンド項目をクリックすると、実際の X 検索結果ページを新しいタブで開きます。
-・週間トレンドの期間表示
-  見出しの下に「週間トレンド 11月22日〜11月28日」のように、直近7日間の
-  期間（月日）を表示します。
+・キーワード検索、カテゴリ絞り込み（総合/ニュース/テック/エンタメ）、X直接検索。
 
 ■ (5) YouTube 急上昇・人気トップ10
-・キーワード検索
-  上部の検索欄に任意のワードを入力して「YT検索」ボタンを押すと、
-  YouTubeの検索結果ページを新しいタブで直接開きます。
-・カテゴリ絞り込み
-  「すべて」「音楽」「ニュース・経済」「テック・AI」「ゲーム」で絞り込めます。
-・週間トレンドの期間表示
-  見出しの下に「週間トレンド 11月22日〜11月28日」のように、直近7日間の
-  期間（月日）を表示します。
-・直接視聴
-  サムネイル、動画タイトル、「YouTubeで視聴」ボタンをクリックすると、
-  YouTubeの該当動画ページへ直接遷移します。
-・画面内再生
-  各動画カードの「ここですぐ再生」ボタンを押すと、ダッシュボードを離れずに
-  モーダルプレイヤー上でそのまま再生できます。
+・キーワード検索、カテゴリ絞り込み、YouTube直接視聴・画面内モーダル再生。
+
+■ (6) 最新の地震情報（USGS Earthquake API・APIキー不要）
+・M4.0以上・直近7日間の地震を「日本周辺」「全世界」で切り替え表示します。
+・各カードをクリックすると USGS の詳細ページを開きます。
+
+■ (7) Wikipedia クイック要約（日本語 REST API・APIキー不要）
+・キーワード入力またはプリセットチップ（知立市／S&P500／ビートルズ）から
+  概要を取得し、必要に応じて Wikipedia 全文ページを開けます。
 
 
 ------------------------------------------------------------------------
 5. ステータスバッジの見方
 ------------------------------------------------------------------------
 
-各モジュール右上のバッジで、データの取得状況を確認できます。
-
-・緑（LIVE）
-  外部API・RSSから最新のリアルタイムデータを正常に取得しています。
-
-・青（為替/暗号LIVE）
-  為替・暗号資産はリアルタイム取得済みで、株価指数は基準値で補完表示しています。
-
-・黄（DEMO / 基準値表示 / 厳選10選）
-  APIキー未設定、または通信制限・オフライン等のため、
-  内蔵の最新基準値・厳選リストを表示しています。
-  ※一括更新時は、実際にLIVE更新されたモジュールのみスピンを表示し、
-    未更新（DEMO/基準値維持）の箇所は回転しません。
+・緑（LIVE）       ：外部API・RSSから最新データを正常に取得済み
+・青（為替/暗号LIVE）：為替・暗号資産はLIVE、株価指数は基準値で補完表示
+・黄（DEMO/基準値） ：APIキー未設定・オフライン等のため基準値／サンプルを表示
 
 
 ------------------------------------------------------------------------
 6. API設定と自動更新
 ------------------------------------------------------------------------
 
-ヘッダーの歯車アイコン（API設定）から、以下の拡張設定を行えます。
-
+ヘッダーの歯車アイコンから以下を設定できます（localStorageにのみ保存）。
 1) YouTube Data API v3 キー（任意）
-   Google Cloud で発行した API キーを設定すると、日本の最新急上昇トップ10
-   （実サムネイル・実再生回数付き）をリアルタイム取得します。
-
-2) Finnhub API キー（任意）
-   Finnhub の無料トークンを設定すると、注目個別銘柄のうち米国株
-   （NVIDIA・Apple）のリアルタイム株価取得を強化します。
-
+2) Finnhub API キー（任意・米国株リアルタイム強化）
 3) Xトレンド カスタムJSONエンドポイントURL（任意）
-   独自に用意した JSON 配信URL（CORS許可済み）を設定すると、
-   Xトレンドをライブ取得できます。
-
-   【対応JSON形式の例】
-   [
-     {
-       "topic": "#トレンドワード",
-       "cat": "news",
-       "posts": "12.5万ポスト",
-       "surge": 90,
-       "tag": "経済"
-     }
-   ]
-   ※ "cat" は "news" / "tech" / "ent" のいずれかを指定してください。
-
-4) 自動更新間隔
-   「手動更新のみ」「5分ごとに自動更新」「15分ごとに自動更新」から選択できます。
-
-※プライバシー・セキュリティについて
-  入力されたAPIキーや各種設定は、ご利用中のブラウザの localStorage にのみ
-  保存されます。第三者の管理サーバーへ送信・収集されることはありません。
-
-
-------------------------------------------------------------------------
-7. トラブルシューティング・よくある質問
-------------------------------------------------------------------------
-
-Q. モジュールをすべて非表示にしてしまい、画面が空になりました。
-A. 画面中央に表示される「並べ替え・表示設定を開く」から各スイッチをONにするか、
-   「初期状態に戻す」ボタンを押してください。
-
-Q. ニュースや株価が「DEMO」や「基準値表示」のままになります。
-A. ブラウザから外部サイトへ直接アクセスする際、公開プロキシやRSS変換サービスの
-   一時的なアクセス制限（レート制限）により取得できない場合があります。
-   少し時間をおいてヘッダーの「一括更新」を押すか、API設定でキーを登録して
-   お試しください。
-
-Q. 並べ替えた直後にグラフのサイズがわずかにずれることがあります。
-A. 本ダッシュボードは幅変更や並び替え後に自動でグラフを再描画しますが、
-   環境によって反映が遅れた場合はウィンドウサイズを少し変えるか、
-   タブを一度切り替えると正常に整います。
-
-Q. 画面上の設定や保存データを完全に初期化したいです。
-A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の「初期状態にリセット」を
-   使用してください。APIキーや都市設定を含めてすべて消去したい場合は、
-   ブラウザの開発者ツール（Application → Local Storage）から
-   "rt_dash_" で始まる項目を削除してください。
+4) 自動更新間隔（手動 / 5分毎 / 15分毎）
 
 ========================================================================
 以上
-========================================================================</script>
+========================================================================
+</script>
 
   <!-- =====================================================================
        アプリケーション JavaScript（単一ファイル完結）
@@ -1253,14 +1285,16 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         newsSrc:  'rt_dash_news_sources_v4',
       };
 
-      const MODULE_IDS = ['weather', 'market', 'news', 'xtrend', 'youtube'];
+      const MODULE_IDS = ['weather', 'market', 'news', 'xtrend', 'youtube', 'earthquake', 'wiki'];
 
       const MODULE_META = {
         weather: { label: '天気予報',         icon: 'cloud-sun',   accent: 'bg-sky-500/15 text-sky-600 dark:text-sky-400' },
         market:  { label: '株式・マーケット', icon: 'trending-up', accent: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
         news:    { label: 'ニュース',         icon: 'newspaper',   accent: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400' },
         xtrend:  { label: 'X トレンド',       icon: 'hash',        accent: 'bg-slate-800 text-white dark:bg-white dark:text-slate-900' },
-        youtube: { label: 'YouTube 急上昇',   icon: 'youtube',     accent: 'bg-rose-500/15 text-rose-600 dark:text-rose-400' },
+        youtube:    { label: 'YouTube 急上昇',  icon: 'youtube',  accent: 'bg-rose-500/15 text-rose-600 dark:text-rose-400' },
+        earthquake: { label: '地震情報',        icon: 'activity', accent: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' },
+        wiki:       { label: 'Wikipedia要約',   icon: 'book-a',   accent: 'bg-teal-500/15 text-teal-600 dark:text-teal-400' },
       };
 
       // 幅切替定義（std: 標準 4列 ⇔ wide: 広 8列）
@@ -1270,20 +1304,24 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
       };
 
       const DEFAULT_LAYOUT_STATE = {
-        order: ['weather', 'market', 'news', 'xtrend', 'youtube'],
+        order: ['weather', 'market', 'news', 'xtrend', 'youtube', 'earthquake', 'wiki'],
         spans: {
-          weather: 'wide',
-          market:  'std',
-          news:    'std',
-          xtrend:  'std',
-          youtube: 'std',
+          weather:    'wide',
+          market:     'std',
+          news:       'std',
+          xtrend:     'std',
+          youtube:    'std',
+          earthquake: 'std',
+          wiki:       'std',
         },
         visible: {
-          weather: true,
-          market:  true,
-          news:    true,
-          xtrend:  true,
-          youtube: true,
+          weather:    true,
+          market:     true,
+          news:       true,
+          xtrend:     true,
+          youtube:    true,
+          earthquake: true,
+          wiki:       true,
         },
         activeTab: 'all',
       };
@@ -1333,6 +1371,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         selectedTimeframe: '1D',
         marketIndices: [],
         marketFxCrypto: [],
+        worldFxRows: [],
         marketStocks: [],
         newsActiveSources: { nhk: true, econ: true, tech: true, intl: true },
         newsSearch: '',
@@ -2442,21 +2481,22 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
 
         let liveCount = 0;
 
-        // 1) 為替ライブ取得 (ExchangeRate-API)
+        // 1) 為替ライブ取得 (er-api 優先 / Frankfurter 自動切替 → 世界26通貨も同時更新)
         const fxPromise = (async () => {
-          try {
-            const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 5500);
-            const data = await res.json();
-            if (data && data.rates && data.rates.JPY) {
-              appState.marketFxCrypto[0].price = Number(data.rates.JPY.toFixed(2));
+          const ok = await fetchWorldFx();
+          if (ok) {
+            const usd = appState.worldFxRows.find((r) => r.code === 'USD');
+            const eur = appState.worldFxRows.find((r) => r.code === 'EUR');
+            if (usd && Number.isFinite(usd.jpy)) {
+              appState.marketFxCrypto[0].price = Number(usd.jpy.toFixed(2));
               appState.marketFxCrypto[0].isLive = true;
-              if (data.rates.EUR) {
-                appState.marketFxCrypto[1].price = Number((data.rates.JPY / data.rates.EUR).toFixed(2));
-                appState.marketFxCrypto[1].isLive = true;
-              }
-              liveCount++;
             }
-          } catch (err) {}
+            if (eur && Number.isFinite(eur.jpy)) {
+              appState.marketFxCrypto[1].price = Number(eur.jpy.toFixed(2));
+              appState.marketFxCrypto[1].isLive = true;
+            }
+            liveCount++;
+          }
         })();
 
         // 2) 暗号資産ライブ取得 (CoinGecko)
@@ -2633,6 +2673,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         });
         document.getElementById('market-sec-indices').classList.toggle('hidden', tabName !== 'all' && tabName !== 'indices');
         document.getElementById('market-sec-fx').classList.toggle('hidden', tabName !== 'all' && tabName !== 'fx');
+        document.getElementById('market-sec-worldfx')?.classList.toggle('hidden', tabName !== 'worldfx');
         document.getElementById('market-sec-stocks').classList.toggle('hidden', tabName !== 'all' && tabName !== 'stocks');
         if (tabName === 'all' || tabName === 'indices') safeResizeCharts();
       }
@@ -3335,6 +3376,168 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
         }
       }
 
+      /* ===================================================================
+         9.5 追加統合モジュール（世界26通貨為替・USGS地震・Wikipedia要約）
+      =================================================================== */
+      const WORLD_CURRENCIES = [
+        { code: 'USD', name: '米ドル', group: 'major' },
+        { code: 'EUR', name: 'ユーロ', group: 'major' },
+        { code: 'GBP', name: '英ポンド', group: 'major' },
+        { code: 'CHF', name: 'スイスフラン', group: 'major' },
+        { code: 'CAD', name: 'カナダドル', group: 'major' },
+        { code: 'AUD', name: '豪ドル', group: 'asia' },
+        { code: 'NZD', name: 'NZドル', group: 'asia' },
+        { code: 'CNY', name: '人民元', group: 'asia' },
+        { code: 'HKD', name: '香港ドル', group: 'asia' },
+        { code: 'TWD', name: '台湾ドル', group: 'asia' },
+        { code: 'KRW', name: '韓国ウォン', group: 'asia' },
+        { code: 'SGD', name: 'シンガポールドル', group: 'asia' },
+        { code: 'THB', name: 'タイバーツ', group: 'asia' },
+        { code: 'MYR', name: 'マレーシアリンギット', group: 'asia' },
+        { code: 'IDR', name: 'インドネシアルピア', group: 'asia' },
+        { code: 'PHP', name: 'フィリピンペソ', group: 'asia' },
+        { code: 'VND', name: 'ベトナムドン', group: 'asia' },
+        { code: 'INR', name: 'インドルピー', group: 'asia' },
+        { code: 'SEK', name: 'スウェーデンクローナ', group: 'other' },
+        { code: 'NOK', name: 'ノルウェークローネ', group: 'other' },
+        { code: 'TRY', name: 'トルコリラ', group: 'other' },
+        { code: 'ZAR', name: '南アフリカランド', group: 'other' },
+        { code: 'MXN', name: 'メキシコペソ', group: 'other' },
+        { code: 'BRL', name: 'ブラジルレアル', group: 'other' },
+        { code: 'AED', name: 'UAEディルハム', group: 'other' },
+        { code: 'SAR', name: 'サウジリヤル', group: 'other' },
+      ];
+
+      function fmtJpyRate(val) {
+        if (!Number.isFinite(val)) return '-';
+        if (val >= 10) return '¥' + val.toFixed(2);
+        if (val >= 1) return '¥' + val.toFixed(3);
+        return '¥' + val.toFixed(4);
+      }
+
+      async function fetchWorldFx() {
+        try {
+          const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/JPY', 6000);
+          const data = await res.json();
+          const rates = (data && data.rates) || {};
+          appState.worldFxRows = WORLD_CURRENCIES.map((m) => {
+            const perJpy = Number(rates[m.code]);
+            return { ...m, jpy: perJpy > 0 ? 1 / perJpy : NaN };
+          }).filter((r) => Number.isFinite(r.jpy));
+          renderWorldFxTable();
+          return appState.worldFxRows.length > 0;
+        } catch (err) {
+          try {
+            const codes = WORLD_CURRENCIES.map((m) => m.code).join(',');
+            const res = await fetchWithTimeout(`https://api.frankfurter.app/latest?from=JPY&to=${codes}`, 6000);
+            const data = await res.json();
+            const rates = (data && data.rates) || {};
+            appState.worldFxRows = WORLD_CURRENCIES.map((m) => {
+              const perJpy = Number(rates[m.code]);
+              return { ...m, jpy: perJpy > 0 ? 1 / perJpy : NaN };
+            }).filter((r) => Number.isFinite(r.jpy));
+            renderWorldFxTable();
+            return appState.worldFxRows.length > 0;
+          } catch (err2) {
+            return false;
+          }
+        }
+      }
+
+      function renderWorldFxTable() {
+        const tbody = document.getElementById('world-fx-tbody');
+        if (!tbody) return;
+        const q = (document.getElementById('world-fx-filter')?.value || '').trim().toLowerCase();
+        const grp = document.getElementById('world-fx-group')?.value || 'all';
+        const filtered = appState.worldFxRows.filter((r) => {
+          if (grp !== 'all' && r.group !== grp) return false;
+          if (!q) return true;
+          return r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q);
+        });
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="3" class="py-3 px-2.5 text-center text-slate-400">該当する通貨がありません</td></tr>';
+          return;
+        }
+        tbody.innerHTML = filtered.map((r) => `
+          <tr class="border-t border-slate-200/50 dark:border-slate-700/50">
+            <td class="py-1.5 px-2.5 font-bold">${escapeHtml(r.code)}</td>
+            <td class="py-1.5 px-2 text-slate-600 dark:text-slate-300">${escapeHtml(r.name)}</td>
+            <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">${fmtJpyRate(r.jpy)}</td>
+          </tr>`).join('');
+      }
+
+      function exportWorldFxCsv() {
+        if (!appState.worldFxRows.length) return;
+        const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+        const lines = [['code', 'name', 'group', 'jpy_per_unit'].join(','),
+          ...appState.worldFxRows.map((r) => [r.code, r.name, r.group, r.jpy].map(q).join(','))];
+        const a = document.createElement('a');
+        const u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        a.href = u; a.download = 'world-fx-jpy.csv'; a.click(); URL.revokeObjectURL(u);
+      }
+
+      async function fetchEarthquakes() {
+        const listEl = document.getElementById('eq-list');
+        if (!listEl) return false;
+        const scope = document.getElementById('eq-scope-select')?.value || 'jp';
+        const area = scope === 'jp' ? '&minlatitude=24&maxlatitude=46&minlongitude=122&maxlongitude=149' : '';
+        const start = new Date(Date.now() - 7 * 86400 * 1000).toISOString().slice(0, 10);
+        try {
+          const res = await fetchWithTimeout(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minmagnitude=4.0&limit=15&orderby=time${area}`, 6500);
+          const data = await res.json();
+          const feats = (data && data.features) || [];
+          const tb = document.getElementById('tab-badge-earthquake');
+          if (tb) tb.textContent = `${feats.length}件`;
+          if (!feats.length) {
+            listEl.innerHTML = '<div class="text-xs text-slate-400 p-3 text-center">直近7日間のM4.0以上の該当地震はありません。</div>';
+          } else {
+            listEl.innerHTML = feats.map((f) => {
+              const p = f.properties || {};
+              const mag = Number(p.mag || 0).toFixed(1);
+              const badgeCls = p.mag >= 5 ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300';
+              const dt = new Date(p.time).toLocaleString('ja-JP', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+              return `
+                <a href="${escapeHtml(p.url || '#')}" target="_blank" rel="noopener noreferrer"
+                  class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/50 hover:border-amber-400 transition">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${badgeCls}">M${mag}</span>
+                      <span class="text-xs font-bold truncate">${escapeHtml(p.place || '不明')}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(dt)}</div>
+                  </div>
+                  <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                </a>`;
+            }).join('');
+          }
+          setStatusBadge('badge-earthquake', 'live', 'LIVE');
+          renderIcons();
+          return true;
+        } catch (err) {
+          setStatusBadge('badge-earthquake', 'demo', 'ERR');
+          listEl.innerHTML = `<div class="text-xs text-rose-400 p-2">取得エラー: ${escapeHtml(err.message)}</div>`;
+          return false;
+        }
+      }
+
+      async function fetchWikiSummary(query) {
+        const q = (query || '').trim();
+        const out = document.getElementById('wiki-output');
+        if (!q || !out) return;
+        out.textContent = '検索中...';
+        setStatusBadge('badge-wiki', 'partial', '検索中');
+        try {
+          const res = await fetchWithTimeout(`https://ja.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`, 6500);
+          const d = await res.json();
+          const pageUrl = d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page;
+          out.innerHTML = `<div class="font-bold text-sm mb-1">${escapeHtml(d.title || q)}</div><div>${escapeHtml(d.extract || '要約なし')}</div>${pageUrl ? `<a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-2 text-teal-600 dark:text-teal-400 font-bold hover:underline">Wikipedia全文を開く ↗</a>` : ''}`;
+          setStatusBadge('badge-wiki', 'live', '完了');
+        } catch (err) {
+          out.innerHTML = `<span class="text-slate-400">該当する記事が見つかりませんでした（${escapeHtml(err.message)}）</span>`;
+          setStatusBadge('badge-wiki', 'demo', '未検出');
+        }
+      }
+
       async function refreshAll(notify) {
         const icon = document.getElementById('refresh-icon');
         if (icon) icon.classList.remove('animate-spin');
@@ -3345,7 +3548,8 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
           ['market',  fetchMarket],
           ['news',    fetchNews],
           ['xtrend',  fetchXTrends],
-          ['youtube', fetchYouTube],
+          ['youtube',    fetchYouTube],
+          ['earthquake', fetchEarthquakes],
         ];
 
         const results = await Promise.all(
@@ -3442,7 +3646,7 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
 
           if (e.key === '0') {
             setActiveTab('all');
-          } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+          } else if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key)) {
             const idx = Number(e.key) - 1;
             const targetId = layoutState.order[idx];
             if (targetId) setActiveTab(targetId);
@@ -3598,6 +3802,28 @@ A. レイアウトのみ戻す場合は「並べ替え・表示設定」内の�
           btn.addEventListener('click', () => {
             appState.ytCat = btn.dataset.ytCat;
             renderYouTubeList();
+          });
+        });
+
+        // 世界26通貨為替フィルタ・CSV
+        document.getElementById('world-fx-filter')?.addEventListener('input', renderWorldFxTable);
+        document.getElementById('world-fx-group')?.addEventListener('change', renderWorldFxTable);
+        document.getElementById('btn-fx-csv')?.addEventListener('click', exportWorldFxCsv);
+
+        // 地震情報 範囲切替
+        document.getElementById('eq-scope-select')?.addEventListener('change', fetchEarthquakes);
+
+        // Wikipedia要約 検索・チップ
+        document.getElementById('wiki-search-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          fetchWikiSummary(document.getElementById('wiki-search-input')?.value || '');
+        });
+        document.querySelectorAll('.wiki-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const q = btn.dataset.q || '';
+            const inp = document.getElementById('wiki-search-input');
+            if (inp) inp.value = q;
+            fetchWikiSummary(q);
           });
         });
 

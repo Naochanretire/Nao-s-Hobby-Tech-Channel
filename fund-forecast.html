@@ -522,7 +522,7 @@
           <input type="number" id="fxTodayTtmInput" class="fx-ttm-input" step="0.01" title="当日仲値(TTM)">
           <span id="headerFxChange" class="up">取得中...</span>
         </div>
-        <span class="status-badge" id="updateStatus">v24 未更新</span>
+        <span class="status-badge" id="updateStatus">v25 未更新</span>
         <button type="button" class="manual-open-btn" id="openManualBtn">📖 取説</button>
         <button type="button" class="refresh-btn" id="refreshDataBtn">🔄 データ更新</button>
       </div>
@@ -535,6 +535,8 @@
       <button type="button" class="tool-tab" data-tool="lump">年初一括 vs 分割</button>
       <button type="button" class="tool-tab" data-tool="watch">経済指標・決算</button>
       <button type="button" class="tool-tab" data-tool="ttm">ドル円仲値推移</button>
+      <button type="button" class="tool-tab" data-tool="drawdownlab">資産形成・取り崩し</button>
+      <button type="button" class="tool-tab" data-tool="worldfx">世界26通貨</button>
     </nav>
   </div>
 </header>
@@ -781,6 +783,66 @@
     </div>
   </section>
 
+  <!-- 7. 資産形成・取り崩しシミュレーター（asset-drawdown-lab統合） -->
+  <section class="tool-section" id="sec-drawdownlab">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">📈 資産形成・高配当・取り崩しシミュレーター</h2>
+        <button type="button" class="btn btn-sm" id="adlCsvBtn">CSV保存</button>
+      </div>
+      <div class="controls" style="gap:10px;">
+        <label>初期資産(万円) <input id="adlInit" type="number" value="2000" style="width:95px;"></label>
+        <label>年間積立(万円) <input id="adlAdd" type="number" value="0" style="width:85px;"></label>
+        <label>年間取崩(万円) <input id="adlDraw" type="number" value="120" style="width:85px;"></label>
+        <label>年利回り(%) <input id="adlRet" type="number" step="0.1" value="5.0" style="width:75px;"></label>
+        <label>配当利回り(%) <input id="adlDiv" type="number" step="0.1" value="3.0" style="width:75px;"></label>
+        <label>年数 <input id="adlYears" type="number" value="25" min="5" max="50" style="width:65px;"></label>
+        <button type="button" class="btn btn-primary btn-sm" id="adlCalcBtn">再計算</button>
+      </div>
+      <div class="ttm-kpi-grid" style="margin-top:8px;">
+        <div class="ttm-kpi"><div class="ttm-kpi-label">最終残高</div><div class="ttm-kpi-val" id="adlEndVal">-</div></div>
+        <div class="ttm-kpi"><div class="ttm-kpi-label">最終年 想定年間配当（税引前）</div><div class="ttm-kpi-val" id="adlEndDiv">-</div></div>
+        <div class="ttm-kpi"><div class="ttm-kpi-label">枯渇判定</div><div class="ttm-kpi-val" id="adlDepleteVal">-</div></div>
+      </div>
+      <div class="chart-box" style="height:260px;"><canvas id="adlChart"></canvas></div>
+      <div class="table-wrap" style="max-height:280px; margin-top:8px;">
+        <table>
+          <thead><tr><th>年目</th><th class="num">期首(万)</th><th class="num">運用益(万)</th><th class="num">取崩/積立(万)</th><th class="num">期末残高(万)</th></tr></thead>
+          <tbody id="adlTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. 世界26通貨 為替レート一覧（world-info-board統合） -->
+  <section class="tool-section" id="sec-worldfx">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">💱 世界26通貨 為替レート一覧（1単位 → JPY）</h2>
+        <div class="controls" style="margin:0;">
+          <button type="button" class="btn btn-primary btn-sm" id="ffWfxRefreshBtn">🔄 最新取得</button>
+          <button type="button" class="btn btn-sm" id="ffWfxCsvBtn">CSV保存</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="ffWfxFilter" placeholder="通貨コード・国名で絞り込み（例: THB, KRW, 台湾）">
+        <select id="ffWfxGroup">
+          <option value="all">すべて</option>
+          <option value="major">主要通貨</option>
+          <option value="asia">アジア・オセアニア</option>
+          <option value="other">欧州・米州・他</option>
+        </select>
+        <span class="muted" id="ffWfxStatus">未取得</span>
+      </div>
+      <div class="table-wrap" style="max-height:420px;">
+        <table>
+          <thead><tr><th>通貨</th><th>国・地域</th><th>区分</th><th class="num">1単位 → JPY</th></tr></thead>
+          <tbody id="ffWfxBody"><tr><td colspan="4" class="muted">「最新取得」ボタンを押すと取得します。</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="other-tools">
     <h2 style="font-size:16px; margin:0 0 8px;">他の分析ツール</h2>
     <div class="other-grid" id="otherToolsGrid"></div>
@@ -822,12 +884,12 @@
 <div class="modal-backdrop" id="manualModal">
   <div class="manual-modal">
     <div class="manual-modal-head">
-      <h3 class="card-title" style="margin:0;">📖 インデックス投信 分析ツール統合版（v24）取扱説明書</h3>
+      <h3 class="card-title" style="margin:0;">📖 インデックス投信 分析ツール統合版（v25）取扱説明書</h3>
       <button type="button" class="btn btn-sm" id="closeManualModalBtn">閉じる ×</button>
     </div>
     <div class="manual-modal-body">
       <h3>1. ツールの概要</h3>
-      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン比較・投信の実力比較・年初一括 vs 分割・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までの全6ツールを1枚のHTMLで確認できるダッシュボードです。</p>
+      <p style="margin:4px 0;">主要な株価指数・為替（USD/JPY）と、確定基準価額（GAS連携）をもとに投資信託の<strong>「次の基準価額」</strong>を予想し、ドローダウン比較・投信の実力比較・年初一括 vs 分割・<strong>米国の経済指標／決算</strong>・<strong>ドル円仲値（TTM）の過去1年推移</strong>までの全8ツールを1枚のHTMLで確認できるダッシュボードです。</p>
 
       <h3>2. 基準価額の取得仕様</h3>
       <ul>
@@ -858,6 +920,8 @@
         <li><strong>経済指標・決算</strong>: 米国の主要経済指標（日本時間換算）や決算スケジュールを一覧表示し、予想・前回・結果を直接入力・判定できます。表示期間の初期値は<strong>前後1か月</strong>です。</li>
         <li><strong>その他の表示期間</strong>: ドローダウン比較・投信の実力比較・ドル円仲値推移の初期値は<strong>過去6か月</strong>です（画面で変更できます）。</li>
         <li><strong>ドル円仲値推移</strong>: 過去1年・6か月・3か月・1か月の仲値（TTM）推移、20日移動平均線、期間平均・最高値・最安値を確認できます。下部フォームから日付と仲値を手動追加・上書きできます（GAS APIが <code>_ttmHistory</code> を返した場合は自動反映）。</li>
+        <li><strong>資産形成・取り崩し</strong>: 初期資産・年間積立・年間取り崩し額・想定利回り・配当利回り・年数から、資産残高の推移グラフと枯渇判定・CSV出力が行えます（<code>asset-drawdown-lab.html</code> 統合）。</li>
+        <li><strong>世界26通貨</strong>: 主要・アジア／オセアニア・欧州／米州など世界26通貨の対JPYレートを一覧表示します（<code>open.er-api.com</code> 優先、失敗時は Frankfurter API へ自動切替）。検索・区分フィルタ・CSV保存に対応。</li>
       </ul>
 
       <h3>4. データ更新（手動のみ）</h3>
@@ -1044,7 +1108,104 @@ window.addEventListener('error', function(e) {
     if (v > 0) {
       fxState.prevTtm = v;
       safeSetStorage('toruoka_fx_prev_ttm_v6', v);
-      recalcFxFromTtm();
+    
+  // ===== 7. 資産形成・取り崩しシミュレーター（asset-drawdown-lab統合） =====
+  let adlRows = [];
+  function runAssetDrawdown() {
+    let bal = Number(document.getElementById('adlInit')?.value) || 0;
+    const add = Number(document.getElementById('adlAdd')?.value) || 0;
+    const draw = Number(document.getElementById('adlDraw')?.value) || 0;
+    const r = (Number(document.getElementById('adlRet')?.value) || 0) / 100;
+    const divR = (Number(document.getElementById('adlDiv')?.value) || 0) / 100;
+    const yrs = Math.max(1, Math.min(50, Number(document.getElementById('adlYears')?.value) || 25));
+    adlRows = [];
+    let deplete = 'なし';
+    for (let y = 1; y <= yrs; y++) {
+      const start = bal, gain = start * r, net = add - draw;
+      bal = Math.max(0, start + gain + net);
+      adlRows.push({ y, start, gain, net, bal });
+      if (bal <= 0 && deplete === 'なし') deplete = y + '年目';
+    }
+    const last = adlRows[adlRows.length - 1];
+    document.getElementById('adlEndVal').textContent = Math.round(last.bal).toLocaleString() + '万円';
+    document.getElementById('adlEndDiv').textContent = (last.bal * divR).toFixed(1) + '万円';
+    document.getElementById('adlDepleteVal').textContent = deplete;
+    document.getElementById('adlTbody').innerHTML = adlRows.map(x =>
+      `<tr><td>${x.y}年目</td><td class="num">${Math.round(x.start).toLocaleString()}</td><td class="num">${Math.round(x.gain).toLocaleString()}</td><td class="num">${Math.round(x.net).toLocaleString()}</td><td class="num"><strong>${Math.round(x.bal).toLocaleString()}</strong></td></tr>`
+    ).join('');
+    renderChart('adl', 'adlChart', {
+      type: 'line',
+      data: {
+        labels: adlRows.map(x => x.y + '年'),
+        datasets: [{ label: '期末残高（万円）', data: adlRows.map(x => Math.round(x.bal)), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, borderWidth: 2, pointRadius: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v.toLocaleString() + '万' } } } }
+    });
+  }
+  document.getElementById('adlCalcBtn')?.addEventListener('click', runAssetDrawdown);
+  document.getElementById('adlCsvBtn')?.addEventListener('click', () => {
+    if (!adlRows.length) return;
+    const lines = ['year,start,gain,net,end', ...adlRows.map(x => [x.y, x.start.toFixed(1), x.gain.toFixed(1), x.net.toFixed(1), x.bal.toFixed(1)].join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'asset-drawdown.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  // ===== 8. 世界26通貨 為替レート一覧 =====
+  const FF_CURRENCIES = [
+    { code:'USD',name:'米ドル',group:'major' },{ code:'EUR',name:'ユーロ',group:'major' },{ code:'GBP',name:'英ポンド',group:'major' },
+    { code:'CHF',name:'スイスフラン',group:'major' },{ code:'CAD',name:'カナダドル',group:'major' },{ code:'AUD',name:'豪ドル',group:'asia' },
+    { code:'NZD',name:'NZドル',group:'asia' },{ code:'CNY',name:'人民元',group:'asia' },{ code:'HKD',name:'香港ドル',group:'asia' },
+    { code:'TWD',name:'台湾ドル',group:'asia' },{ code:'KRW',name:'韓国ウォン',group:'asia' },{ code:'SGD',name:'シンガポールドル',group:'asia' },
+    { code:'THB',name:'タイバーツ',group:'asia' },{ code:'MYR',name:'マレーシアリンギット',group:'asia' },{ code:'IDR',name:'インドネシアルピア',group:'asia' },
+    { code:'PHP',name:'フィリピンペソ',group:'asia' },{ code:'VND',name:'ベトナムドン',group:'asia' },{ code:'INR',name:'インドルピー',group:'asia' },
+    { code:'SEK',name:'スウェーデンクローナ',group:'other' },{ code:'NOK',name:'ノルウェークローネ',group:'other' },{ code:'TRY',name:'トルコリラ',group:'other' },
+    { code:'ZAR',name:'南アフリカランド',group:'other' },{ code:'MXN',name:'メキシコペソ',group:'other' },{ code:'BRL',name:'ブラジルレアル',group:'other' },
+    { code:'AED',name:'UAEディルハム',group:'other' },{ code:'SAR',name:'サウジリヤル',group:'other' }
+  ];
+  let ffWfxRows = [];
+  const fmtFfJpy = v => !Number.isFinite(v) ? '-' : (v >= 10 ? '¥' + v.toFixed(2) : v >= 1 ? '¥' + v.toFixed(3) : '¥' + v.toFixed(4));
+  function renderFfWfxTable() {
+    const q = (document.getElementById('ffWfxFilter')?.value || '').trim().toLowerCase();
+    const g = document.getElementById('ffWfxGroup')?.value || 'all';
+    const f = ffWfxRows.filter(r => (g === 'all' || r.group === g) && (!q || r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+    document.getElementById('ffWfxBody').innerHTML = f.length
+      ? f.map(r => `<tr><td><strong>${r.code}</strong></td><td>${r.name}</td><td class="muted">${r.group === 'major' ? '主要' : r.group === 'asia' ? 'アジア・豪州' : '欧州・米州・他'}</td><td class="num"><strong>${fmtFfJpy(r.jpy)}</strong></td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">該当する通貨がありません。</td></tr>';
+  }
+  async function fetchFfWorldFx() {
+    const st = document.getElementById('ffWfxStatus');
+    st.textContent = '取得中...';
+    try {
+      const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/JPY', 7000);
+      const d = await res.json();
+      ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+      st.textContent = `er-api (${ffWfxRows.length}通貨)`;
+      renderFfWfxTable();
+    } catch (_) {
+      try {
+        const codes = FF_CURRENCIES.map(m => m.code).join(',');
+        const res = await fetchWithTimeout(`https://api.frankfurter.app/latest?from=JPY&to=${codes}`, 7000);
+        const d = await res.json();
+        ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+        st.textContent = `Frankfurter (${ffWfxRows.length}通貨)`;
+        renderFfWfxTable();
+      } catch (e) {
+        st.textContent = '取得失敗';
+      }
+    }
+  }
+  document.getElementById('ffWfxRefreshBtn')?.addEventListener('click', fetchFfWorldFx);
+  document.getElementById('ffWfxFilter')?.addEventListener('input', renderFfWfxTable);
+  document.getElementById('ffWfxGroup')?.addEventListener('change', renderFfWfxTable);
+  document.getElementById('ffWfxCsvBtn')?.addEventListener('click', () => {
+    if (!ffWfxRows.length) return;
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['code','name','group','jpy_per_unit'].join(','), ...ffWfxRows.map(r => [r.code,r.name,r.group,r.jpy].map(q).join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'world-fx-jpy.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  recalcFxFromTtm();
       refreshAllViews();
     }
   });
@@ -1054,7 +1215,104 @@ window.addEventListener('error', function(e) {
     if (v > 0) {
       fxState.todayTtm = v;
       safeSetStorage('toruoka_fx_today_ttm_v6', v);
-      recalcFxFromTtm();
+    
+  // ===== 7. 資産形成・取り崩しシミュレーター（asset-drawdown-lab統合） =====
+  let adlRows = [];
+  function runAssetDrawdown() {
+    let bal = Number(document.getElementById('adlInit')?.value) || 0;
+    const add = Number(document.getElementById('adlAdd')?.value) || 0;
+    const draw = Number(document.getElementById('adlDraw')?.value) || 0;
+    const r = (Number(document.getElementById('adlRet')?.value) || 0) / 100;
+    const divR = (Number(document.getElementById('adlDiv')?.value) || 0) / 100;
+    const yrs = Math.max(1, Math.min(50, Number(document.getElementById('adlYears')?.value) || 25));
+    adlRows = [];
+    let deplete = 'なし';
+    for (let y = 1; y <= yrs; y++) {
+      const start = bal, gain = start * r, net = add - draw;
+      bal = Math.max(0, start + gain + net);
+      adlRows.push({ y, start, gain, net, bal });
+      if (bal <= 0 && deplete === 'なし') deplete = y + '年目';
+    }
+    const last = adlRows[adlRows.length - 1];
+    document.getElementById('adlEndVal').textContent = Math.round(last.bal).toLocaleString() + '万円';
+    document.getElementById('adlEndDiv').textContent = (last.bal * divR).toFixed(1) + '万円';
+    document.getElementById('adlDepleteVal').textContent = deplete;
+    document.getElementById('adlTbody').innerHTML = adlRows.map(x =>
+      `<tr><td>${x.y}年目</td><td class="num">${Math.round(x.start).toLocaleString()}</td><td class="num">${Math.round(x.gain).toLocaleString()}</td><td class="num">${Math.round(x.net).toLocaleString()}</td><td class="num"><strong>${Math.round(x.bal).toLocaleString()}</strong></td></tr>`
+    ).join('');
+    renderChart('adl', 'adlChart', {
+      type: 'line',
+      data: {
+        labels: adlRows.map(x => x.y + '年'),
+        datasets: [{ label: '期末残高（万円）', data: adlRows.map(x => Math.round(x.bal)), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, borderWidth: 2, pointRadius: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v.toLocaleString() + '万' } } } }
+    });
+  }
+  document.getElementById('adlCalcBtn')?.addEventListener('click', runAssetDrawdown);
+  document.getElementById('adlCsvBtn')?.addEventListener('click', () => {
+    if (!adlRows.length) return;
+    const lines = ['year,start,gain,net,end', ...adlRows.map(x => [x.y, x.start.toFixed(1), x.gain.toFixed(1), x.net.toFixed(1), x.bal.toFixed(1)].join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'asset-drawdown.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  // ===== 8. 世界26通貨 為替レート一覧 =====
+  const FF_CURRENCIES = [
+    { code:'USD',name:'米ドル',group:'major' },{ code:'EUR',name:'ユーロ',group:'major' },{ code:'GBP',name:'英ポンド',group:'major' },
+    { code:'CHF',name:'スイスフラン',group:'major' },{ code:'CAD',name:'カナダドル',group:'major' },{ code:'AUD',name:'豪ドル',group:'asia' },
+    { code:'NZD',name:'NZドル',group:'asia' },{ code:'CNY',name:'人民元',group:'asia' },{ code:'HKD',name:'香港ドル',group:'asia' },
+    { code:'TWD',name:'台湾ドル',group:'asia' },{ code:'KRW',name:'韓国ウォン',group:'asia' },{ code:'SGD',name:'シンガポールドル',group:'asia' },
+    { code:'THB',name:'タイバーツ',group:'asia' },{ code:'MYR',name:'マレーシアリンギット',group:'asia' },{ code:'IDR',name:'インドネシアルピア',group:'asia' },
+    { code:'PHP',name:'フィリピンペソ',group:'asia' },{ code:'VND',name:'ベトナムドン',group:'asia' },{ code:'INR',name:'インドルピー',group:'asia' },
+    { code:'SEK',name:'スウェーデンクローナ',group:'other' },{ code:'NOK',name:'ノルウェークローネ',group:'other' },{ code:'TRY',name:'トルコリラ',group:'other' },
+    { code:'ZAR',name:'南アフリカランド',group:'other' },{ code:'MXN',name:'メキシコペソ',group:'other' },{ code:'BRL',name:'ブラジルレアル',group:'other' },
+    { code:'AED',name:'UAEディルハム',group:'other' },{ code:'SAR',name:'サウジリヤル',group:'other' }
+  ];
+  let ffWfxRows = [];
+  const fmtFfJpy = v => !Number.isFinite(v) ? '-' : (v >= 10 ? '¥' + v.toFixed(2) : v >= 1 ? '¥' + v.toFixed(3) : '¥' + v.toFixed(4));
+  function renderFfWfxTable() {
+    const q = (document.getElementById('ffWfxFilter')?.value || '').trim().toLowerCase();
+    const g = document.getElementById('ffWfxGroup')?.value || 'all';
+    const f = ffWfxRows.filter(r => (g === 'all' || r.group === g) && (!q || r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+    document.getElementById('ffWfxBody').innerHTML = f.length
+      ? f.map(r => `<tr><td><strong>${r.code}</strong></td><td>${r.name}</td><td class="muted">${r.group === 'major' ? '主要' : r.group === 'asia' ? 'アジア・豪州' : '欧州・米州・他'}</td><td class="num"><strong>${fmtFfJpy(r.jpy)}</strong></td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">該当する通貨がありません。</td></tr>';
+  }
+  async function fetchFfWorldFx() {
+    const st = document.getElementById('ffWfxStatus');
+    st.textContent = '取得中...';
+    try {
+      const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/JPY', 7000);
+      const d = await res.json();
+      ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+      st.textContent = `er-api (${ffWfxRows.length}通貨)`;
+      renderFfWfxTable();
+    } catch (_) {
+      try {
+        const codes = FF_CURRENCIES.map(m => m.code).join(',');
+        const res = await fetchWithTimeout(`https://api.frankfurter.app/latest?from=JPY&to=${codes}`, 7000);
+        const d = await res.json();
+        ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+        st.textContent = `Frankfurter (${ffWfxRows.length}通貨)`;
+        renderFfWfxTable();
+      } catch (e) {
+        st.textContent = '取得失敗';
+      }
+    }
+  }
+  document.getElementById('ffWfxRefreshBtn')?.addEventListener('click', fetchFfWorldFx);
+  document.getElementById('ffWfxFilter')?.addEventListener('input', renderFfWfxTable);
+  document.getElementById('ffWfxGroup')?.addEventListener('change', renderFfWfxTable);
+  document.getElementById('ffWfxCsvBtn')?.addEventListener('click', () => {
+    if (!ffWfxRows.length) return;
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['code','name','group','jpy_per_unit'].join(','), ...ffWfxRows.map(r => [r.code,r.name,r.group,r.jpy].map(q).join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'world-fx-jpy.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  recalcFxFromTtm();
       refreshAllViews();
     }
   });
@@ -1139,7 +1397,9 @@ window.addEventListener('error', function(e) {
     { id: 'funds',    title: 'インデックス投信 実力比較', short: '投信の実力を比較', desc: '同じ指数で、投信の実力を比較する' },
     { id: 'lump',     title: '投資信託 年初一括 vs 分割 シミュレータ', short: '一括投資 vs 分割投資', desc: 'いろんな積立パターンを設定して、各指数・年での成績を調べる' },
     { id: 'watch',    title: '米国株 経済指標・決算ウォッチャー', short: '指標と決算の速報', desc: '米国の経済指標・決算を予想と結果で確認する' },
-    { id: 'ttm',      title: 'ドル円（USD/JPY）仲値（TTM）推移', short: 'ドル円仲値の推移', desc: '過去1年のドル円仲値（TTM）の変移・移動平均・統計を確認する' }
+    { id: 'ttm',      title: 'ドル円（USD/JPY）仲値（TTM）推移', short: 'ドル円仲値の推移', desc: '過去1年のドル円仲値（TTM）の変移・移動平均・統計を確認する' },
+    { id: 'drawdownlab', title: '資産形成・高配当・取り崩しシミュレーター', short: '資産形成・取り崩し', desc: '初期資産・積立・取崩・利回りから残高推移と枯渇年数を試算する' },
+    { id: 'worldfx',     title: '世界26通貨 為替レート一覧（対JPY）', short: '世界26通貨為替', desc: '主要・アジア・新興国26通貨の対円レートを検索・CSV保存する' }
   ];
 
   function calcFundForecast(f) {
@@ -1351,7 +1611,104 @@ window.addEventListener('error', function(e) {
           fxState.todayTtm = fx.todayTtm;
           safeSetStorage('toruoka_fx_today_ttm_v6', fx.todayTtm);
         }
-        recalcFxFromTtm();
+      
+  // ===== 7. 資産形成・取り崩しシミュレーター（asset-drawdown-lab統合） =====
+  let adlRows = [];
+  function runAssetDrawdown() {
+    let bal = Number(document.getElementById('adlInit')?.value) || 0;
+    const add = Number(document.getElementById('adlAdd')?.value) || 0;
+    const draw = Number(document.getElementById('adlDraw')?.value) || 0;
+    const r = (Number(document.getElementById('adlRet')?.value) || 0) / 100;
+    const divR = (Number(document.getElementById('adlDiv')?.value) || 0) / 100;
+    const yrs = Math.max(1, Math.min(50, Number(document.getElementById('adlYears')?.value) || 25));
+    adlRows = [];
+    let deplete = 'なし';
+    for (let y = 1; y <= yrs; y++) {
+      const start = bal, gain = start * r, net = add - draw;
+      bal = Math.max(0, start + gain + net);
+      adlRows.push({ y, start, gain, net, bal });
+      if (bal <= 0 && deplete === 'なし') deplete = y + '年目';
+    }
+    const last = adlRows[adlRows.length - 1];
+    document.getElementById('adlEndVal').textContent = Math.round(last.bal).toLocaleString() + '万円';
+    document.getElementById('adlEndDiv').textContent = (last.bal * divR).toFixed(1) + '万円';
+    document.getElementById('adlDepleteVal').textContent = deplete;
+    document.getElementById('adlTbody').innerHTML = adlRows.map(x =>
+      `<tr><td>${x.y}年目</td><td class="num">${Math.round(x.start).toLocaleString()}</td><td class="num">${Math.round(x.gain).toLocaleString()}</td><td class="num">${Math.round(x.net).toLocaleString()}</td><td class="num"><strong>${Math.round(x.bal).toLocaleString()}</strong></td></tr>`
+    ).join('');
+    renderChart('adl', 'adlChart', {
+      type: 'line',
+      data: {
+        labels: adlRows.map(x => x.y + '年'),
+        datasets: [{ label: '期末残高（万円）', data: adlRows.map(x => Math.round(x.bal)), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, borderWidth: 2, pointRadius: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v.toLocaleString() + '万' } } } }
+    });
+  }
+  document.getElementById('adlCalcBtn')?.addEventListener('click', runAssetDrawdown);
+  document.getElementById('adlCsvBtn')?.addEventListener('click', () => {
+    if (!adlRows.length) return;
+    const lines = ['year,start,gain,net,end', ...adlRows.map(x => [x.y, x.start.toFixed(1), x.gain.toFixed(1), x.net.toFixed(1), x.bal.toFixed(1)].join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'asset-drawdown.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  // ===== 8. 世界26通貨 為替レート一覧 =====
+  const FF_CURRENCIES = [
+    { code:'USD',name:'米ドル',group:'major' },{ code:'EUR',name:'ユーロ',group:'major' },{ code:'GBP',name:'英ポンド',group:'major' },
+    { code:'CHF',name:'スイスフラン',group:'major' },{ code:'CAD',name:'カナダドル',group:'major' },{ code:'AUD',name:'豪ドル',group:'asia' },
+    { code:'NZD',name:'NZドル',group:'asia' },{ code:'CNY',name:'人民元',group:'asia' },{ code:'HKD',name:'香港ドル',group:'asia' },
+    { code:'TWD',name:'台湾ドル',group:'asia' },{ code:'KRW',name:'韓国ウォン',group:'asia' },{ code:'SGD',name:'シンガポールドル',group:'asia' },
+    { code:'THB',name:'タイバーツ',group:'asia' },{ code:'MYR',name:'マレーシアリンギット',group:'asia' },{ code:'IDR',name:'インドネシアルピア',group:'asia' },
+    { code:'PHP',name:'フィリピンペソ',group:'asia' },{ code:'VND',name:'ベトナムドン',group:'asia' },{ code:'INR',name:'インドルピー',group:'asia' },
+    { code:'SEK',name:'スウェーデンクローナ',group:'other' },{ code:'NOK',name:'ノルウェークローネ',group:'other' },{ code:'TRY',name:'トルコリラ',group:'other' },
+    { code:'ZAR',name:'南アフリカランド',group:'other' },{ code:'MXN',name:'メキシコペソ',group:'other' },{ code:'BRL',name:'ブラジルレアル',group:'other' },
+    { code:'AED',name:'UAEディルハム',group:'other' },{ code:'SAR',name:'サウジリヤル',group:'other' }
+  ];
+  let ffWfxRows = [];
+  const fmtFfJpy = v => !Number.isFinite(v) ? '-' : (v >= 10 ? '¥' + v.toFixed(2) : v >= 1 ? '¥' + v.toFixed(3) : '¥' + v.toFixed(4));
+  function renderFfWfxTable() {
+    const q = (document.getElementById('ffWfxFilter')?.value || '').trim().toLowerCase();
+    const g = document.getElementById('ffWfxGroup')?.value || 'all';
+    const f = ffWfxRows.filter(r => (g === 'all' || r.group === g) && (!q || r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+    document.getElementById('ffWfxBody').innerHTML = f.length
+      ? f.map(r => `<tr><td><strong>${r.code}</strong></td><td>${r.name}</td><td class="muted">${r.group === 'major' ? '主要' : r.group === 'asia' ? 'アジア・豪州' : '欧州・米州・他'}</td><td class="num"><strong>${fmtFfJpy(r.jpy)}</strong></td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">該当する通貨がありません。</td></tr>';
+  }
+  async function fetchFfWorldFx() {
+    const st = document.getElementById('ffWfxStatus');
+    st.textContent = '取得中...';
+    try {
+      const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/JPY', 7000);
+      const d = await res.json();
+      ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+      st.textContent = `er-api (${ffWfxRows.length}通貨)`;
+      renderFfWfxTable();
+    } catch (_) {
+      try {
+        const codes = FF_CURRENCIES.map(m => m.code).join(',');
+        const res = await fetchWithTimeout(`https://api.frankfurter.app/latest?from=JPY&to=${codes}`, 7000);
+        const d = await res.json();
+        ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+        st.textContent = `Frankfurter (${ffWfxRows.length}通貨)`;
+        renderFfWfxTable();
+      } catch (e) {
+        st.textContent = '取得失敗';
+      }
+    }
+  }
+  document.getElementById('ffWfxRefreshBtn')?.addEventListener('click', fetchFfWorldFx);
+  document.getElementById('ffWfxFilter')?.addEventListener('input', renderFfWfxTable);
+  document.getElementById('ffWfxGroup')?.addEventListener('change', renderFfWfxTable);
+  document.getElementById('ffWfxCsvBtn')?.addEventListener('click', () => {
+    if (!ffWfxRows.length) return;
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['code','name','group','jpy_per_unit'].join(','), ...ffWfxRows.map(r => [r.code,r.name,r.group,r.jpy].map(q).join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'world-fx-jpy.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  recalcFxFromTtm();
         liveCount++;
       }
 
@@ -1420,6 +1777,8 @@ window.addEventListener('error', function(e) {
     if (toolId === 'lump') renderLumpDca();
     if (toolId === 'watch') renderWatch();
     if (toolId === 'ttm') renderTtmHistory();
+    if (toolId === 'drawdownlab') runAssetDrawdown();
+    if (toolId === 'worldfx' && !ffWfxRows.length) fetchFfWorldFx();
   }
 
   document.getElementById('toolNav').addEventListener('click', e => {
@@ -2382,6 +2741,103 @@ window.addEventListener('error', function(e) {
       if (o.navs && typeof o.navs === 'object') { customNavs = o.navs; safeSetStorage(NAV_STORAGE_KEY, customNavs); }
       renderForecastCards();
     } catch (_) { alert('読み込めませんでした。'); }
+  });
+
+
+  // ===== 7. 資産形成・取り崩しシミュレーター（asset-drawdown-lab統合） =====
+  let adlRows = [];
+  function runAssetDrawdown() {
+    let bal = Number(document.getElementById('adlInit')?.value) || 0;
+    const add = Number(document.getElementById('adlAdd')?.value) || 0;
+    const draw = Number(document.getElementById('adlDraw')?.value) || 0;
+    const r = (Number(document.getElementById('adlRet')?.value) || 0) / 100;
+    const divR = (Number(document.getElementById('adlDiv')?.value) || 0) / 100;
+    const yrs = Math.max(1, Math.min(50, Number(document.getElementById('adlYears')?.value) || 25));
+    adlRows = [];
+    let deplete = 'なし';
+    for (let y = 1; y <= yrs; y++) {
+      const start = bal, gain = start * r, net = add - draw;
+      bal = Math.max(0, start + gain + net);
+      adlRows.push({ y, start, gain, net, bal });
+      if (bal <= 0 && deplete === 'なし') deplete = y + '年目';
+    }
+    const last = adlRows[adlRows.length - 1];
+    document.getElementById('adlEndVal').textContent = Math.round(last.bal).toLocaleString() + '万円';
+    document.getElementById('adlEndDiv').textContent = (last.bal * divR).toFixed(1) + '万円';
+    document.getElementById('adlDepleteVal').textContent = deplete;
+    document.getElementById('adlTbody').innerHTML = adlRows.map(x =>
+      `<tr><td>${x.y}年目</td><td class="num">${Math.round(x.start).toLocaleString()}</td><td class="num">${Math.round(x.gain).toLocaleString()}</td><td class="num">${Math.round(x.net).toLocaleString()}</td><td class="num"><strong>${Math.round(x.bal).toLocaleString()}</strong></td></tr>`
+    ).join('');
+    renderChart('adl', 'adlChart', {
+      type: 'line',
+      data: {
+        labels: adlRows.map(x => x.y + '年'),
+        datasets: [{ label: '期末残高（万円）', data: adlRows.map(x => Math.round(x.bal)), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', fill: true, borderWidth: 2, pointRadius: 1 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v.toLocaleString() + '万' } } } }
+    });
+  }
+  document.getElementById('adlCalcBtn')?.addEventListener('click', runAssetDrawdown);
+  document.getElementById('adlCsvBtn')?.addEventListener('click', () => {
+    if (!adlRows.length) return;
+    const lines = ['year,start,gain,net,end', ...adlRows.map(x => [x.y, x.start.toFixed(1), x.gain.toFixed(1), x.net.toFixed(1), x.bal.toFixed(1)].join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'asset-drawdown.csv'; a.click(); URL.revokeObjectURL(u);
+  });
+
+  // ===== 8. 世界26通貨 為替レート一覧 =====
+  const FF_CURRENCIES = [
+    { code:'USD',name:'米ドル',group:'major' },{ code:'EUR',name:'ユーロ',group:'major' },{ code:'GBP',name:'英ポンド',group:'major' },
+    { code:'CHF',name:'スイスフラン',group:'major' },{ code:'CAD',name:'カナダドル',group:'major' },{ code:'AUD',name:'豪ドル',group:'asia' },
+    { code:'NZD',name:'NZドル',group:'asia' },{ code:'CNY',name:'人民元',group:'asia' },{ code:'HKD',name:'香港ドル',group:'asia' },
+    { code:'TWD',name:'台湾ドル',group:'asia' },{ code:'KRW',name:'韓国ウォン',group:'asia' },{ code:'SGD',name:'シンガポールドル',group:'asia' },
+    { code:'THB',name:'タイバーツ',group:'asia' },{ code:'MYR',name:'マレーシアリンギット',group:'asia' },{ code:'IDR',name:'インドネシアルピア',group:'asia' },
+    { code:'PHP',name:'フィリピンペソ',group:'asia' },{ code:'VND',name:'ベトナムドン',group:'asia' },{ code:'INR',name:'インドルピー',group:'asia' },
+    { code:'SEK',name:'スウェーデンクローナ',group:'other' },{ code:'NOK',name:'ノルウェークローネ',group:'other' },{ code:'TRY',name:'トルコリラ',group:'other' },
+    { code:'ZAR',name:'南アフリカランド',group:'other' },{ code:'MXN',name:'メキシコペソ',group:'other' },{ code:'BRL',name:'ブラジルレアル',group:'other' },
+    { code:'AED',name:'UAEディルハム',group:'other' },{ code:'SAR',name:'サウジリヤル',group:'other' }
+  ];
+  let ffWfxRows = [];
+  const fmtFfJpy = v => !Number.isFinite(v) ? '-' : (v >= 10 ? '¥' + v.toFixed(2) : v >= 1 ? '¥' + v.toFixed(3) : '¥' + v.toFixed(4));
+  function renderFfWfxTable() {
+    const q = (document.getElementById('ffWfxFilter')?.value || '').trim().toLowerCase();
+    const g = document.getElementById('ffWfxGroup')?.value || 'all';
+    const f = ffWfxRows.filter(r => (g === 'all' || r.group === g) && (!q || r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+    document.getElementById('ffWfxBody').innerHTML = f.length
+      ? f.map(r => `<tr><td><strong>${r.code}</strong></td><td>${r.name}</td><td class="muted">${r.group === 'major' ? '主要' : r.group === 'asia' ? 'アジア・豪州' : '欧州・米州・他'}</td><td class="num"><strong>${fmtFfJpy(r.jpy)}</strong></td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">該当する通貨がありません。</td></tr>';
+  }
+  async function fetchFfWorldFx() {
+    const st = document.getElementById('ffWfxStatus');
+    st.textContent = '取得中...';
+    try {
+      const res = await fetchWithTimeout('https://open.er-api.com/v6/latest/JPY', 7000);
+      const d = await res.json();
+      ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+      st.textContent = `er-api (${ffWfxRows.length}通貨)`;
+      renderFfWfxTable();
+    } catch (_) {
+      try {
+        const codes = FF_CURRENCIES.map(m => m.code).join(',');
+        const res = await fetchWithTimeout(`https://api.frankfurter.app/latest?from=JPY&to=${codes}`, 7000);
+        const d = await res.json();
+        ffWfxRows = FF_CURRENCIES.map(m => { const p = Number((d.rates || {})[m.code]); return { ...m, jpy: p > 0 ? 1 / p : NaN }; }).filter(x => Number.isFinite(x.jpy));
+        st.textContent = `Frankfurter (${ffWfxRows.length}通貨)`;
+        renderFfWfxTable();
+      } catch (e) {
+        st.textContent = '取得失敗';
+      }
+    }
+  }
+  document.getElementById('ffWfxRefreshBtn')?.addEventListener('click', fetchFfWorldFx);
+  document.getElementById('ffWfxFilter')?.addEventListener('input', renderFfWfxTable);
+  document.getElementById('ffWfxGroup')?.addEventListener('change', renderFfWfxTable);
+  document.getElementById('ffWfxCsvBtn')?.addEventListener('click', () => {
+    if (!ffWfxRows.length) return;
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['code','name','group','jpy_per_unit'].join(','), ...ffWfxRows.map(r => [r.code,r.name,r.group,r.jpy].map(q).join(','))];
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = 'world-fx-jpy.csv'; a.click(); URL.revokeObjectURL(u);
   });
 
   recalcFxFromTtm();
