@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naochan AI アナリスト Pro v5（APIキー簡単取込・クレジット消費表示・取説内蔵版）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif;
+      margin: 0; padding: 16px; background: #0b1120; color: #f8fafc;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .header-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge { font-size: 0.72rem; background: #059669; color: #fff; padding: 3px 9px; border-radius: 999px; }
+    .sub { font-size: 0.84rem; color: #94a3b8; }
+    .card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+      padding: 14px; margin-bottom: 14px; transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .card.drag-over {
+      border-color: #38bdf8; border-style: dashed; background: #1e3a5f;
+    }
+    .grid-top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; align-items: end; }
+    .grid-main { display: grid; grid-template-columns: 1fr 1.1fr; gap: 14px; }
+    .credit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+    @media (max-width: 820px) {
+      .grid-top, .grid-main { grid-template-columns: 1fr; }
+      .credit-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-box {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 0.74rem; color: #94a3b8; margin-bottom: 4px; }
+    .stat-val { font-size: 1.15rem; font-weight: 700; color: #f8fafc; }
+    .stat-val.green { color: #34d399; }
+    .stat-val.amber { color: #fbbf24; }
+    .stat-val.blue { color: #60a5fa; }
+    .progress-wrap {
+      width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden;
+      border: 1px solid #334155; margin: 6px 0 8px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #3b82f6);
+      transition: width 0.3s ease;
+    }
+    .credit-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: #cbd5e1;
+    }
+    .credit-controls input {
+      width: 96px; padding: 4px 6px; font-size: 0.82rem; display: inline-block;
+    }
+    label { display: block; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border-radius: 6px;
+      border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.92rem;
+    }
+    .key-input-row { display: flex; gap: 6px; align-items: center; }
+    .key-actions {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center;
+    }
+    .key-hint {
+      font-size: 0.74rem; color: #94a3b8; margin-top: 6px;
+    }
+    .key-status {
+      font-size: 0.8rem; margin-top: 8px; padding: 7px 10px; border-radius: 6px;
+      background: #0f172a; border: 1px solid #334155; color: #93c5fd;
+    }
+    .key-status.ok { color: #34d399; border-color: #059669; }
+    .key-status.err { color: #f87171; border-color: #dc2626; }
+    .toggle-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 10px;
+      background: #0f172a; padding: 8px 12px; border-radius: 6px; border: 1px solid #334155;
+      font-size: 0.88rem;
+    }
+    .toggle-row input[type="checkbox"] { width: auto; transform: scale(1.2); cursor: pointer; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+    button {
+      padding: 8px 12px; border: 0; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.85rem; color: #fff; background: #2563eb;
+      white-space: nowrap;
+    }
+    button:hover { background: #1d4ed8; }
+    button.sub-btn { background: #334155; font-size: 0.78rem; padding: 6px 10px; }
+    button.sub-btn:hover { background: #475569; }
+    button.test-btn { background: #0284c7; font-size: 0.78rem; padding: 6px 10px; }
+    button.test-btn:hover { background: #0369a1; }
+    button.danger-btn { background: #7f1d1d; font-size: 0.78rem; padding: 6px 10px; }
+    button.danger-btn:hover { background: #991b1b; }
+    button.manual-btn { background: #4f46e5; font-size: 0.86rem; padding: 9px 14px; }
+    button.manual-btn:hover { background: #4338ca; }
+    button.run { width: 100%; margin-top: 10px; padding: 12px; font-size: 1rem; background: #059669; }
+    button.run:hover { background: #047857; }
+    .drop-box {
+      border: 1px dashed #64748b; border-radius: 8px; padding: 12px;
+      background: #0f172a; margin-top: 10px; font-size: 0.84rem; color: #cbd5e1;
+    }
+    #output {
+      white-space: pre-wrap; background: #0f172a; border: 1px solid #334155;
+      border-radius: 6px; padding: 14px; min-height: 290px; max-height: 520px; overflow-y: auto;
+      line-height: 1.65; font-size: 0.94rem;
+    }
+    .meta {
+      font-size: 0.8rem; color: #93c5fd; margin-top: 8px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      background: #0f172a; padding: 6px 10px; border-radius: 6px; border: 1px solid #334155;
+    }
+    .sources { margin-top: 8px; font-size: 0.8rem; color: #cbd5e1; }
+    .sources a { color: #38bdf8; text-decoration: none; margin-right: 10px; }
+    .sources a:hover { text-decoration: underline; }
+    .manual-link {
+      font-size: 0.78rem; color: #38bdf8; text-decoration: none; margin-left: auto;
+    }
+    .manual-link:hover { text-decoration: underline; }
+
+    /* 利用履歴テーブル */
+    .log-list {
+      margin-top: 10px; max-height: 140px; overflow-y: auto;
+      background: #0f172a; border: 1px solid #334155; border-radius: 6px;
+      font-size: 0.78rem; padding: 6px 10px;
+    }
+    .log-item {
+      display: flex; justify-content: space-between; gap: 8px; padding: 4px 0;
+      border-bottom: 1px solid #1e293b; color: #cbd5e1;
+    }
+    .log-item:last-child { border-bottom: none; }
+
+    /* 取扱説明書モーダル */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #1e293b; border: 1px solid #475569; border-radius: 12px;
+      max-width: 820px; width: 100%; max-height: 86vh; overflow-y: auto;
+      padding: 20px 22px; color: #f8fafc; line-height: 1.65;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.15rem; }
+    .manual-section { margin-bottom: 16px; }
+    .manual-section h3 {
+      font-size: 0.98rem; color: #38bdf8; margin: 0 0 6px;
+      border-left: 3px solid #38bdf8; padding-left: 8px;
+    }
+    .manual-section ol, .manual-section ul { margin: 4px 0 0; padding-left: 20px; font-size: 0.9rem; color: #e2e8f0; }
+    .manual-section li { margin-bottom: 6px; }
+    .manual-section code {
+      background: #0f172a; padding: 1px 6px; border-radius: 4px; color: #93c5fd; font-size: 0.85em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-row">
+      <div>
+        <h1>
+          Naochan AI アナリスト Pro v5
+          <span class="badge">APIキー簡単取込（D&amp;D・自動抽出） / クレジット消費表示 / 取説内蔵</span>
+        </h1>
+        <div class="sub">
+          APIキーのドラッグ＆ドロップ取込・自動抽出・ブックマークURL生成・クレジット消費量トラッカーをまとめた Google Cloud クレジット活用ツールです。
+        </div>
+      </div>
+      <button class="manual-btn" onclick="openManual()">📖 取扱説明書</button>
+    </div>
+
+    <!-- クレジット消費ダッシュボード -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <label style="margin:0;color:#f8fafc;">💳 Google Cloud クレジット消費トラッカー（アプリ内概算）</label>
+        <div class="credit-controls">
+          <span>初期クレジット(円): <input id="budgetInput" type="number" step="1" value="1593" /></span>
+          <span>為替(円/$): <input id="fxInput" type="number" step="0.1" value="159.3" /></span>
+          <button class="sub-btn" onclick="saveCreditSettings()">設定反映</button>
+          <button class="danger-btn" onclick="resetCreditUsage()">消費リセット</button>
+          <a class="manual-link" href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">↗ 公式残高を確認</a>
+        </div>
+      </div>
+
+      <div class="credit-grid">
+        <div class="stat-box">
+          <div class="stat-label">今回の消費（概算）</div>
+          <div id="lastCostVal" class="stat-val blue">¥0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">累計クレジット消費（概算）</div>
+          <div id="totalCostVal" class="stat-val amber">¥0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">残りクレジット目安</div>
+          <div id="remainCostVal" class="stat-val green">¥1,593.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">累計実行回数 / 消費率</div>
+          <div id="usageCountVal" class="stat-val">0回 (0.0%)</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div id="creditBar" class="progress-bar"></div>
+      </div>
+      <div style="font-size:0.75rem;color:#94a3b8;">
+        ※ この金額は API 応答のトークン数（<code>usageMetadata</code>）と Google 検索利用有無から算出した<strong>参考概算値</strong>です。実際の請求・確定残高は Google Cloud コンソールの「お支払い → クレジット」で確認してください。
+      </div>
+
+      <div id="usageLog" class="log-list">
+        <div style="color:#64748b;">まだ実行履歴はありません。分析や接続テストを実行すると、ここに1回ごとの消費金額が記録されます。</div>
+      </div>
+    </div>
+
+    <!-- APIキー設定（D&D・自動抽出・簡単取込版） -->
+    <div id="keyCard" class="card">
+      <div class="grid-top">
+        <div>
+          <label for="apiKey">Gemini API キー（AI Studio で発行 / .env・メモ丸ごと貼付OK）</label>
+          <div class="key-input-row">
+            <input id="apiKey" type="password" placeholder="AIza... を貼付（またはこの枠へ .txt / .env をドロップ）" />
+            <button class="sub-btn" onclick="toggleKeyVisibility()" id="eyeBtn" title="表示/非表示">表示</button>
+            <button onclick="saveKey()">保存</button>
+          </div>
+        </div>
+        <div>
+          <label for="modelSelect">使用モデル</label>
+          <select id="modelSelect">
+            <option value="gemini-3.8-flash">gemini-3.8-flash（主力・高速＆高精度）</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（最安・大量処理向け）</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ワンクリック取込・管理バー -->
+      <div class="key-actions">
+        <button class="sub-btn" onclick="pasteKey()">📋 クリップボード貼付</button>
+        <button class="sub-btn" onclick="triggerKeyFile()">📂 ファイル読込 (.txt/.env/.json)</button>
+        <input id="keyFileInput" type="file" accept=".txt,.env,.json" style="display:none;" />
+        <button class="sub-btn" onclick="copyBookmarkUrl()">🔗 取込URLをコピー</button>
+        <button class="test-btn" onclick="testConnection()">🔌 接続テスト</button>
+        <button class="danger-btn" onclick="clearKey()">🗑 キー消去</button>
+        <a class="manual-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">↗ AI Studio でキーを取得</a>
+      </div>
+      <div class="key-hint">
+        💡 ヒント: <code>GEMINI_API_KEY="AIza..."</code> のような行を丸ごと貼り付けても、このカード上へファイルをドラッグ＆ドロップしても、<code>AIza...</code> だけを自動抽出・保存します。
+      </div>
+
+      <div id="keyStatus" class="key-status">
+        状態: キー未設定（貼付・ファイル読込・ドラッグ＆ドロップ・URLパラメータ <code>?key=AIza...</code> のいずれかで設定できます）
+      </div>
+    </div>
+
+    <!-- メイン画面 -->
+    <div class="grid-main">
+      <!-- 左：入力 -->
+      <div class="card">
+        <label>ワンクリック定型プロンプト（クリックで入力）</label>
+        <div class="preset-row">
+          <button class="sub-btn" onclick="setPreset('market')">📈 本日の市場・為替ニュース解説</button>
+          <button class="sub-btn" onclick="setPreset('file')">📄 添付PDF/画像を要約＆要点3つ</button>
+          <button class="sub-btn" onclick="setPreset('lang')">🌏 英語＆中国語（ピンイン付）教材化</button>
+          <button class="sub-btn" onclick="setPreset('slide')">🎬 YouTube解説スライド台本化</button>
+        </div>
+
+        <label for="prompt">指示（プロンプト）</label>
+        <textarea id="prompt" rows="6">最新の S&P500、日経225、USD/JPY の動向と、今週注目すべき経済ニュースを3つ、初心者にも分かりやすく箇条書きで解説してください。</textarea>
+
+        <div class="toggle-row">
+          <input id="useSearch" type="checkbox" checked />
+          <label for="useSearch" style="margin:0;cursor:pointer;color:#f8fafc;">
+            <strong>Google 検索グラウンディングをONにする</strong>（最新情報をリアルタイムで裏取り）
+          </label>
+        </div>
+
+        <div class="drop-box">
+          <label for="fileInput" style="margin-bottom:6px;">マルチモーダル添付（PDF / 画像 / 音声ファイル：1ファイル最大15MB目安）</label>
+          <input id="fileInput" type="file" accept="application/pdf,image/*,audio/*" />
+          <div id="fileInfo" style="margin-top:6px;color:#94a3b8;">未選択（テキストのみでも実行できます）</div>
+        </div>
+
+        <button class="run" onclick="runAnalysis()">分析を実行する（クレジット枠で処理）</button>
+      </div>
+
+      <!-- 右：出力 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <label style="margin:0;">AI 分析レポート</label>
+          <button class="sub-btn" onclick="copyOutput()">結果をコピー</button>
+        </div>
+        <div id="output">ここに最新の検索裏取り結果や、PDF・画像・音声の解析結果が表示されます。</div>
+        <div id="meta" class="meta">消費情報: まだ実行されていません。</div>
+        <div id="sources" class="sources"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 取扱説明書モーダル -->
+  <div id="manualModal" class="modal-backdrop" onclick="if(event.target === this) closeManual()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>📖 取扱説明書：Naochan AI アナリスト Pro v5</h2>
+        <button class="sub-btn" onclick="closeManual()">✕ 閉じる</button>
+      </div>
+
+      <div class="manual-section">
+        <h3>1. クレジット消費量表示（トラッカー）の見方と使い方</h3>
+        <ul>
+          <li><strong>自動計測:</strong> 分析や接続テストを実行するたびに、API が返す <code>usageMetadata</code>（入力・出力トークン数）から概算コスト（円）を計算し、<strong>「今回の消費」「累計クレジット消費」「残りクレジット目安」「消費率プログレスバー」</strong>へ自動反映します。</li>
+          <li><strong>初期設定・為替レートの変更:</strong> 初期クレジット額（デフォルト <code>¥1,593</code>）やドル円換算レートは上部の入力欄から変更し、<strong>「設定反映」</strong> を押すと即座に再計算されます。</li>
+          <li><strong>履歴ログ:</strong> 実行ごとの日時・モデル名・入力/出力トークン数・概算金額が直近20件までブラウザ（<code>localStorage</code>）に記録されます。</li>
+          <li><strong>リセット:</strong> 新しい月にクレジットが更新された時などは <strong>「消費リセット」</strong> を押すと累計値と履歴をゼロに戻せます。</li>
+          <li><strong>公式残高との違い:</strong> ブラウザで API を直接呼ぶ仕組み上、Google Cloud の確定残高は取得できないためアプリ内は概算値です。正確な金額は右上の <strong>「↗ 公式残高を確認」</strong> から Google Cloud コンソール（お支払い → クレジット）で見てください。</li>
+        </ul>
+      </div>
+
+      <div class="manual-section">
+        <h3>2. Gemini APIキーの取り込み方法（5パターンから選択可能）</h3>
+        <p style="margin:0 0 6px;font-size:0.86rem;color:#cbd5e1;">いずれかの方法で一度取り込めば、ブラウザの <code>localStorage</code> に自動保存され、次回からは入力不要です。どの方法も <code>GEMINI_API_KEY="AIza..."</code> のような余計な文字を自動で取り除いて <code>AIza...</code> だけを抽出します。</p>
+        <ol>
+          <li><strong>ドラッグ＆ドロップで読込（v5新機能）:</strong> PC に保存した <code>.txt</code> / <code>.env</code> / <code>.json</code> のキーファイルを、APIキー設定枠のどこでもよいのでそのままドラッグ＆ドロップすると自動で取り込み・保存します。</li>
+          <li><strong>クリップボードからワンクリック貼付:</strong> Google AI Studio でコピーした状態で、上部の <strong>「📋 クリップボード貼付」</strong> を押します。余分な文字や改行が入っていても自動抽出して保存します。</li>
+          <li><strong>ファイル選択ボタンから読込:</strong> <strong>「📂 ファイル読込 (.txt/.env/.json)」</strong> ボタンからキーファイルを選んで取り込みます。</li>
+          <li><strong>入力欄へ直接貼り付け（自動抽出・保存）:</strong> APIキー入力欄に <code>Ctrl + V</code> で貼り付けると、保存ボタンを押さなくても <code>AIza...</code> を自動抽出・保存します。右隣の <strong>「表示 / 隠す」</strong> ボタンで中身を確認できます。</li>
+          <li><strong>URLパラメータ・ブックマーク用URLコピー（v5強化）:</strong> <strong>「🔗 取込URLをコピー」</strong> を押すと <code>?key=あなたのキー</code> 付きのURLをコピーできます。ブックマークから開くだけで自動取込され、履歴に残らないようアドレスバーから <code>?key=...</code> は自動消去されます。</li>
+        </ol>
+      </div>
+
+      <div class="manual-section">
+        <h3>3. 接続テストと状態確認</h3>
+        <ul>
+          <li>キーを取り込んだら <strong>「🔌 接続テスト」</strong> ボタンを押してください。</li>
+          <li>選択中のモデル（<code>gemini-3.8-flash</code> / <code>gemini-3.5-flash-lite</code>）へテスト送信を行い、緑色で <strong>「接続成功！」</strong> と出れば準備完了です。</li>
+          <li>エラーが出た場合は、ステータスバーに表示される内容（キー誤り・残高不足・モデル名など）を確認してください。</li>
+        </ul>
+      </div>
+
+      <div class="manual-section">
+        <h3>4. 基本の使い方</h3>
+        <ul>
+          <li><strong>定型プロンプト:</strong> 上部の4つのボタン（市場・為替ニュース解説 / 添付PDF・画像要約 / 英語＆中国語教材化 / YouTubeスライド台本化）を押すと、目的に合わせた指示文が自動入力されます。</li>
+          <li><strong>Google 検索グラウンディング:</strong> チェックをONにすると、最新の Web 情報・ニュースをリアルタイムで裏取りし、回答の下に参照元リンクを表示します。</li>
+          <li><strong>マルチモーダル添付:</strong> PDF・画像・音声ファイル（目安15MB以内）を選んで実行できます。</li>
+          <li><strong>モデル切替:</strong> 精度と速度を重視するなら <code>gemini-3.8-flash</code>、大量処理やコスト節約を重視するなら <code>gemini-3.5-flash-lite</code> を選択してください。</li>
+        </ul>
+      </div>
+
+      <div class="manual-section" style="margin-bottom:0;">
+        <h3>5. 安全に使うための注意点</h3>
+        <ul>
+          <li><strong>キーの保管:</strong> APIキーは HTML ファイル本体には書き込まず、ブラウザ内（<code>localStorage</code>）にのみ保存されます。共有 PC を使った後は <strong>「🗑 キー消去」</strong> を押してください。</li>
+          <li><strong>GitHub Pages で公開する場合:</strong> そのまま公開してもリポジトリにキーは含まれませんが、<strong>「🔗 取込URLをコピー」</strong> で作成した <code>?key=...</code> 付きリンク自体は他人に共有しないよう注意してください。</li>
+          <li><strong>課金・クレジット管理:</strong> 有料枠のクレジットを使う場合、Google AI Studio の Prepay（前払い）残高が 0 になっていないか、Google Cloud コンソールの「お支払い → クレジット」で残高があるかを定期的に確認してください。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gcp_pro_gemini_key';
+    const USAGE_KEY = 'gcp_pro_usage_data_v4';
+
+    // 100万トークンあたりの概算単価（USD、目安）
+    const MODEL_PRICING = {
+      'gemini-3.8-flash': { inPer1M: 0.30, outPer1M: 2.50 },
+      'gemini-3.5-flash-lite': { inPer1M: 0.10, outPer1M: 0.40 }
+    };
+
+    // テキストから Gemini API キー(AIza...)を自動抽出
+    function extractApiKey(rawText) {
+      const str = String(rawText || '');
+      const match = str.match(/AIza[0-9A-Za-z_\-]{20,}/);
+      if (match) return match[0];
+      return str.trim().split(/[\r\n]+/)[0].replace(/^.*=/, '').replace(/['"\s]/g, '');
+    }
+
+    function applyAndSaveKey(rawText, sourceLabel) {
+      const key = extractApiKey(rawText);
+      if (!key) {
+        setKeyStatus(`状態: ${sourceLabel} から有効な APIキーが見つかりませんでした。`, 'err');
+        return false;
+      }
+      document.getElementById('apiKey').value = key;
+      localStorage.setItem(STORAGE_KEY, key);
+      setKeyStatus(`状態: ${sourceLabel} からキーを取り込み・保存しました (${key.slice(0, 6)}...${key.slice(-4)})`, 'ok');
+      return true;
+    }
+
+    function loadUsageData() {
+      try {
+        const raw = localStorage.getItem(USAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { budgetJpy: 1593, fxRate: 159.3, totalJpy: 0, lastJpy: 0, count: 0, logs: [] };
+    }
+
+    function saveUsageData(d) {
+      localStorage.setItem(USAGE_KEY, JSON.stringify(d));
+    }
+
+    function estimateCostJpy(model, inTok, outTok, usedSearch, fxRate) {
+      const price = MODEL_PRICING[model] || { inPer1M: 0.30, outPer1M: 2.50 };
+      let usd = (inTok / 1000000) * price.inPer1M + (outTok / 1000000) * price.outPer1M;
+      if (usedSearch) {
+        usd += 0.005;
+      }
+      return usd * fxRate;
+    }
+
+    function formatYen(val) {
+      if (val > 0 && val < 0.01) return `¥${val.toFixed(4)}`;
+      return `¥${val.toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function renderUsageUI() {
+      const d = loadUsageData();
+      document.getElementById('budgetInput').value = d.budgetJpy;
+      document.getElementById('fxInput').value = d.fxRate;
+
+      const remain = Math.max(0, d.budgetJpy - d.totalJpy);
+      const pct = d.budgetJpy > 0 ? Math.min(100, (d.totalJpy / d.budgetJpy) * 100) : 0;
+
+      document.getElementById('lastCostVal').textContent = formatYen(d.lastJpy);
+      document.getElementById('totalCostVal').textContent = formatYen(d.totalJpy);
+      document.getElementById('remainCostVal').textContent = formatYen(remain);
+      document.getElementById('usageCountVal').textContent = `${d.count}回 (${pct.toFixed(1)}%)`;
+      document.getElementById('creditBar').style.width = `${pct}%`;
+
+      const logEl = document.getElementById('usageLog');
+      if (!d.logs || d.logs.length === 0) {
+        logEl.innerHTML = '<div style="color:#64748b;">まだ実行履歴はありません。分析や接続テストを実行すると、ここに1回ごとの消費金額が記録されます。</div>';
+        return;
+      }
+      logEl.innerHTML = d.logs.map(item =>
+        `<div class="log-item">
+          <span>${item.time} ｜ ${item.label} (${item.model})</span>
+          <span>入力 ${item.inTok.toLocaleString()} / 出力 ${item.outTok.toLocaleString()} ｜ <strong>${formatYen(item.costJpy)}</strong></span>
+        </div>`
+      ).join('');
+    }
+
+    function recordUsage(model, inTok, outTok, usedSearch, label) {
+      const d = loadUsageData();
+      const costJpy = estimateCostJpy(model, inTok, outTok, usedSearch, d.fxRate);
+      d.lastJpy = costJpy;
+      d.totalJpy += costJpy;
+      d.count += 1;
+      const now = new Date();
+      const timeStr = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      d.logs.unshift({ time: timeStr, label, model, inTok, outTok, costJpy });
+      if (d.logs.length > 20) d.logs = d.logs.slice(0, 20);
+      saveUsageData(d);
+      renderUsageUI();
+      return costJpy;
+    }
+
+    function saveCreditSettings() {
+      const d = loadUsageData();
+      const b = parseFloat(document.getElementById('budgetInput').value);
+      const fx = parseFloat(document.getElementById('fxInput').value);
+      if (!isNaN(b) && b >= 0) d.budgetJpy = b;
+      if (!isNaN(fx) && fx > 0) d.fxRate = fx;
+      saveUsageData(d);
+      renderUsageUI();
+    }
+
+    function resetCreditUsage() {
+      if (!confirm('累計クレジット消費量と履歴ログをリセットしますか？（初期クレジット額と為替設定は維持されます）')) return;
+      const d = loadUsageData();
+      d.totalJpy = 0;
+      d.lastJpy = 0;
+      d.count = 0;
+      d.logs = [];
+      saveUsageData(d);
+      renderUsageUI();
+    }
+
+    function openManual() {
+      document.getElementById('manualModal').classList.add('open');
+    }
+
+    function closeManual() {
+      document.getElementById('manualModal').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeManual();
+    });
+
+    function setKeyStatus(msg, type = '') {
+      const el = document.getElementById('keyStatus');
+      el.textContent = msg;
+      el.className = 'key-status' + (type ? ' ' + type : '');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderUsageUI();
+      const params = new URLSearchParams(window.location.search);
+      const urlKey = params.get('key');
+      if (urlKey && urlKey.trim().length > 10) {
+        if (applyAndSaveKey(urlKey, 'URLパラメータ')) {
+          params.delete('key');
+          const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+          window.history.replaceState({}, document.title, newUrl);
+          setKeyStatus('状態: URLパラメータから APIキーを取り込み・保存しました（URLからは自動消去済み）。', 'ok');
+          return;
+        }
+      }
+
+      const saved = localStorage.getItem(STORAGE_KEY) || '';
+      if (saved) {
+        document.getElementById('apiKey').value = saved;
+        const masked = saved.slice(0, 6) + '...' + saved.slice(-4);
+        setKeyStatus(`状態: 保存済みキーを読み込みました (${masked})`, 'ok');
+      }
+
+      // キー設定カード全体へのドラッグ＆ドロップ対応
+      const keyCard = document.getElementById('keyCard');
+      ['dragenter', 'dragover'].forEach(evt => {
+        keyCard.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          keyCard.classList.add('drag-over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        keyCard.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          keyCard.classList.remove('drag-over');
+        });
+      });
+      keyCard.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => applyAndSaveKey(reader.result, `ドロップ(${file.name})`);
+        reader.readAsText(file);
+      });
+    });
+
+    document.getElementById('apiKey').addEventListener('paste', () => {
+      setTimeout(() => {
+        const val = document.getElementById('apiKey').value;
+        if (val.trim()) applyAndSaveKey(val, '貼付');
+      }, 50);
+    });
+
+    function saveKey() {
+      const k = document.getElementById('apiKey').value;
+      if (!k.trim()) {
+        localStorage.removeItem(STORAGE_KEY);
+        document.getElementById('apiKey').value = '';
+        setKeyStatus('状態: キーは空のため消去しました。', '');
+        return;
+      }
+      applyAndSaveKey(k, '入力');
+    }
+
+    function clearKey() {
+      document.getElementById('apiKey').value = '';
+      localStorage.removeItem(STORAGE_KEY);
+      setKeyStatus('状態: 保存済みキーを消去しました。', '');
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('apiKey');
+      const btn = document.getElementById('eyeBtn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '隠す';
+      } else {
+        input.type = 'password';
+        btn.textContent = '表示';
+      }
+    }
+
+    async function pasteKey() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text.trim()) {
+          setKeyStatus('状態: クリップボードが空でした。', 'err');
+          return;
+        }
+        applyAndSaveKey(text, 'クリップボード');
+      } catch (err) {
+        setKeyStatus('状態: ブラウザのクリップボード許可が必要です。入力欄へ直接 Ctrl+V で貼り付けてください。', 'err');
+      }
+    }
+
+    function copyBookmarkUrl() {
+      const key = document.getElementById('apiKey').value.trim();
+      if (!key) {
+        setKeyStatus('状態: 先に APIキーを入力または取り込んでください。', 'err');
+        return;
+      }
+      const base = window.location.href.split('?')[0];
+      const url = `${base}?key=${encodeURIComponent(key)}`;
+      navigator.clipboard.writeText(url).then(() => {
+        setKeyStatus('状態: ブックマーク用の取込URLをコピーしました（他人に共有しないでください）。', 'ok');
+      }).catch(() => {
+        prompt('以下をコピーしてブックマークに保存してください（他人に共有しないでください）:', url);
+      });
+    }
+
+    function triggerKeyFile() {
+      document.getElementById('keyFileInput').click();
+    }
+
+    document.getElementById('keyFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => applyAndSaveKey(reader.result, file.name);
+      reader.readAsText(file);
+    });
+
+    async function testConnection() {
+      const key = document.getElementById('apiKey').value.trim();
+      const model = document.getElementById('modelSelect').value;
+      if (!key) {
+        setKeyStatus('状態: 先に APIキーを入力または取り込んでください。', 'err');
+        return;
+      }
+      setKeyStatus('状態: Gemini API へ接続テスト中...', '');
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: '接続テストです。「OK」とだけ返してください。' }] }] })
+          }
+        );
+        const data = await res.json();
+        if (data.error) {
+          setKeyStatus(`接続エラー: ${data.error.message}`, 'err');
+          return;
+        }
+        const usage = data.usageMetadata;
+        if (usage) {
+          recordUsage(model, usage.promptTokenCount || 0, usage.candidatesTokenCount || 0, false, '接続テスト');
+        }
+        setKeyStatus(`接続成功！ (${model} が正常に応答しました)`, 'ok');
+      } catch (err) {
+        setKeyStatus(`通信エラー: ${err.message}`, 'err');
+      }
+    }
+
+    function setPreset(type) {
+      const p = document.getElementById('prompt');
+      const s = document.getElementById('useSearch');
+      if (type === 'market') {
+        p.value = '最新の S&P500、NASDAQ100、日経225、USD/JPY の動向と、今週注目すべき経済ニュースを3つ、分かりやすく解説してください。';
+        s.checked = true;
+      } else if (type === 'file') {
+        p.value = '添付したファイル（PDF・画像・音声）の内容を読み取り、「全体の結論」「重要な数字・ポイント3つ」「次にやるべきアクション」に整理してください。';
+        s.checked = false;
+      } else if (type === 'lang') {
+        p.value = '最新の海外ニュースを1つ選び、①やさしい英語の要約、②自然で短い中国語の要約（ピンイン付き）、③日本語訳と重要単語3つ、のセットで学習教材を作ってください。';
+        s.checked = true;
+      } else if (type === 'slide') {
+        p.value = 'この内容（添付または入力テーマ）を、YouTube解説動画・PowerPointスライド（5枚構成、1枚あたりの文字数を絞った見出し＋箇条書き）と、自然な読み上げナレーション原稿に変換してください。';
+        s.checked = false;
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      document.getElementById('fileInfo').textContent = f
+        ? `選択中: ${f.name} (${(f.size / 1024).toFixed(1)} KB / ${f.type || '不明'})`
+        : '未選択（テキストのみでも実行できます）';
+    });
+
+    async function runAnalysis() {
+      const key = document.getElementById('apiKey').value.trim();
+      const model = document.getElementById('modelSelect').value;
+      const prompt = document.getElementById('prompt').value.trim();
+      const useSearch = document.getElementById('useSearch').checked;
+      const file = document.getElementById('fileInput').files[0];
+      const out = document.getElementById('output');
+      const meta = document.getElementById('meta');
+      const sourcesDiv = document.getElementById('sources');
+
+      if (!key) {
+        out.textContent = '先に Gemini API キーを入力・取込してください。';
+        return;
+      }
+
+      out.textContent = '処理中...（Google 検索やファイル解析を有効にしている場合は10〜20秒ほどかかります）';
+      meta.textContent = '消費情報: 集計中...';
+      sourcesDiv.innerHTML = '';
+
+      try {
+        const parts = [{ text: prompt }];
+        if (file) {
+          const b64 = await fileToBase64(file);
+          parts.push({
+            inlineData: {
+              mimeType: file.type || 'application/octet-stream',
+              data: b64
+            }
+          });
+        }
+
+        const body = { contents: [{ parts }] };
+        if (useSearch) {
+          body.tools = [{ google_search: {} }];
+        }
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          }
+        );
+
+        const data = await res.json();
+        if (data.error) {
+          out.textContent = `エラー: ${data.error.message}\n（モデル名・APIキー・前払い残高の状態を確認してください）`;
+          meta.textContent = '消費情報: エラーのため集計なし';
+          return;
+        }
+
+        const candidate = data.candidates?.[0];
+        const text = candidate?.content?.parts?.map(p => p.text || '').join('\n') || '応答を取得できませんでした。';
+        out.textContent = text;
+
+        const usage = data.usageMetadata;
+        if (usage) {
+          const inTok = usage.promptTokenCount || 0;
+          const outTok = usage.candidatesTokenCount || 0;
+          const costJpy = recordUsage(model, inTok, outTok, useSearch, useSearch ? '検索付分析' : '分析');
+          meta.innerHTML = `<span>モデル: ${model}</span><span>入力 ${inTok.toLocaleString()} / 出力 ${outTok.toLocaleString()} tok</span><span>今回概算: <strong>${formatYen(costJpy)}</strong></span>`;
+        } else {
+          meta.textContent = '消費情報: usageMetadata なし';
+        }
+
+        const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+        const webLinks = chunks.filter(c => c.web && c.web.uri).slice(0, 6);
+        if (webLinks.length > 0) {
+          sourcesDiv.innerHTML = '<strong>参照元:</strong> ' + webLinks
+            .map(c => `<a href="${c.web.uri}" target="_blank" rel="noopener">${c.web.title || 'リンク'}</a>`)
+            .join('');
+        }
+      } catch (err) {
+        out.textContent = `通信エラー: ${err.message}`;
+        meta.textContent = '消費情報: 通信エラーのため集計なし';
+      }
+    }
+
+    function copyOutput() {
+      navigator.clipboard.writeText(document.getElementById('output').textContent);
+      alert('レポートをコピーしました。');
+    }
+  </script>
+</body>
+</html>

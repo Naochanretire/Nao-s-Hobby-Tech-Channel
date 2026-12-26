@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Cloud クレジット管理＆AIスタジオ活用ダッシュボード</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            gcp: {
+              bg: '#0b0f19',
+              surface: '#111827',
+              card: '#1f2937',
+              border: '#374151',
+              blue: '#4285F4',
+              green: '#34A853',
+              yellow: '#FBBC04',
+              red: '#EA4335'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #f3f4f6;
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    /* Custom scrollbar for dark mode */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4b5563;
+    }
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #374151;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4285F4;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(66, 133, 244, 0.6);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .tab-active {
+      background-color: rgba(66, 133, 244, 0.15);
+      color: #60a5fa;
+      border-bottom: 2px solid #4285F4;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-gcp-surface border-b border-gcp-border sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-gcp-blue via-gcp-green to-gcp-yellow flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-cloud text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            Google Cloud クレジット管理ダッシュボード
+          </h1>
+          <p class="text-xs text-gray-400 hidden sm:block">Google Developer Program 特典・AI Studio (Gemini API) 活用ツール</p>
+        </div>
+      </div>
+
+      <!-- Status Pill -->
+      <div class="flex items-center space-x-3">
+        <span class="hidden md:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-2 h-2 mr-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          My Billing Account 連携中（管理用）
+        </span>
+        <button id="openSettingsBtn" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition" title="クレジット初期設定を変更">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 overflow-x-auto">
+      <button data-tab="tracker" class="tab-btn tab-active px-4 py-3 text-sm font-medium whitespace-nowrap flex items-center space-x-2 transition rounded-t-lg">
+        <i class="fa-solid fa-wallet"></i>
+        <span>残高＆期限トラッカー</span>
+      </button>
+      <button data-tab="simulator" class="tab-btn px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200 whitespace-nowrap flex items-center space-x-2 transition rounded-t-lg">
+        <i class="fa-solid fa-calculator"></i>
+        <span>用途別コスト試算</span>
+      </button>
+      <button data-tab="gemini" class="tab-btn px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200 whitespace-nowrap flex items-center space-x-2 transition rounded-t-lg">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>Gemini API テスト</span>
+      </button>
+      <button data-tab="checklist" class="tab-btn px-4 py-3 text-sm font-medium text-gray-400 hover:text-gray-200 whitespace-nowrap flex items-center space-x-2 transition rounded-t-lg">
+        <i class="fa-solid fa-list-check"></i>
+        <span>チェックリスト＆リンク集</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+      <div class="bg-gray-800 border border-gray-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-gcp-green text-lg"></i>
+        <span id="toastMsg" class="text-sm font-medium">保存しました</span>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: クレジット残高＆期限トラッカー      -->
+    <!-- ========================================== -->
+    <section id="tab-tracker" class="tab-panel fade-in space-y-6">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Remaining Balance -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">現在のクレジット残高</span>
+            <i class="fa-solid fa-coins text-gcp-yellow"></i>
+          </div>
+          <div class="flex items-baseline space-x-2">
+            <span id="kpiRemaining" class="text-3xl font-bold text-white">¥1,593.00</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">
+            初期付与額: <span id="kpiInitial" class="text-gray-200 font-medium">¥1,593.00</span>
+          </p>
+        </div>
+
+        <!-- Used Amount -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">累計利用額 / 予定額</span>
+            <i class="fa-solid fa-chart-pie text-gcp-blue"></i>
+          </div>
+          <div class="flex items-baseline space-x-2">
+            <span id="kpiUsed" class="text-3xl font-bold text-white">¥0.00</span>
+            <span id="kpiUsageRate" class="text-sm font-semibold text-gcp-blue">0.0%</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">
+            登録ログ件数: <span id="kpiLogCount" class="text-gray-200 font-medium">0件</span>
+          </p>
+        </div>
+
+        <!-- Days Remaining -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">有効期限まで残り</span>
+            <i class="fa-regular fa-calendar-check text-gcp-green"></i>
+          </div>
+          <div class="flex items-baseline space-x-2">
+            <span id="kpiDaysLeft" class="text-3xl font-bold text-white">360</span>
+            <span class="text-sm text-gray-400">日</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">
+            <span id="kpiStartDate">2026-12-21</span> 〜 <span id="kpiEndDate">2027-12-21</span>
+          </p>
+        </div>
+
+        <!-- Monthly Reference -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">1日あたり目安予算</span>
+            <i class="fa-solid fa-gauge-high text-purple-400"></i>
+          </div>
+          <div class="flex items-baseline space-x-2">
+            <span id="kpiDailyBudget" class="text-3xl font-bold text-white">¥4.42</span>
+            <span class="text-sm text-gray-400">/ 日</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-2">
+            月次特典($10相当)を無駄なく消化
+          </p>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-white">クレジット消化率プログレスバー</h2>
+          <span id="progressStatusBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+            余裕あり
+          </span>
+        </div>
+        <div class="w-full h-4 bg-gray-800 rounded-full overflow-hidden p-0.5">
+          <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-gcp-blue to-gcp-green transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-xs text-gray-400 mt-2">
+          <span>¥0</span>
+          <span>50% (<span id="halfAmount">¥796.50</span>)</span>
+          <span id="fullAmount">¥1,593.00</span>
+        </div>
+      </div>
+
+      <!-- Grid: Add Log Form + Logs Table -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Add Usage Log Form -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg h-fit">
+          <h3 class="text-base font-bold text-white mb-4 flex items-center space-x-2">
+            <i class="fa-solid fa-plus-circle text-gcp-blue"></i>
+            <span>利用ログ・予定を追加</span>
+          </h3>
+          <form id="logForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-gray-300 mb-1">サービス名</label>
+              <select id="logService" required class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gcp-blue">
+                <option value="Gemini API">Gemini API (AI Studio)</option>
+                <option value="Vertex AI">Vertex AI</option>
+                <option value="Cloud Run">Cloud Run</option>
+                <option value="Google Maps API">Google Maps API</option>
+                <option value="Firebase / BigQuery">Firebase / BigQuery</option>
+                <option value="その他GCP">その他 Google Cloud</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-gray-300 mb-1">金額 (円)</label>
+                <input id="logAmount" type="number" step="0.01" min="0.01" required placeholder="例: 150" class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gcp-blue">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-gray-300 mb-1">日付</label>
+                <input id="logDate" type="date" required class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gcp-blue">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-300 mb-1">メモ（任意）</label>
+              <input id="logMemo" type="text" placeholder="例: gemini-2.5-flash 検証用" class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gcp-blue">
+            </div>
+            <button type="submit" class="w-full bg-gcp-blue hover:bg-blue-600 text-white font-semibold py-2.5 rounded-xl transition shadow-md flex items-center justify-center space-x-2">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>ログを登録する</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Usage Logs List -->
+        <div class="lg:col-span-2 bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-white flex items-center space-x-2">
+              <i class="fa-solid fa-clock-rotate-left text-gcp-green"></i>
+              <span>利用履歴・予定一覧（自動保存）</span>
+            </h3>
+            <button id="clearLogsBtn" class="text-xs text-red-400 hover:text-red-300 transition flex items-center space-x-1">
+              <i class="fa-regular fa-trash-can"></i>
+              <span>すべて削除</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto flex-grow">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="text-xs text-gray-400 border-b border-gcp-border">
+                  <th class="pb-3 font-medium">日付</th>
+                  <th class="pb-3 font-medium">サービス</th>
+                  <th class="pb-3 font-medium">メモ</th>
+                  <th class="pb-3 font-medium text-right">金額</th>
+                  <th class="pb-3 font-medium text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody" class="divide-y divide-gray-800">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+            <div id="emptyLogsMsg" class="text-center py-12 text-gray-500 text-sm">
+              <i class="fa-regular fa-folder-open text-3xl mb-2 block opacity-50"></i>
+              まだ利用ログがありません。左のフォームから追加できます。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: 用途別コストシミュレーター          -->
+    <!-- ========================================== -->
+    <section id="tab-simulator" class="tab-panel hidden fade-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Sliders Column -->
+        <div class="lg:col-span-2 bg-gcp-surface border border-gcp-border rounded-2xl p-6 shadow-lg space-y-6">
+          <div class="flex items-center justify-between border-b border-gcp-border pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-white">用途別コストシミュレーター</h2>
+              <p class="text-xs text-gray-400 mt-0.5">スライダーを動かして、月額クレジット（¥1,593）以内に収まるか試算できます</p>
+            </div>
+            <button id="resetSimBtn" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 px-3 py-1.5 rounded-lg border border-gray-600 transition">
+              リセット
+            </button>
+          </div>
+
+          <!-- Gemini API Input Tokens -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="text-sm font-semibold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-gcp-blue"></i>
+                <span>Gemini 2.5 Flash 入力トークン</span>
+              </label>
+              <span class="text-sm font-mono text-gcp-blue"><span id="simInputVal">500</span>万 トークン</span>
+            </div>
+            <input id="simInput" type="range" min="0" max="5000" step="50" value="500" class="w-full">
+            <p class="text-xs text-gray-400">目安単価: 100万トークンあたり約¥45 ($0.30換算)</p>
+          </div>
+
+          <!-- Gemini API Output Tokens -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="text-sm font-semibold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-comment-dots text-purple-400"></i>
+                <span>Gemini 2.5 Flash 出力トークン</span>
+              </label>
+              <span class="text-sm font-mono text-purple-400"><span id="simOutputVal">100</span>万 トークン</span>
+            </div>
+            <input id="simOutput" type="range" min="0" max="2000" step="20" value="100" class="w-full">
+            <p class="text-xs text-gray-400">目安単価: 100万トークンあたり約¥375 ($2.50換算)</p>
+          </div>
+
+          <!-- Google Maps API -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="text-sm font-semibold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-map-location-dot text-gcp-green"></i>
+                <span>Google Maps API（無料枠超過後の表示・ルート検索）</span>
+              </label>
+              <span class="text-sm font-mono text-gcp-green"><span id="simMapsVal">500</span> 回</span>
+            </div>
+            <input id="simMaps" type="range" min="0" max="5000" step="100" value="500" class="w-full">
+            <p class="text-xs text-gray-400">目安単価: 1,000回あたり約¥1,050 ($7.00換算)</p>
+          </div>
+
+          <!-- Cloud Run -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <label class="text-sm font-semibold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-cloud-arrow-up text-gcp-yellow"></i>
+                <span>Cloud Run（アプリ稼働時間 / 無料枠超過分）</span>
+              </label>
+              <span class="text-sm font-mono text-gcp-yellow"><span id="simRunVal">10</span> 時間</span>
+            </div>
+            <input id="simRun" type="range" min="0" max="200" step="5" value="10" class="w-full">
+            <p class="text-xs text-gray-400">目安単価: 1時間あたり約¥15（1vCPU / 512MiB換算）</p>
+          </div>
+        </div>
+
+        <!-- Result Panel -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-6 shadow-lg flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-white mb-4">試算結果サマリー</h3>
+            <div class="bg-gray-900 border border-gray-700 rounded-xl p-5 text-center mb-5">
+              <p class="text-xs text-gray-400 mb-1">推定合計コスト</p>
+              <p id="simTotalCost" class="text-4xl font-extrabold text-white">¥1,275</p>
+              <div id="simStatusBadge" class="inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400">
+                <i class="fa-solid fa-circle-check mr-1.5"></i>
+                クレジット枠内に収まります！
+              </div>
+            </div>
+
+            <!-- Breakdown -->
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between text-gray-300">
+                <span>Gemini 入力トークン</span>
+                <span id="simCostIn" class="font-mono">¥225</span>
+              </div>
+              <div class="flex justify-between text-gray-300">
+                <span>Gemini 出力トークン</span>
+                <span id="simCostOut" class="font-mono">¥375</span>
+              </div>
+              <div class="flex justify-between text-gray-300">
+                <span>Google Maps API</span>
+                <span id="simCostMaps" class="font-mono">¥525</span>
+              </div>
+              <div class="flex justify-between text-gray-300">
+                <span>Cloud Run</span>
+                <span id="simCostRun" class="font-mono">¥150</span>
+              </div>
+              <div class="border-t border-gray-700 pt-3 flex justify-between font-bold text-white">
+                <span>クレジット残高との差額</span>
+                <span id="simDiff" class="font-mono text-gcp-green">+¥318</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="applySimToLogBtn" class="mt-6 w-full bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white text-sm font-semibold py-2.5 rounded-xl transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i>
+            <span>この試算額を予定ログに追加</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: Gemini API クイックテスト           -->
+    <!-- ========================================== -->
+    <section id="tab-gemini" class="tab-panel hidden fade-in space-y-6">
+      <!-- Prepay Notice Banner -->
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start space-x-3">
+        <i class="fa-solid fa-triangle-exclamation text-amber-400 text-xl mt-0.5"></i>
+        <div class="text-sm text-amber-100/90 leading-relaxed">
+          <strong class="text-amber-300">前払い（Prepay）残高のワンポイント注意：</strong>
+          Google AI Studio で特典クレジットを消化するには、請求方式が Prepay の場合 <strong>前払い残高が $0 を超えている（通常最低 $5 入金）</strong> 必要があります。残高が $0 になると特典クレジットが残っていても API が停止します（消費時は特典クレジットが優先されます）。
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Config Column -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg space-y-4 h-fit">
+          <h2 class="text-base font-bold text-white flex items-center space-x-2">
+            <i class="fa-solid fa-key text-gcp-blue"></i>
+            <span>API 接続設定</span>
+          </h2>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">Gemini API キー（任意）</label>
+            <input id="apiKeyInput" type="password" placeholder="AIza... (未入力ならデモモードで動作)" class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gcp-blue">
+            <p class="text-[11px] text-gray-400 mt-1">※キーはブラウザ内のみで使用され、外部サーバーへ保存されません。</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">モデル選択</label>
+            <select id="modelSelect" class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-gcp-blue">
+              <option value="gemini-2.5-flash">gemini-2.5-flash（推奨・高速・低コスト）</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro（高精度・推論向け）</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between bg-gray-900 rounded-xl p-3 border border-gray-700">
+            <span class="text-xs font-medium text-gray-300">現在の動作モード</span>
+            <span id="apiModeBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">
+              デモモード (モック)
+            </span>
+          </div>
+        </div>
+
+        <!-- Prompt & Response Column -->
+        <div class="lg:col-span-2 bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white">テストプロンプト送信</h3>
+            <div class="flex space-x-2">
+              <button type="button" class="sample-prompt text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-lg border border-gray-700 transition" data-prompt="Google Cloudクレジット¥1,593を最も有効活用できる個人開発アプリのアイデアを3つ簡潔に教えて。">
+                アイデア提案
+              </button>
+              <button type="button" class="sample-prompt text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-lg border border-gray-700 transition" data-prompt="「My Billing Account」に紐づいたGemini APIの疎通テストです。一言でOKと返して、今日の開発への応援メッセージを添えてください。">
+                疎通テスト
+              </button>
+            </div>
+          </div>
+
+          <textarea id="promptInput" rows="4" placeholder="Gemini へ送信するテストプロンプトを入力してください..." class="w-full bg-gray-900 border border-gcp-border rounded-xl p-3 text-sm text-white focus:outline-none focus:border-gcp-blue resize-none">Google Cloudクレジット¥1,593を最も有効活用できる個人開発アプリのアイデアを3つ簡潔に教えて。</textarea>
+
+          <div class="flex items-center justify-between">
+            <span id="apiStatusText" class="text-xs text-gray-400">準備完了</span>
+            <button id="sendPromptBtn" class="bg-gcp-blue hover:bg-blue-600 text-white font-semibold px-6 py-2.5 rounded-xl transition shadow-md flex items-center space-x-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>プロンプトを送信</span>
+            </button>
+          </div>
+
+          <!-- Response Area -->
+          <div class="mt-4">
+            <label class="block text-xs font-medium text-gray-400 mb-1.5">応答結果</label>
+            <div id="responseBox" class="bg-gray-950 border border-gray-800 rounded-xl p-4 min-h-[160px] text-sm text-gray-200 whitespace-pre-wrap leading-relaxed font-sans">
+ここにモデルの応答が表示されます。APIキー未入力でも「プロンプトを送信」を押すとデモ応答を確認できます。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: チェックリスト＆リンク集            -->
+    <!-- ========================================== -->
+    <section id="tab-checklist" class="tab-panel hidden fade-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Operational Checklist -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-6 shadow-lg">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+              <i class="fa-solid fa-list-check text-gcp-green"></i>
+              <span>運用・設定チェックリスト</span>
+            </h2>
+            <span id="checkProgressText" class="text-xs font-semibold text-gcp-green">0 / 5 完了</span>
+          </div>
+
+          <div id="checklistItems" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-6 shadow-lg">
+          <h2 class="text-base font-bold text-white mb-4 flex items-center space-x-2">
+            <i class="fa-solid fa-arrow-up-right-from-square text-gcp-blue"></i>
+            <span>よく使う公式クイックリンク</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <a href="https://console.cloud.google.com/billing" target="_blank" rel="noopener noreferrer" class="group bg-gray-900 hover:bg-gray-800 border border-gray-700 hover:border-gcp-blue rounded-xl p-4 transition flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <i class="fa-solid fa-file-invoice-dollar text-gcp-blue text-xl"></i>
+                <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
+              </div>
+              <h3 class="text-sm font-bold text-white">お支払い・クレジット管理</h3>
+              <p class="text-xs text-gray-400 mt-1">残高・有効期限・請求先確認</p>
+            </a>
+
+            <a href="https://console.cloud.google.com/billing/budgets" target="_blank" rel="noopener noreferrer" class="group bg-gray-900 hover:bg-gray-800 border border-gray-700 hover:border-gcp-yellow rounded-xl p-4 transition flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <i class="fa-solid fa-bell text-gcp-yellow text-xl"></i>
+                <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
+              </div>
+              <h3 class="text-sm font-bold text-white">予算アラート設定</h3>
+              <p class="text-xs text-gray-400 mt-1">¥1,593超過の通知ルール作成</p>
+            </a>
+
+            <a href="https://aistudio.google.com/billing" target="_blank" rel="noopener noreferrer" class="group bg-gray-900 hover:bg-gray-800 border border-gray-700 hover:border-purple-400 rounded-xl p-4 transition flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-purple-400 text-xl"></i>
+                <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
+              </div>
+              <h3 class="text-sm font-bold text-white">Google AI Studio Billing</h3>
+              <p class="text-xs text-gray-400 mt-1">Gemini API請求先・Prepay管理</p>
+            </a>
+
+            <a href="https://me.developers.google.com/benefits" target="_blank" rel="noopener noreferrer" class="group bg-gray-900 hover:bg-gray-800 border border-gray-700 hover:border-gcp-green rounded-xl p-4 transition flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <i class="fa-solid fa-gift text-gcp-green text-xl"></i>
+                <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
+              </div>
+              <h3 class="text-sm font-bold text-white">Developer Program 特典</h3>
+              <p class="text-xs text-gray-400 mt-1">月次クレジット自動適用の確認</p>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-gcp-surface border border-gcp-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">クレジット初期設定</h3>
+        <button id="closeSettingsBtn" class="text-gray-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+      <form id="settingsForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1">初期クレジット額 (円)</label>
+          <input id="setInitial" type="number" step="0.01" required class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">開始日</label>
+            <input id="setStart" type="date" required class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1">終了日</label>
+            <input id="setEnd" type="date" required class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white">
+          </div>
+        </div>
+        <div class="flex justify-end space-x-2 pt-2">
+          <button type="button" id="cancelSettingsBtn" class="px-4 py-2 rounded-xl text-sm text-gray-300 hover:bg-gray-800">キャンセル</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-gcp-blue hover:bg-blue-600 text-white">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // --- Default State & Storage Keys ---
+    const STORAGE_KEY_SETTINGS = 'gcp_credit_settings_v1';
+    const STORAGE_KEY_LOGS = 'gcp_credit_logs_v1';
+    const STORAGE_KEY_CHECKS = 'gcp_credit_checks_v1';
+
+    const DEFAULT_SETTINGS = {
+      initialAmount: 1593.00,
+      startDate: '2026-12-21',
+      endDate: '2027-12-21'
+    };
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'c1', text: 'Google Developer Program の特典ページで自動適用 (Auto-apply) を確認', done: true },
+      { id: 'c2', text: '利用するプロジェクトの請求先を「My Billing Account」に紐づけ', done: false },
+      { id: 'c3', text: '超過課金を防ぐため、¥1,593付近の予算アラート通知を設定', done: false },
+      { id: 'c4', text: 'AI Studio 利用時、前払い (Prepay) 残高が $0 を超えていることを確認', done: false },
+      { id: 'c5', text: '翌月（2027年1月下旬ごろ）にクレジットが自動追加されたか確認', done: false }
+    ];
+
+    let settings = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS)) || { ...DEFAULT_SETTINGS };
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS)) || [];
+    let checks = JSON.parse(localStorage.getItem(STORAGE_KEY_CHECKS)) || DEFAULT_CHECKLIST;
+
+    // --- Helper: Toast ---
+    function showToast(msg, iconClass = 'fa-circle-check text-gcp-green') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').className = `fa-solid ${iconClass} text-lg`;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // --- Tab Switching ---
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('text-gray-400');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('text-gray-400');
+        tabPanels.forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // --- Format Currency ---
+    function fmtJPY(num) {
+      return '¥' + Number(num).toLocaleString('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // --- Render Tracker ---
+    function renderTracker() {
+      const used = logs.reduce((sum, l) => sum + Number(l.amount || 0), 0);
+      const remaining = Math.max(0, settings.initialAmount - used);
+      const rate = settings.initialAmount > 0 ? Math.min(100, (used / settings.initialAmount) * 100) : 0;
+
+      // Days left calculation
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(settings.endDate);
+      const diffMs = end - today;
+      const daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+      const dailyBudget = daysLeft > 0 ? remaining / daysLeft : 0;
+
+      document.getElementById('kpiRemaining').textContent = fmtJPY(remaining);
+      document.getElementById('kpiInitial').textContent = fmtJPY(settings.initialAmount);
+      document.getElementById('kpiUsed').textContent = fmtJPY(used);
+      document.getElementById('kpiUsageRate').textContent = rate.toFixed(1) + '%';
+      document.getElementById('kpiLogCount').textContent = `${logs.length}件`;
+      document.getElementById('kpiDaysLeft').textContent = daysLeft;
+      document.getElementById('kpiStartDate').textContent = settings.startDate;
+      document.getElementById('kpiEndDate').textContent = settings.endDate;
+      document.getElementById('kpiDailyBudget').textContent = '¥' + dailyBudget.toFixed(2);
+
+      document.getElementById('halfAmount').textContent = fmtJPY(settings.initialAmount / 2);
+      document.getElementById('fullAmount').textContent = fmtJPY(settings.initialAmount);
+
+      // Progress bar
+      const bar = document.getElementById('progressBar');
+      const badge = document.getElementById('progressStatusBadge');
+      bar.style.width = `${rate}%`;
+
+      if (rate >= 90) {
+        bar.className = 'h-full rounded-full bg-gcp-red transition-all duration-500';
+        badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400';
+        badge.textContent = '残りわずか（超過注意）';
+      } else if (rate >= 60) {
+        bar.className = 'h-full rounded-full bg-gcp-yellow transition-all duration-500';
+        badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400';
+        badge.textContent = '順調に消化中';
+      } else {
+        bar.className = 'h-full rounded-full bg-gradient-to-r from-gcp-blue to-gcp-green transition-all duration-500';
+        badge.className = 'text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400';
+        badge.textContent = '余裕あり';
+      }
+
+      // Render table
+      const tbody = document.getElementById('logsTableBody');
+      const emptyMsg = document.getElementById('emptyLogsMsg');
+      tbody.innerHTML = '';
+
+      if (logs.length === 0) {
+        emptyMsg.classList.remove('hidden');
+      } else {
+        emptyMsg.classList.add('hidden');
+        const sorted = [...logs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        sorted.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-gray-800/50 transition';
+          tr.innerHTML = `
+            <td class="py-3 text-gray-300 font-mono text-xs whitespace-nowrap">${item.date}</td>
+            <td class="py-3">
+              <span class="px-2 py-0.5 rounded-md text-xs font-medium bg-blue-500/10 text-blue-300 border border-blue-500/20">${item.service}</span>
+            </td>
+            <td class="py-3 text-gray-300 text-xs">${item.memo || '-'}</td>
+            <td class="py-3 text-right font-mono font-semibold text-white">${fmtJPY(item.amount)}</td>
+            <td class="py-3 text-center">
+              <button data-id="${item.id}" class="del-log-btn text-gray-500 hover:text-red-400 transition p-1" title="削除">
+                <i class="fa-regular fa-trash-can"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.querySelectorAll('.del-log-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            logs = logs.filter(l => l.id !== id);
+            localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+            renderTracker();
+            showToast('ログを削除しました', 'fa-trash text-red-400');
+          });
+        });
+      }
+    }
+
+    // Set default date in form
+    document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+
+    // Add Log
+    document.getElementById('logForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const service = document.getElementById('logService').value;
+      const amount = parseFloat(document.getElementById('logAmount').value);
+      const date = document.getElementById('logDate').value;
+      const memo = document.getElementById('logMemo').value.trim();
+
+      if (isNaN(amount) || amount <= 0) return;
+
+      logs.push({
+        id: 'log_' + Date.now() + Math.random().toString(16).slice(2),
+        service,
+        amount,
+        date,
+        memo
+      });
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      document.getElementById('logAmount').value = '';
+      document.getElementById('logMemo').value = '';
+      renderTracker();
+      showToast('利用ログを追加しました');
+    });
+
+    // Clear Logs
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      if (logs.length === 0) return;
+      if (window.confirm('すべての利用ログを削除してもよろしいですか？')) {
+        logs = [];
+        localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+        renderTracker();
+        showToast('すべてのログを削除しました', 'fa-trash text-red-400');
+      }
+    });
+
+    // --- Settings Modal ---
+    const settingsModal = document.getElementById('settingsModal');
+    const openModal = () => {
+      document.getElementById('setInitial').value = settings.initialAmount;
+      document.getElementById('setStart').value = settings.startDate;
+      document.getElementById('setEnd').value = settings.endDate;
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    };
+    const closeModal = () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    };
+    document.getElementById('openSettingsBtn').addEventListener('click', openModal);
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelSettingsBtn').addEventListener('click', closeModal);
+    document.getElementById('settingsForm').addEventListener('submit', e => {
+      e.preventDefault();
+      settings.initialAmount = parseFloat(document.getElementById('setInitial').value) || 1593;
+      settings.startDate = document.getElementById('setStart').value;
+      settings.endDate = document.getElementById('setEnd').value;
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      closeModal();
+      renderTracker();
+      updateSimulator();
+      showToast('初期設定を更新しました');
+    });
+
+    // --- Cost Simulator ---
+    const simInput = document.getElementById('simInput');
+    const simOutput = document.getElementById('simOutput');
+    const simMaps = document.getElementById('simMaps');
+    const simRun = document.getElementById('simRun');
+
+    function updateSimulator() {
+      const inM = Number(simInput.value) / 100;   // slider is in 万 (10k), divide by 100 => million tokens
+      const outM = Number(simOutput.value) / 100;
+      const mapsCount = Number(simMaps.value);
+      const runHours = Number(simRun.value);
+
+      document.getElementById('simInputVal').textContent = simInput.value;
+      document.getElementById('simOutputVal').textContent = simOutput.value;
+      document.getElementById('simMapsVal').textContent = mapsCount.toLocaleString();
+      document.getElementById('simRunVal').textContent = runHours;
+
+      // Approximate JPY rates ($1 = ¥150)
+      const costIn = Math.round(inM * 45);      // $0.30 / 1M input tokens
+      const costOut = Math.round(outM * 375);   // $2.50 / 1M output tokens
+      const costMaps = Math.round((mapsCount / 1000) * 1050); // $7.00 / 1,000 requests
+      const costRun = Math.round(runHours * 15);              // ¥15 / hour
+
+      const total = costIn + costOut + costMaps + costRun;
+      const diff = Math.round(settings.initialAmount - total);
+
+      document.getElementById('simCostIn').textContent = `¥${costIn.toLocaleString()}`;
+      document.getElementById('simCostOut').textContent = `¥${costOut.toLocaleString()}`;
+      document.getElementById('simCostMaps').textContent = `¥${costMaps.toLocaleString()}`;
+      document.getElementById('simCostRun').textContent = `¥${costRun.toLocaleString()}`;
+      document.getElementById('simTotalCost').textContent = `¥${total.toLocaleString()}`;
+
+      const badge = document.getElementById('simStatusBadge');
+      const diffEl = document.getElementById('simDiff');
+
+      if (diff >= 0) {
+        badge.className = 'inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400';
+        badge.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i>クレジット枠内に収まります！';
+        diffEl.className = 'font-mono text-gcp-green';
+        diffEl.textContent = `+¥${diff.toLocaleString()}`;
+      } else {
+        badge.className = 'inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400';
+        badge.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1.5"></i>予算オーバー（従量課金発生）';
+        diffEl.className = 'font-mono text-gcp-red';
+        diffEl.textContent = `-¥${Math.abs(diff).toLocaleString()}`;
+      }
+      return total;
+    }
+
+    [simInput, simOutput, simMaps, simRun].forEach(el => el.addEventListener('input', updateSimulator));
+    document.getElementById('resetSimBtn').addEventListener('click', () => {
+      simInput.value = 500;
+      simOutput.value = 100;
+      simMaps.value = 500;
+      simRun.value = 10;
+      updateSimulator();
+    });
+    document.getElementById('applySimToLogBtn').addEventListener('click', () => {
+      const total = updateSimulator();
+      if (total <= 0) return;
+      logs.push({
+        id: 'sim_' + Date.now(),
+        service: 'その他GCP',
+        amount: total,
+        date: new Date().toISOString().split('T')[0],
+        memo: 'コストシミュレーター試算予定額'
+      });
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      renderTracker();
+      showToast('試算額をトラッカーの予定ログに追加しました');
+    });
+
+    // --- Gemini API Quick Test ---
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const apiModeBadge = document.getElementById('apiModeBadge');
+    const sendPromptBtn = document.getElementById('sendPromptBtn');
+    const responseBox = document.getElementById('responseBox');
+    const apiStatusText = document.getElementById('apiStatusText');
+
+    apiKeyInput.addEventListener('input', () => {
+      if (apiKeyInput.value.trim().length > 5) {
+        apiModeBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        apiModeBadge.textContent = '実API接続モード';
+      } else {
+        apiModeBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300';
+        apiModeBadge.textContent = 'デモモード (モック)';
+      }
+    });
+
+    document.querySelectorAll('.sample-prompt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('promptInput').value = btn.dataset.prompt;
+      });
+    });
+
+    sendPromptBtn.addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      const model = document.getElementById('modelSelect').value;
+      const prompt = document.getElementById('promptInput').value.trim();
+
+      if (!prompt) {
+        showToast('プロンプトを入力してください', 'fa-triangle-exclamation text-amber-400');
+        return;
+      }
+
+      sendPromptBtn.disabled = true;
+      sendPromptBtn.classList.add('opacity-60');
+      apiStatusText.textContent = '送信中...';
+      responseBox.textContent = '応答を生成しています...';
+
+      // Demo Mode if no API Key
+      if (!key) {
+        setTimeout(() => {
+          responseBox.textContent = `【デモモード応答 (${model})】\n\nAPIキーが未入力のため、モック応答を表示しています。\n\nご質問：「${prompt}」\n\n■ おすすめ活用アイデア3選\n1. **パーソナル要約・記事整理ボット**（Gemini 2.5 Flash × Cloud Run）\n   毎朝気になるニュースや論文を自動要約し、Slack/Discordに通知。月額数十円〜数百円で運用可能です。\n2. **お出かけルート＆周辺スポット提案アプリ**（Maps API × Gemini API）\n   現在地や気分に合わせてカフェ・観光地を検索し、最適な周遊プランを提案。\n3. **自分専用の技術メモ・RAG検索ツール**（Firebase × Gemini API）\n   過去の学習メモをベクトル検索し、自分の言葉で質問できるナレッジベースを構築。`;
+          apiStatusText.textContent = 'デモ応答完了（実APIを使うにはキーを入力）';
+          sendPromptBtn.disabled = false;
+          sendPromptBtn.classList.remove('opacity-60');
+        }, 700);
+        return;
+      }
+
+      // Real Gemini API Call
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `HTTP Error ${res.status}`);
+        }
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '（テキスト応答が空でした）';
+        responseBox.textContent = reply;
+        apiStatusText.textContent = `成功 (${model})`;
+        showToast('Gemini API から応答を取得しました');
+      } catch (err) {
+        responseBox.textContent = `【エラーが発生しました】\n${err.message}\n\n確認ポイント：\n・APIキーが正しいか\n・対象プロジェクトが「My Billing Account」に紐づいているか\n・Prepay残高が $0 を超えているか`;
+        apiStatusText.textContent = 'エラー発生';
+        showToast('API呼び出しに失敗しました', 'fa-circle-xmark text-red-400');
+      } finally {
+        sendPromptBtn.disabled = false;
+        sendPromptBtn.classList.remove('opacity-60');
+      }
+    });
+
+    // --- Checklist ---
+    function renderChecklist() {
+      const container = document.getElementById('checklistItems');
+      container.innerHTML = '';
+      let doneCount = 0;
+
+      checks.forEach((c, idx) => {
+        if (c.done) doneCount++;
+        const label = document.createElement('label');
+        label.className = `flex items-start space-x-3 p-3.5 rounded-xl border cursor-pointer transition ${
+          c.done
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-gray-300'
+            : 'bg-gray-900 border-gray-700 hover:border-gray-500 text-white'
+        }`;
+        label.innerHTML = `
+          <input type="checkbox" ${c.done ? 'checked' : ''} data-idx="${idx}" class="mt-0.5 w-4 h-4 rounded accent-gcp-green cursor-pointer">
+          <span class="text-sm leading-snug ${c.done ? 'line-through opacity-75' : ''}">${c.text}</span>
+        `;
+        container.appendChild(label);
+      });
+
+      document.getElementById('checkProgressText').textContent = `${doneCount} / ${checks.length} 完了`;
+
+      container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', e => {
+          const i = Number(e.target.dataset.idx);
+          checks[i].done = e.target.checked;
+          localStorage.setItem(STORAGE_KEY_CHECKS, JSON.stringify(checks));
+          renderChecklist();
+        });
+      });
+    }
+
+    // --- Init ---
+    renderTracker();
+    updateSimulator();
+    renderChecklist();
+  </script>
+</body>
+</html>
