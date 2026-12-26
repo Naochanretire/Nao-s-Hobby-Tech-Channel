@@ -25,23 +25,33 @@ canvas{max-width:100%;background:#fff;cursor:crosshair;touch-action:none;display
 .mobile button,.mobile label{white-space:nowrap;flex:none}
 .mobile button{min-height:46px}
 .mobile canvas{max-height:75vh}
-#title{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:8px 12px;background:var(--accent);color:#fff}
-#title h1{margin:0;font-size:18px}
-#title span{font-size:13px}
+#title{display:flex;gap:12px;align-items:center;padding:10px 12px;background:#1e293b;color:#f8fafc}
+.brand-icon{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#2563eb,#0ea5e9)}
+.brand-text{flex:1;min-width:0}
+.brand-text h1{margin:0;font-size:20px;line-height:1.4}
+.brand-text p{margin:0;font-size:13px;line-height:1.5;color:#a8b8cc}
 header{padding:4px 8px;font-size:13px}
 header .row{gap:4px;margin:3px 0}
 header button,header select,header input{padding:3px 8px;border-radius:4px}
 header input[type=color]{width:36px;height:28px;padding:2px}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .mobile header button{min-height:38px}
-#title button{margin-left:auto;font-size:13px;padding:3px 10px}
+#title button{flex:none;font-size:13px;padding:3px 10px;background:transparent;color:#f8fafc;border-color:#64748b}
 #help{width:min(640px,92vw);max-height:85vh;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:8px;line-height:1.7}
 #help form{position:sticky;top:0;text-align:right}
 #help h3{margin:14px 0 4px;color:var(--accent)}
 </style>
 </head>
 <body>
-<div id="title"><h1>📷 多機能キャプチャー</h1><span>画面を撮影して、矢印や番号を書き込み、保存・共有できるツールです。①撮影か画像を開く ②編集する ③保存・コピー</span><button id="helpbtn">📖 取扱説明書</button></div>
+<div id="title">
+  <div class="brand-icon" aria-hidden="true">📷</div>
+  <div class="brand-text">
+    <h1>多機能キャプチャー</h1>
+    <p class="desc">画面撮影・矢印や番号の書き込み・保存と共有に対応</p>
+    <p class="steps">使い方：①撮影か画像を開く ②編集する ③保存・コピー</p>
+  </div>
+  <button id="helpbtn">📖 取扱説明書</button>
+</div>
 <dialog id="help">
 <form method="dialog"><button>✕ 閉じる</button></form>
 <h2>取扱説明書</h2>
