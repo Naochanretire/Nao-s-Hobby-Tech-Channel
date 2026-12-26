@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多機能キャプチャー</title>
+<style>
+:root{color-scheme:light;--bg:#e9eef2;--bar:#fff;--ink:#14232e;--line:#b7c4ce;--accent:#0b6e8a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10171d;--bar:#1b262e;--ink:#eef4f7;--line:#3d505d;--accent:#2a9bbd}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px "Yu Gothic UI","Meiryo",sans-serif}
+header{position:sticky;top:0;background:var(--bar);border-bottom:1px solid var(--line);padding:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+button,select,input{font:inherit;color:inherit;background:var(--bar);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+button{cursor:pointer}
+button.main,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=color]{width:52px;height:40px;padding:3px}
+#msg{margin:4px 0 0}
+main{padding:12px}
+#history img{height:60px;border:1px solid var(--line);cursor:pointer}
+canvas{max-width:100%;background:#fff;cursor:crosshair;touch-action:none;display:none}
+[hidden]{display:none!important}
+#notice{margin:0 0 4px}
+.mobile header{position:static}
+.mobile header .row,.mobile #history{flex-wrap:nowrap;overflow-x:auto}
+.mobile button,.mobile label{white-space:nowrap;flex:none}
+.mobile button{min-height:46px}
+.mobile canvas{max-height:75vh}
+#title{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:8px 12px;background:var(--accent);color:#fff}
+#title h1{margin:0;font-size:18px}
+#title span{font-size:13px}
+header{padding:4px 8px;font-size:13px}
+header .row{gap:4px;margin:3px 0}
+header button,header select,header input{padding:3px 8px;border-radius:4px}
+header input[type=color]{width:36px;height:28px;padding:2px}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.mobile header button{min-height:38px}
+#title button{margin-left:auto;font-size:13px;padding:3px 10px}
+#help{width:min(640px,92vw);max-height:85vh;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:8px;line-height:1.7}
+#help form{position:sticky;top:0;text-align:right}
+#help h3{margin:14px 0 4px;color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="title"><h1>📷 多機能キャプチャー</h1><span>画面を撮影して、矢印や番号を書き込み、保存・共有できるツールです。①撮影か画像を開く ②編集する ③保存・コピー</span><button id="helpbtn">📖 取扱説明書</button></div>
+<dialog id="help">
+<form method="dialog"><button>✕ 閉じる</button></form>
+<h2>取扱説明書</h2>
+<h3>基本の流れ(パソコン)</h3>
+<ol><li>「撮影」を押し、撮る画面を選んで「共有」を押します。</li><li>タイマーの間に、撮りたい画面へ切り替えます。</li><li>編集して「保存」か「コピー」を押します。</li></ol>
+<h3>撮影と録画(パソコンのみ)</h3>
+<ul><li><b>説明表示を撮る</b>:「画面全体」を選び、マウスを当てたまま待ちます(5秒以上)。</li><li><b>撮影対象を選び直す</b>:別の画面を撮るときに押します。</li><li><b>録画</b>:もう一度押すと停止し、WebM形式で保存します。</li><li><b>自動保存</b>:撮影のたびに保存します。</li></ul>
+<h3>編集</h3>
+<ul><li><b>ペン・直線・矢印・四角・丸・マーカー</b>:画像の上をドラッグします。</li><li><b>文字・番号</b>:入れたい場所をクリックします。</li><li><b>黒塗り・モザイク</b>:隠す範囲をドラッグします。個人情報は黒塗りが確実です。</li><li><b>切り抜き</b>:残す範囲をドラッグします。</li><li><b>元に戻す・やり直し・回転・縮小</b>:ボタンを押します。</li></ul>
+<h3>開く・保存</h3>
+<ul><li>「画像を開く」のほか、パソコンでは貼り付けやドラッグ&ドロップも使えます。</li><li>保存形式はPNGかJPGを選べます。保存先は通常「ダウンロード」です。</li><li>撮影履歴は直近8枚で、ページを閉じると消えます。</li></ul>
+<h3>ショートカット</h3>
+<p>Ctrl+Z:元に戻す / Ctrl+Y:やり直し / Ctrl+S:保存 / Ctrl+C:コピー</p>
+<h3>スマホ・タブレット</h3>
+<p>画像を開いて編集・保存することだけができます。撮影と録画は使えません。「共有」は対応ブラウザのみ表示します。</p>
+</dialog>
+<header>
+  <p id="notice" hidden><strong>スマホ・タブレットでは、画像を開いて編集・保存することだけができます。</strong>画面の撮影と録画は使えません。</p>
+  <div class="row">
+    <button class="main" id="shot">📷 撮影</button>
+    <label>タイマー <select id="delay"><option value="0">なし</option><option value="3" selected>3秒</option><option value="5">5秒</option><option value="10">10秒</option></select></label>
+    <button class="main" id="hover">🖱 説明表示を撮る</button>
+    <button id="change">撮影対象を選び直す</button>
+    <button id="rec">⏺ 録画開始</button>
+    <button id="open">画像を開く</button><input type="file" id="file" accept="image/*" hidden>
+    <label><input type="checkbox" id="auto">自動保存</label>
+    <button id="copy">📋 コピー</button>
+    <select id="type" title="保存形式"><option value="png">PNG(くっきり)</option><option value="jpeg">JPG(軽い)</option></select>
+    <button id="save">💾 保存</button>
+    <button id="share" hidden>📤 共有</button>
+  </div>
+  <div class="row" id="tools">  <span class="sep"></span>
+    <label>色 <input type="color" id="color" value="#e00000"></label>
+    <label>太さ <select id="width"><option>3</option><option selected>5</option><option>8</option><option>12</option><option>20</option></select></label>
+    <button id="undo" title="Ctrl+Z">↶ 元に戻す</button>
+    <button id="redo" title="Ctrl+Y">↷ やり直し</button>
+    <button id="rotate">⟳ 回転</button>
+    <button id="half" title="画像の縦横を半分にします">🗜 縮小</button>
+  </div>
+  <p id="msg" role="status">「撮影」を押して、撮りたい画面やウィンドウを選んでください。</p>
+</header>
+<main><div class="row" id="history"></div><canvas id="cv"></canvas></main>
+<script>
+const ua=navigator.userAgent;
+const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(/Macintosh|X11; Linux/.test(ua)&&navigator.maxTouchPoints>1);
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+const video=document.createElement('video'); video.muted=true;
+let stream=null, recorder=null, tool='ペン', start=null, base=null, undo=[], busy=false, num=1, audio=null;
+const say=t=>$('msg').textContent=t;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const stamp=()=>new Date().toLocaleString('sv').replace(/\D/g,'');
+const clone=()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);c.n=num;return c};
+const restore=c=>{cv.width=c.width;cv.height=c.height;ctx.drawImage(c,0,0);num=c.n};
+let redo=[];
+const pushUndo=()=>{redo=[];undo.push(clone());if(undo.length>20)undo.shift()};
+function show(src,w,h){cv.width=w;cv.height=h;ctx.drawImage(src,0,0);cv.style.display='block';undo=[];redo=[];num=1}
+function remember(){
+  const i=new Image();i.src=cv.toDataURL();i.alt='撮影履歴';i.title='クリックで再表示';
+  i.onclick=()=>show(i,i.naturalWidth,i.naturalHeight);
+  $('history').prepend(i);if($('history').children.length>8)$('history').lastChild.remove();
+}
+function beep(f){
+  audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();
+  g.gain.value=.1;o.frequency.value=f;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.12);
+}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+
+async function getStream(){
+  if(stream&&stream.active) return stream;
+  stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+  video.srcObject=stream; await video.play(); await wait(300);
+  return stream;
+}
+function stopStream(){if(recorder)recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null}
+async function capture(sec){
+  if(busy)return; busy=true;
+  try{
+    await getStream();
+    for(let s=sec;s>0;s--){say(`${s}秒後に撮影します`);document.title=`${s}秒`;beep(660);await wait(1000)}
+    show(video,video.videoWidth,video.videoHeight);remember();beep(1320);
+    say(`撮影しました(${cv.width}×${cv.height})。必要なら「切り抜き」で範囲を選べます。`);
+    if($('auto').checked)save();
+  }catch(e){say('撮影できませんでした。共有する画面を選んで「共有」を押してください。')}
+  document.title='多機能キャプチャー'; busy=false;
+}
+async function record(){
+  if(recorder){recorder.stop();return}
+  try{
+    await getStream();
+    const chunks=[]; recorder=new MediaRecorder(stream);
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=()=>{download(new Blob(chunks,{type:'video/webm'}),`rec_${stamp()}.webm`);recorder=null;$('rec').textContent='⏺ 録画開始';say('録画を保存しました。')};
+    recorder.start(); $('rec').textContent='⏹ 録画停止'; say('録画中です。');
+  }catch(e){recorder=null;say('録画を開始できませんでした。')}
+}
+function save(){if(cv.width&&cv.style.display!=='none'){const t=$('type').value;cv.toBlob(b=>download(b,`cap_${stamp()}.${t==='jpeg'?'jpg':'png'}`),'image/'+t,.9)}}
+async function copy(){
+  if(cv.style.display==='none')return;
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>cv.toBlob(r))})]);say('コピーしました。Ctrl+Vで貼り付けできます。')}
+  catch(e){say('コピーできませんでした。「保存」を使ってください。')}
+}
+function doUndo(){const c=undo.pop();if(c){redo.push(clone());restore(c)}}
+function doRedo(){const c=redo.pop();if(c){undo.push(clone());restore(c)}}
+function transform(w,h,draw){
+  if(cv.style.display==='none')return;
+  pushUndo();const src=undo[undo.length-1];cv.width=w;cv.height=h;ctx.save();draw(src);ctx.restore();
+}
+function load(f){if(!f)return;const i=new Image();i.onload=()=>{show(i,i.width,i.height);URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)}
+
+['ペン','直線','矢印','四角','丸','マーカー','文字','番号','黒塗り','モザイク','切り抜き'].forEach(n=>{
+  const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===tool);
+  b.onclick=()=>{tool=n;[...$('tools').children].forEach(c=>c.setAttribute('aria-pressed',c===b))};
+  $('tools').append(b);
+});
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+const zoom=()=>mobile?Math.max(1,cv.width/cv.clientWidth):1;
+function style(){ctx.strokeStyle=ctx.fillStyle=$('color').value;ctx.lineWidth=$('width').value*zoom();ctx.lineCap=ctx.lineJoin='round';ctx.setLineDash([])}
+function shape(a,b){
+  const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);
+  style();ctx.beginPath();
+  if(tool==='直線'||tool==='矢印'){
+    ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    if(tool==='矢印'){const g=Math.atan2(b.y-a.y,b.x-a.x),l=ctx.lineWidth*4+8;
+      for(const d of[-.5,.5]){ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-l*Math.cos(g+d),b.y-l*Math.sin(g+d))}}
+  }else if(tool==='四角')ctx.rect(x,y,w,h);
+  else if(tool==='黒塗り'){ctx.fillStyle='#000';ctx.fillRect(x,y,w,h);return}
+  else if(tool==='丸')ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,7);
+  else if(tool==='マーカー'){ctx.fillStyle='rgba(255,230,0,.4)';ctx.fillRect(x,y,w,h);return}
+  else{ctx.lineWidth=2*zoom();ctx.strokeStyle='#08a';ctx.setLineDash([8,5]);ctx.rect(x,y,w,h)}
+  ctx.stroke();
+}
+cv.onpointerdown=e=>{
+  const p=pos(e);
+  if(tool==='文字'){const t=prompt('入力する文字');if(t){pushUndo();style();ctx.font=`bold ${(16+ +$('width').value*4)*zoom()}px Meiryo,sans-serif`;ctx.textBaseline='top';ctx.fillText(t,p.x,p.y)}return}
+  if(tool==='番号'){
+    pushUndo();style();const r=(10+ +$('width').value*2)*zoom();
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font=`bold ${r*1.2}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(num++,p.x,p.y);ctx.textAlign='start';return;
+  }
+  cv.setPointerCapture(e.pointerId);pushUndo();base=undo[undo.length-1];start=p;
+  if(tool==='ペン'){style();ctx.beginPath();ctx.moveTo(p.x,p.y)}
+};
+cv.onpointermove=e=>{
+  if(!start)return;const p=pos(e);
+  if(tool==='ペン'){ctx.lineTo(p.x,p.y);ctx.stroke()}else{ctx.drawImage(base,0,0);shape(start,p)}
+};
+cv.onpointerup=e=>{
+  if(!start)return;const p=pos(e),a=start;start=null;
+  if(tool!=='モザイク'&&tool!=='切り抜き')return;
+  ctx.drawImage(base,0,0);
+  const cl=(v,m)=>Math.round(Math.max(0,Math.min(v,m)));
+  const x=cl(Math.min(a.x,p.x),cv.width),y=cl(Math.min(a.y,p.y),cv.height),
+        w=cl(Math.max(a.x,p.x),cv.width)-x,h=cl(Math.max(a.y,p.y),cv.height)-y;
+  if(w<4||h<4){undo.pop();return}
+  if(tool==='切り抜き'){cv.width=w;cv.height=h;ctx.drawImage(base,x,y,w,h,0,0,w,h);return}
+  const s=document.createElement('canvas');s.width=Math.ceil(w/14);s.height=Math.ceil(h/14);
+  s.getContext('2d').drawImage(base,x,y,w,h,0,0,s.width,s.height);
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(s,x,y,w,h);ctx.imageSmoothingEnabled=true;
+};
+$('shot').onclick=()=>capture(+$('delay').value); $('hover').onclick=()=>capture(Math.max(5,+$('delay').value)); $('rec').onclick=record; $('copy').onclick=copy; $('save').onclick=save; $('helpbtn').onclick=()=>$('help').showModal(); $('undo').onclick=doUndo; $('redo').onclick=doRedo;
+$('rotate').onclick=()=>transform(cv.height,cv.width,c=>{ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0)});
+$('half').onclick=()=>transform(Math.max(1,cv.width>>1),Math.max(1,cv.height>>1),c=>ctx.drawImage(c,0,0,cv.width,cv.height));
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();load([...e.dataTransfer.files].find(f=>f.type.startsWith('image/')))});
+$('change').onclick=()=>{stopStream();say('次の撮影で対象を選び直せます。')};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('paste',e=>load([...e.clipboardData.files][0]));
+addEventListener('keydown',e=>{
+  if(!e.ctrlKey||$('help').open)return;const k=e.key.toLowerCase();
+  if(k==='z'){e.preventDefault();doUndo()}else if(k==='y'){e.preventDefault();doRedo()}else if(k==='s'){e.preventDefault();save()}else if(k==='c'){e.preventDefault();copy()}
+});
+if(mobile){
+  document.body.classList.add('mobile');
+  for(const id of['shot','hover','change','rec'])$(id).hidden=true;
+  for(const id of['delay','auto'])$(id).parentElement.hidden=true;
+  $('notice').hidden=false; $('open').classList.add('main');
+  say('「画像を開く」で、撮影したスクリーンショットを選んでください。');
+  if(navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]})){
+    $('share').hidden=false;
+    $('share').onclick=()=>{if(cv.style.display==='none')return;
+      cv.toBlob(b=>navigator.share({files:[new File([b],`cap_${stamp()}.png`,{type:'image/png'})]}).catch(()=>{}))};
+  }
+}
+</script>
+</body>
+</html>
