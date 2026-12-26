@@ -14,7 +14,7 @@ button,select,input{font:inherit;color:inherit;background:var(--bar);border:1px 
 button{cursor:pointer}
 button.main,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 input[type=color]{width:52px;height:40px;padding:3px}
-#msg{margin:4px 0 0}
+.brand-text #msg{grid-column:1/-1;color:#fde68a}
 main{padding:12px}
 #history img{height:60px;border:1px solid var(--line);cursor:pointer}
 canvas{max-width:100%;background:#fff;cursor:crosshair;touch-action:none;display:none}
@@ -27,7 +27,7 @@ canvas{max-width:100%;background:#fff;cursor:crosshair;touch-action:none;display
 .mobile canvas{max-height:75vh}
 #title{display:flex;gap:8px;align-items:center;padding:2px 12px;background:#1e293b;color:#f8fafc}
 .brand-icon{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:15px;background:linear-gradient(135deg,#2563eb,#0ea5e9)}
-.brand-text{flex:1;min-width:0;display:flex;flex-wrap:nowrap;column-gap:12px;align-items:baseline}
+.brand-text{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:baseline}
 .brand-text h1{white-space:nowrap;margin:0;font-size:17px;line-height:1.4}
 .brand-text p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:12px;line-height:1.4;color:#a8b8cc}
 header{padding:4px 8px;font-size:13px}
@@ -41,7 +41,9 @@ header input[type=color]{width:36px;height:28px;padding:2px}
 #title{display:grid;grid-template-columns:auto 1fr auto;row-gap:0;padding:2px 8px}
 .brand-text{display:contents}
 .brand-icon{grid-area:1/1}.brand-text h1{grid-area:1/2;font-size:15px}#title button{grid-area:1/3}
-.brand-text p{grid-area:2/1/3/4;font-size:clamp(9px,3.1vw,12px)}
+.brand-text #msg{grid-area:3/1/4/4}
+.brand-text p{font-size:clamp(9px,2.9vw,12px)}
+.brand-text .desc{grid-area:2/1/3/4;font-size:clamp(9px,3.1vw,12px)}
 }
 #help{width:min(640px,92vw);max-height:85vh;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:8px;line-height:1.7}
 #help form{position:sticky;top:0;text-align:right}
@@ -54,6 +56,7 @@ header input[type=color]{width:36px;height:28px;padding:2px}
   <div class="brand-text">
     <h1>多機能キャプチャー</h1>
     <p class="desc">画面撮影・矢印や番号の書き込み・保存と共有に対応</p>
+    <p id="msg" role="status">「撮影」を押して、撮りたい画面やウィンドウを選んでください。</p>
   </div>
   <button id="helpbtn">📖 取扱説明書</button>
 </div>
@@ -96,7 +99,6 @@ header input[type=color]{width:36px;height:28px;padding:2px}
     <button id="rotate">⟳ 回転</button>
     <button id="half" title="画像の縦横を半分にします">🗜 縮小</button>
   </div>
-  <p id="msg" role="status">「撮影」を押して、撮りたい画面やウィンドウを選んでください。</p>
 </header>
 <main><div class="row" id="history"></div><canvas id="cv"></canvas></main>
 <script>
