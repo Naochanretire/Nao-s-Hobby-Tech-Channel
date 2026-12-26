@@ -40,6 +40,10 @@ header input[type=color]{width:36px;height:28px;padding:2px}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .mobile header button{min-height:38px}
 #title button{flex:none;font-size:13px;padding:3px 10px;background:transparent;color:#f8fafc;border-color:#64748b}
+#pick{position:fixed;inset:0;z-index:50;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center}
+#pick[hidden]{display:none}
+#pick div{display:flex;gap:12px;align-items:center;justify-content:center;height:44px;flex:none;font-size:14px}
+#pickcv{display:block;margin:0;max-width:100vw;max-height:calc(100vh - 44px);cursor:crosshair;touch-action:none;user-select:none}
 #help{width:min(640px,92vw);max-height:85vh;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:8px;line-height:1.7}
 #help form{position:sticky;top:0;text-align:right}
 #help h3{margin:14px 0 4px;color:var(--accent)}
@@ -55,20 +59,23 @@ header input[type=color]{width:36px;height:28px;padding:2px}
   </div>
   <button id="mini" hidden>🗗 小窓で開く</button><button id="helpbtn">📖 取扱説明書</button>
 </div>
+<div id="pick" hidden><div><span>残したい範囲をドラッグしてください</span><button id="pickall">全体を使う</button><button id="pickcancel">中止 (Esc)</button></div><canvas id="pickcv"></canvas></div>
 <dialog id="help">
 <form method="dialog"><button>✕ 閉じる</button></form>
 <h2>取扱説明書</h2>
 <h3>起動(パソコン)</h3>
 <ul><li>開くと、小さい別ウィンドウ(小窓)が自動で開きます。元のタブは閉じて構いません。</li><li>ブラウザが自動表示を止めた場合は、右上の「🗗 小窓で開く」を押してください。毎回自動で開くには、このページのポップアップを許可します。</li></ul>
 <h3>画面の一部を撮る(ドラッグ)</h3>
-<ol><li>「✂ 範囲を撮る」を押し、撮る画面を選んで「共有」を押します。</li><li>タイマーの間に、撮りたい画面を表示します。</li><li>撮影した画像の上で、残したい範囲をドラッグします。小窓は選ぶ間だけ大きくなります。</li><li>選んだ部分が自動でコピーされ、撮影履歴に残ります。「自動保存」にチェックがあれば保存もします。</li></ol>
-<p>中止するときはEscキーを押します。小窓が撮りたい場所に重なる場合は、横へ移動してください。</p>
+<ol><li>「✂ 範囲を撮る」を押し、撮る画面を選んで「共有」を押します。</li><li>タイマーの間に、撮りたい画面を表示します。</li><li>範囲を選ぶ画面に切り替わるので、残したい範囲をドラッグします。切り取らない場合は「全体を使う」を押します。小窓は選ぶ間だけ大きくなります。</li><li>選んだ部分が自動でコピーされ、撮影履歴に残ります。「自動保存」にチェックがあれば保存もします。</li></ol>
+<p>中止するときは「中止」ボタンかEscキーを押します。小窓が撮りたい場所に重なる場合は、横へ移動してください。</p>
 <h3>基本の流れ(パソコン)</h3>
 <ol><li>「撮影」を押し、撮る画面を選んで「共有」を押します。</li><li>タイマーの間に、撮りたい画面へ切り替えます。</li><li>編集して「保存」か「コピー」を押します。</li></ol>
 <h3>撮影と録画(パソコンのみ)</h3>
 <ul><li><b>説明表示を撮る</b>:「画面全体」を選び、マウスを当てたまま待ちます(5秒以上)。</li><li><b>撮影対象を選び直す</b>:別の画面を撮るときに押します。</li><li><b>録画</b>:もう一度押すと停止し、WebM形式で保存します。</li><li><b>自動保存</b>:撮影のたびに保存します。</li></ul>
 <h3>編集</h3>
 <ul><li><b>ペン・直線・矢印・四角・丸・マーカー</b>:画像の上をドラッグします。</li><li><b>文字・番号</b>:入れたい場所をクリックします。</li><li><b>黒塗り・モザイク</b>:隠す範囲をドラッグします。個人情報は黒塗りが確実です。</li><li><b>切り抜き</b>:残す範囲をドラッグします。</li><li><b>元に戻す・やり直し・回転・縮小</b>:ボタンを押します。</li></ul>
+<h3>画像を消す</h3>
+<ul><li><b>🗑 画像を消す</b>：表示中の画像だけを消します。撮影した画像は、撮影履歴をクリックすると撮影直後の状態で再表示できます。</li><li><b>履歴も全部消す</b>：確認のあと、表示中の画像と撮影履歴をすべて消します。元に戻せません。</li><li>保存済みのファイルと、コピーした内容は消えません。</li></ul>
 <h3>開く・保存</h3>
 <ul><li>「画像を開く」のほか、パソコンでは貼り付けやドラッグ&ドロップも使えます。</li><li>保存形式はPNGかJPGを選べます。保存先は通常「ダウンロード」です。</li><li>撮影履歴は直近8枚で、ページを閉じると消えます。</li></ul>
 <h3>ショートカット</h3>
@@ -89,7 +96,7 @@ header input[type=color]{width:36px;height:28px;padding:2px}
     <label><input type="checkbox" id="auto">自動保存</label>
     <button id="copy">📋 コピー</button>
     <select id="type" title="保存形式"><option value="png">PNG(くっきり)</option><option value="jpeg">JPG(軽い)</option></select>
-    <button id="save">💾 保存</button>
+    <button id="clear">🗑 画像を消す</button><button id="clearall">履歴も全部消す</button><button id="save">💾 保存</button>
     <button id="share" hidden>📤 共有</button>
   </div>
   <div class="row" id="tools">  <span class="sep"></span>
@@ -151,17 +158,48 @@ async function capture(sec){
 let regionMode=false, winSize=null;
 function selectTool(n){tool=n;[...$('tools').querySelectorAll('button[aria-pressed]')].forEach(b=>b.setAttribute('aria-pressed',b.textContent===n))}
 function startRegion(){
-  selectTool('切り抜き');
+  const pc=$('pickcv');pc.width=cv.width;pc.height=cv.height;pc.getContext('2d').drawImage(cv,0,0);
+  $('pick').hidden=false;
   if(window.name==='capmini'){ // 小窓は選びやすいように一時的に広げる
     winSize=[outerWidth,outerHeight,screenX,screenY];
     try{moveTo(0,0);resizeTo(screen.availWidth,screen.availHeight);focus()}catch(e){}
   }
-  say('残したい範囲をマウスでドラッグしてください（Escで中止）。');
 }
 function endRegion(){
-  regionMode=false;selectTool('ペン');
+  regionMode=false;pickFrom=null;$('pick').hidden=true;
   if(winSize){try{resizeTo(winSize[0],winSize[1]);moveTo(winSize[2],winSize[3])}catch(e){}winSize=null}
 }
+// 範囲選択の画面（画像全体がウィンドウに収まる大きさで表示）
+let pickFrom=null;
+function pickPos(e){
+  const c=$('pickcv'),r=c.getBoundingClientRect(),cl=(v,m)=>Math.round(Math.max(0,Math.min(v,m)));
+  return{x:cl((e.clientX-r.left)*c.width/r.width,c.width),y:cl((e.clientY-r.top)*c.height/r.height,c.height)};
+}
+function pickRect(a,b){return[Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(a.x-b.x),Math.abs(a.y-b.y)]}
+function pickDraw(rc){
+  const c=$('pickcv'),g=c.getContext('2d');g.drawImage(cv,0,0);
+  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,c.width,c.height);
+  const[x,y,w,h]=rc;if(!w||!h)return;
+  g.drawImage(cv,x,y,w,h,x,y,w,h);
+  g.strokeStyle='#38bdf8';g.lineWidth=Math.max(2,c.width/c.clientWidth*2);g.strokeRect(x,y,w,h);
+}
+function setupPick(){
+  const c=$('pickcv');
+  c.onpointerdown=e=>{if(e.button)return;e.preventDefault();c.setPointerCapture(e.pointerId);pickFrom=pickPos(e)};
+  c.onpointermove=e=>{if(pickFrom)pickDraw(pickRect(pickFrom,pickPos(e)))};
+  c.onpointercancel=()=>{pickFrom=null};
+  c.onpointerup=e=>{
+    if(!pickFrom)return;
+    const[x,y,w,h]=pickRect(pickFrom,pickPos(e));pickFrom=null;
+    if(w<4||h<4){c.getContext('2d').drawImage(cv,0,0);return}
+    const src=clone();cv.width=w;cv.height=h;ctx.drawImage(src,x,y,w,h,0,0,w,h);
+    finishRegion();
+  };
+  $('pickall').onclick=finishRegion;
+  $('pickcancel').onclick=cancelRegion;
+}
+function cancelRegion(){endRegion();clearImage();say('範囲撮影を中止しました。')}
+function clearImage(){cv.style.display='none';cv.width=cv.height=0;undo=[];redo=[];start=null;num=1}
 async function finishRegion(){
   endRegion();undo=[];redo=[];remember();
   if($('auto').checked)save();
@@ -201,7 +239,7 @@ function load(f){if(!f)return;const i=new Image();i.onload=()=>{show(i,i.width,i
 
 ['ペン','直線','矢印','四角','丸','マーカー','文字','番号','黒塗り','モザイク','切り抜き'].forEach(n=>{
   const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===tool);
-  b.onclick=()=>{if(regionMode&&n!=='切り抜き')endRegion();selectTool(n)};
+  b.onclick=()=>selectTool(n);
   $('tools').append(b);
 });
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
@@ -245,15 +283,18 @@ cv.onpointerup=e=>{
   const x=cl(Math.min(a.x,p.x),cv.width),y=cl(Math.min(a.y,p.y),cv.height),
         w=cl(Math.max(a.x,p.x),cv.width)-x,h=cl(Math.max(a.y,p.y),cv.height)-y;
   if(w<4||h<4){undo.pop();return}
-  if(tool==='切り抜き'){cv.width=w;cv.height=h;ctx.drawImage(base,x,y,w,h,0,0,w,h);if(regionMode)finishRegion();return}
+  if(tool==='切り抜き'){cv.width=w;cv.height=h;ctx.drawImage(base,x,y,w,h,0,0,w,h);return}
   const s=document.createElement('canvas');s.width=Math.ceil(w/14);s.height=Math.ceil(h/14);
   s.getContext('2d').drawImage(base,x,y,w,h,0,0,s.width,s.height);
   ctx.imageSmoothingEnabled=false;ctx.drawImage(s,x,y,w,h);ctx.imageSmoothingEnabled=true;
 };
 $('shot').onclick=()=>{if(regionMode)endRegion();capture(+$('delay').value)}; $('hover').onclick=()=>{if(regionMode)endRegion();capture(Math.max(5,+$('delay').value))};
 $('region').onclick=()=>{if(busy)return;if(regionMode)endRegion();regionMode=true;capture(+$('delay').value).then(()=>{if(cv.style.display==='none')regionMode=false})};
+setupPick();
+$('clear').onclick=()=>{clearImage();say('画像を消しました。撮影履歴から再表示できます。')};
+$('clearall').onclick=()=>{if(confirm('表示中の画像と撮影履歴をすべて消しますか？')){clearImage();$('history').replaceChildren();say('画像と撮影履歴をすべて消しました。')}};
 $('mini').onclick=()=>{if(!openMini())say('開けませんでした。このページのポップアップを許可してください。')};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&regionMode){start=null;endRegion();say('範囲撮影を中止しました。')}}); $('rec').onclick=record; $('copy').onclick=copy; $('save').onclick=save; $('helpbtn').onclick=()=>$('help').showModal(); $('undo').onclick=doUndo; $('redo').onclick=doRedo;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pick').hidden)cancelRegion();}); $('rec').onclick=record; $('copy').onclick=copy; $('save').onclick=save; $('helpbtn').onclick=()=>$('help').showModal(); $('undo').onclick=doUndo; $('redo').onclick=doRedo;
 $('rotate').onclick=()=>transform(cv.height,cv.width,c=>{ctx.translate(c.height,0);ctx.rotate(Math.PI/2);ctx.drawImage(c,0,0)});
 $('half').onclick=()=>transform(Math.max(1,cv.width>>1),Math.max(1,cv.height>>1),c=>ctx.drawImage(c,0,0,cv.width,cv.height));
 addEventListener('dragover',e=>e.preventDefault());
