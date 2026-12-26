@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>多言語ニュース語学学習 v13（単語カード・TTS台本・Wikipedia要約・取説統合）</title>
+<title>多言語ニュース語学学習（単語カード・TTS台本・Wikipedia要約・取説統合）</title>
 <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
 <style>
   :root {
@@ -475,7 +475,7 @@
 <body>
   <div class="toolbar">
     <div class="settings">
-      <strong>🎧 多言語ニュース <span style="font-size:0.75rem;color:#34d399;">v13</span></strong>
+      <strong>🎧 多言語ニュース</strong>
       <label>ソース:
         <select id="sourceSelect" onchange="localStorage.setItem('news_source', this.value)"></select>
         <button type="button" class="secondary" id="testBtn" onclick="testSources()">配信元テスト</button>
@@ -859,20 +859,20 @@
   <div id="manualModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manualTitle" onclick="if (event.target === this) hideManual();">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 id="manualTitle">📖 多言語ニュース語学学習 v13 取扱説明書</h2>
+        <h2 id="manualTitle">📖 多言語ニュース語学学習 取扱説明書</h2>
         <button type="button" class="secondary" onclick="hideManual()">✕ 閉じる</button>
       </div>
       <div class="modal-body manual-body">
-        <h3>1. v11 の主な変更点</h3>
+        <h3>1. 主な変更点</h3>
         <ul>
           <li><strong>ニュース配信元を追加：</strong>4件から60件（27言語）になりました。</li>
           <li><strong>翻訳・読み上げ言語を追加：</strong>7言語から17言語になりました。</li>
           <li><strong>配信元テスト：</strong>どの配信元が取得できるかを確認できます。</li>
           <li><strong>語学学習サイトを大幅追加：</strong>イタリア語・ロシア語・アラビア語・タイ語など、合わせて27言語と、多言語の学習・辞書・ニュースサイトを掲載しました。</li>
           <li><strong>絞り込み検索の追加：</strong>リンク集を言語名・サイト名で絞り込めます。</li>
-          <li><strong>辞書ポップアップの耐障害性強化（v12）：</strong>Google翻訳の複数エンドポイント自動切替・リトライに加え、MyMemory API およびオフライン語彙表（<code>力争</code> 等の頻出語）へのフォールバックを追加しました。</li>
-          <li><strong>🃏 単語カード（フラッシュカード）統合（v13）：</strong><code>study-hub.html</code> の単語カード機能を内蔵しました。保存した単語帳データをカード形式でめくりながら、発音再生・言語別フィルタで復習できます。</li>
-          <li><strong>📚 Wikipedia クイック要約統合（v13）：</strong><code>world-info-board.html</code> の Wikipedia 要約検索をモーダルとして統合しました。ニュース内の地名・企業名・専門用語の背景をアプリ内で即座に確認できます。</li>
+          <li><strong>辞書ポップアップの耐障害性強化：</strong>Google翻訳の複数エンドポイント自動切替・リトライに加え、MyMemory API およびオフライン語彙表（<code>力争</code> 等の頻出語）へのフォールバックを追加しました。</li>
+          <li><strong>🃏 単語カード（フラッシュカード）統合：</strong><code>study-hub.html</code> の単語カード機能を内蔵しました。保存した単語帳データをカード形式でめくりながら、発音再生・言語別フィルタで復習できます。</li>
+          <li><strong>📚 Wikipedia クイック要約統合：</strong><code>world-info-board.html</code> の Wikipedia 要約検索をモーダルとして統合しました。ニュース内の地名・企業名・専門用語の背景をアプリ内で即座に確認できます。</li>
         </ul>
         <p>v9から引き続き使える機能：</p>
         <ul>

@@ -1212,7 +1212,7 @@
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">🌐</div>
         <div>
-          <h1 class="brand-title">Google翻訳アプリ <span class="badge badge-muted" style="font-size:0.7rem;vertical-align:middle;">v5.7</span></h1>
+          <h1 class="brand-title">Google翻訳アプリ</h1>
           <p class="brand-sub">全13言語・音声入力・自然な読み上げ・通訳対応</p>
         </div>
       </div>
@@ -2745,7 +2745,7 @@
 
         const proto = (window.location && window.location.protocol) || '?';
         const hasSR = Boolean(getSpeechRecognitionClass());
-        const envMeta = 'v5.7 | ' + getBrowserShortName() + ' | ' + proto + ' | ' + (isInIframe() ? 'iframe内' : '直接')
+        const envMeta = getBrowserShortName() + ' | ' + proto + ' | ' + (isInIframe() ? 'iframe内' : '直接')
           + ' | SR=' + (hasSR ? '対応' : '非対応')
           + ' | 権限=' + state.micPermissionState
           + (state.simpleMicMode ? ' | 互換ON' : '');
@@ -4054,7 +4054,7 @@
         }
         const SR = getSpeechRecognitionClass();
         const proto = (window.location && window.location.protocol) || '?';
-        const header = '環境: v5.7 / ' + getBrowserShortName() + ' / ' + proto + ' / ' + (isInIframe() ? 'iframe内' : '直接') + ' / 権限=' + state.micPermissionState;
+        const header = '環境: ' + getBrowserShortName() + ' / ' + proto + ' / ' + (isInIframe() ? 'iframe内' : '直接') + ' / 権限=' + state.micPermissionState;
         if (!SR) {
           el.micDiagSrLog.textContent = header + '\n❌ このブラウザには SpeechRecognition API がありません。\n→ スマホの「⌨️ OS音声入力（キーボードのマイク）」をご利用ください。';
           return;
