@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-27",
-  "updatedAt": "2026-12-26T22:38:30+00:00",
+  "asOf": "2026-12-28",
+  "updatedAt": "2026-12-27T22:40:58+00:00",
   "source": "Yahoo Finance Chart API",
   "successCount": 40,
   "totalCount": 40,
@@ -111,9 +111,9 @@
       "ticker": "DES",
       "ok": true,
       "price": 36.55,
-      "yieldPct": 2.37,
-      "cagrPct": 1.55,
-      "freq": "毎月(年11回)",
+      "yieldPct": 1.8,
+      "cagrPct": -1.21,
+      "freq": "毎月(年10回)",
       "isMonthly": true
     },
     {
@@ -121,9 +121,9 @@
       "ticker": "DHS",
       "ok": true,
       "price": 115.29,
-      "yieldPct": 3.14,
-      "cagrPct": 5.16,
-      "freq": "毎月(年11回)",
+      "yieldPct": 2.63,
+      "cagrPct": 3.32,
+      "freq": "毎月(年10回)",
       "isMonthly": true
     },
     {
@@ -210,8 +210,8 @@
       "id": 21,
       "ticker": "SRET",
       "ok": true,
-      "price": 20.09,
-      "yieldPct": 9.85,
+      "price": 20.06,
+      "yieldPct": 9.87,
       "cagrPct": -3.79,
       "freq": "毎月(年12回)",
       "isMonthly": true
