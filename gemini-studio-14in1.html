@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Studio 14-in-1 — 全機能統合HTML（v2.1）</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #111827; --panel2: #1e293b; --text: #e2e8f0;
+      --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b;
+      --err: #ef4444; --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh;
+    }
+    header {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+    .controls, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button, textarea {
+      font: inherit; color: var(--text); background: var(--panel2);
+      border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+    }
+    a.key-link {
+      display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 6px;
+      background: #0b1220; border: 1px solid var(--accent); color: var(--accent);
+      text-decoration: none; font-weight: 600; font-size: 0.9rem;
+    }
+    a.key-link:hover { filter: brightness(1.12); }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; }
+    button.warn { background: #b45309; border-color: #f59e0b; }
+    button:hover { filter: brightness(1.08); }
+    .badge {
+      font-size: 0.78rem; padding: 4px 8px; border-radius: 999px;
+      background: #020617; border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge strong { color: var(--text); }
+    .app-nav {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px;
+      background: #0b1220; border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem;
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    }
+    .tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+    main { display: grid; grid-template-columns: 1fr 1.08fr; gap: 12px; padding: 12px; flex: 1; }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .kpi .lbl { font-size: 0.74rem; color: var(--muted); }
+    .kpi .val { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    textarea.main-ta {
+      width: 100%; min-height: 170px; resize: vertical; line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+    }
+    .table-wrap { overflow: auto; max-height: 170px; border: 1px solid var(--border); border-radius: 8px; background: #020617; }
+    table { border-collapse: collapse; width: 100%; font-size: 12px; }
+    th, td { border: 1px solid #1e293b; padding: 4px 7px; text-align: left; white-space: nowrap; }
+    th { background: #0f172a; position: sticky; top: 0; }
+    iframe.preview {
+      width: 100%; min-height: 220px; background: #ffffff;
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .output {
+      background: #020617; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; min-height: 280px; flex: 1; white-space: pre-wrap; line-height: 1.65; overflow: auto;
+      font-size: 13px;
+    }
+    .status { font-size: 0.85rem; color: var(--muted); }
+    .status.ok { color: var(--ok); } .status.err { color: var(--err); }
+    .hidden { display: none !important; }
+    .meter { width: 100%; height: 8px; background: #020617; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .meter > div { height: 100%; background: linear-gradient(90deg, #0ea5e9, #22c55e); width: 0%; transition: width 0.2s; }
+    dialog {
+      width: min(840px, 95vw); background: #000000; color: #f8fafc;
+      border: 1px solid #475569; border-radius: 12px; padding: 20px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.84); }
+    .manual-view {
+      background: #000000; color: #f1f5f9; border: 1px solid #334155;
+      border-radius: 8px; padding: 14px; line-height: 1.8; max-height: 56vh; overflow: auto; white-space: pre-wrap;
+    }
+    .manual-edit {
+      width: 100%; min-height: 250px; background: #09090b; color: #f8fafc;
+      border: 1px solid #475569; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem;
+    }
+    .backup-preview {
+      background: #09090b; border: 1px solid #334155; border-radius: 8px;
+      padding: 12px; font-size: 0.85rem; line-height: 1.65; white-space: pre-wrap; max-height: 260px; overflow: auto;
+    }
+    .usage-table-wrap {
+      max-height: 220px; overflow: auto; border: 1px solid #334155;
+      border-radius: 8px; background: #09090b; margin-top: 6px;
+    }
+    .usage-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .usage-table th, .usage-table td { border-bottom: 1px solid #1e293b; padding: 6px 8px; white-space: nowrap; }
+    .usage-table th { position: sticky; top: 0; background: #111827; color: #94a3b8; text-align: left; }
+    .usage-table td.num, .usage-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .usage-table tr.total-row td { font-weight: 700; background: #0f172a; border-top: 1px solid #475569; }
+    .chart-wrap { border: 1px solid #334155; border-radius: 8px; background: #09090b; padding: 10px; margin-top: 6px; }
+    .chart-wrap svg { width: 100%; height: auto; display: block; }
+    .chart-legend { display: flex; justify-content: space-between; font-size: 0.78rem; color: #94a3b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <span class="brand">Gemini Studio 14-in-1</span>
+      <span class="badge" id="usageBadge">Tokens: <strong>0</strong> | Calls: <strong>0</strong></span>
+      <span class="badge" id="creditBadge">推定残高: <strong>--</strong></span>
+    </div>
+    <div class="controls">
+      <a class="key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">APIキー発行</a>
+      <input type="password" id="apiKeyInput" placeholder="Gemini API Key" style="width:155px;" />
+      <button id="saveKeyBtn" type="button">保存</button>
+      <button id="copyKeyBtn" type="button" title="入力中または保存済みのAPIキーをコピー">APIコピー</button>
+      <button id="testKeyBtn" type="button">接続テスト</button>
+      <input type="file" id="keyFileInput" accept=".txt,.json,.env" class="hidden" />
+      <button id="loadKeyFileBtn" type="button">キー読込</button>
+      <select id="modelSelect" title="Geminiモデル（APIから自動反映）" style="max-width:195px;">
+        <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+      </select>
+      <button id="refreshModelsBtn" type="button">モデル更新</button>
+      <button id="backupBtn" type="button">JSON保存/読込</button>
+      <button id="creditBtn" type="button">残高設定</button>
+      <button id="manualBtn" type="button" class="primary">取説</button>
+    </div>
+  </header>
+
+  <nav class="app-nav" id="appNav" aria-label="14アプリ切替"></nav>
+
+  <main>
+    <section class="card">
+      <div class="row" style="justify-content:space-between;">
+        <strong id="studioHeading">Coding Studio</strong>
+        <div class="row">
+          <input type="file" id="dataFileInput" accept=".csv,.tsv,.txt,.md,.html" class="hidden" />
+          <button id="loadDataBtn" type="button" class="hidden">ファイル読込</button>
+          <span id="statusLabel" class="status">待機中</span>
+        </div>
+      </div>
+
+      <div id="kpiRow" class="kpi-grid hidden">
+        <div class="kpi"><div class="lbl" id="kpi1Lbl">KPI 1</div><div class="val" id="kpi1Val">-</div></div>
+        <div class="kpi"><div class="lbl" id="kpi2Lbl">KPI 2</div><div class="val" id="kpi2Val">-</div></div>
+        <div class="kpi"><div class="lbl" id="kpi3Lbl">KPI 3</div><div class="val" id="kpi3Val">-</div></div>
+      </div>
+
+      <div id="optRow" class="row"></div>
+      <textarea id="mainInput" class="main-ta"></textarea>
+      <div id="extraArea" class="hidden">
+        <label for="subInput" style="display:block; margin-bottom:4px; font-size:0.88rem;"><strong id="subLabel">追加指示</strong></label>
+        <textarea id="subInput" style="width:100%; min-height:76px; resize:vertical;"></textarea>
+      </div>
+      <div id="tableArea" class="table-wrap hidden"><table id="csvTable"></table></div>
+
+      <div class="row" id="actionRow">
+        <button id="runBtn" type="button" class="primary">実行</button>
+        <button id="secondaryBtn" type="button" class="hidden">補助操作</button>
+        <button id="downloadBtn" type="button">保存</button>
+        <button id="copyBtn" type="button">コピー</button>
+      </div>
+
+      <div class="card" style="padding:10px; background:#0b1220;">
+        <div class="row" style="justify-content:space-between; font-size:0.85rem;">
+          <span>月間クレジット消化状況（推定・全14アプリ共通）</span>
+          <span id="creditDetail">--</span>
+        </div>
+        <div class="meter"><div id="creditBar"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;">
+        <strong id="outputHeading">出力結果</strong>
+        <select id="historySelect" style="max-width:260px;"><option value="">履歴から読込...</option></select>
+      </div>
+      <iframe id="previewFrame" class="preview hidden" sandbox="allow-scripts"></iframe>
+      <div id="outputBox" class="output">左側の入力欄に内容を入れて「実行」を押してください。</div>
+    </section>
+  </main>
+
+  <dialog id="backupDialog">
+    <h3 style="margin-top:0;">localStorage 一括バックアップ / 復元（JSON）</h3>
+    <div style="display:grid; gap:6px; margin-bottom:10px; font-size:0.88rem;">
+      <label class="row"><input type="checkbox" id="includeApiKeyCheckbox" /><span>エクスポート時にAPIキー（<code>nao_gemini_api_key</code>）を含める（未チェックで除外）</span></label>
+      <label class="row"><input type="checkbox" id="keepCurrentApiKeyCheckbox" checked /><span>インポート時に現在のAPIキーを維持する（JSON内のキーで上書きしない）</span></label>
+      <label class="row"><input type="checkbox" id="mergeHistoryCheckbox" checked /><span>既存履歴（<code>nao_gemini_hist_*</code>）を重複排除して結合（各アプリ最大30件）</span></label>
+      <label class="row"><input type="checkbox" id="mergeLifeLogsCheckbox" checked /><span>Life Log（<code>nao_life_logs_v1</code>）を重複排除して結合（最大200件）</span></label>
+    </div>
+    <div class="row" style="margin-bottom:10px;">
+      <button id="exportJsonBtn" type="button" class="primary">JSONエクスポート</button>
+      <input type="file" id="importJsonFileInput" accept=".json" class="hidden" />
+      <button id="chooseImportJsonBtn" type="button">JSONファイル選択</button>
+      <button id="applyImportJsonBtn" type="button" class="warn" disabled>選択JSONを復元</button>
+    </div>
+    <div id="backupPreview" class="backup-preview"></div>
+    <p id="backupStatus" class="status" style="margin:8px 0 0;"></p>
+    <div style="text-align:right; margin-top:12px;">
+      <button id="closeBackupBtn" type="button">閉じる</button>
+    </div>
+  </dialog>
+
+  <dialog id="creditDialog">
+    <h3 style="margin-top:0;">クレジット残高・単価設定（推定）</h3>
+    <div style="display:grid; gap:10px;">
+      <div class="row">
+        <label style="flex:1;">月間クレジット枠（USD）<input type="number" id="monthlyBudgetInput" step="0.1" min="0" style="width:100%;" /></label>
+        <label style="flex:1;">既存使用額・手動補正（USD）<input type="number" id="manualSpentInput" step="0.01" min="0" style="width:100%;" /></label>
+      </div>
+      <div class="row">
+        <label style="flex:1;">入力単価（$/1M tok）<input type="number" id="inputRateInput" step="0.01" min="0" style="width:100%;" /></label>
+        <label style="flex:1;">出力単価（$/1M tok）<input type="number" id="outputRateInput" step="0.01" min="0" style="width:100%;" /></label>
+      </div>
+
+      <div>
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <strong style="font-size:0.9rem;">14アプリ別 トークン消費量・推定コスト一覧</strong>
+          <button id="exportUsageCsvBtn" type="button">CSV書出（アプリ別＋日別）</button>
+        </div>
+        <div class="usage-table-wrap">
+          <table class="usage-table">
+            <thead>
+              <tr>
+                <th>アプリ名</th>
+                <th class="num">回数</th>
+                <th class="num">入力 tok</th>
+                <th class="num">出力 tok</th>
+                <th class="num">合計 tok</th>
+                <th class="num">推定コスト</th>
+              </tr>
+            </thead>
+            <tbody id="appUsageTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <div class="row" style="gap:8px; align-items:center;">
+            <strong style="font-size:0.9rem;">日別トークン推移（byDate）</strong>
+            <select id="dailyChartRangeSelect" style="padding:2px 6px; font-size:0.8rem;">
+              <option value="7">直近7日</option>
+              <option value="14" selected>直近14日</option>
+              <option value="30">直近30日</option>
+            </select>
+          </div>
+          <span id="dailyChartSummary" style="font-size:0.8rem; color:#94a3b8;">--</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="dailyUsageChart" viewBox="0 0 640 180" role="img" aria-label="日別トークン消費量の棒グラフ"></svg>
+          <div class="chart-legend">
+            <span><span style="color:#38bdf8;">■</span> 入力 / <span style="color:#22c55e;">■</span> 出力 / <span style="color:#f59e0b;">---</span> 日平均</span>
+            <span>各棒にマウスを乗せると詳細表示</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between; margin-top:4px;">
+        <button id="resetUsageBtn" type="button" class="warn">使用量リセット</button>
+        <div class="row">
+          <button id="saveCreditBtn" type="button" class="primary">保存</button>
+          <button id="closeCreditBtn" type="button">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="manualDialog">
+    <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+      <div class="row">
+        <h3 style="margin:0;"><span id="manualAppName">取説</span>（<span id="manualVersion">v2.1</span>）</h3>
+        <select id="manualScopeSelect" title="取説の表示対象">
+          <option value="current">現在のアプリ取説</option>
+          <option value="common">全14アプリ共通ガイド</option>
+        </select>
+      </div>
+      <div class="row">
+        <button id="editManualBtn" type="button">取説を編集</button>
+        <button id="updateManualBtn" type="button" class="primary">取説を更新</button>
+        <button id="resetManualBtn" type="button">初期値に戻す</button>
+        <button id="closeManualBtn" type="button">閉じる</button>
+      </div>
+    </div>
+    <div id="manualView" class="manual-view"></div>
+    <textarea id="manualEditor" class="manual-edit hidden"></textarea>
+    <p id="manualStatus" class="status" style="margin:8px 0 0;"></p>
+  </dialog>
+
+  <script>
+    const INITIAL_API_KEY = "";
+    const LOG_KEY = "nao_life_logs_v1";
+    const CHART_DAYS_KEY = "nao_gemini_chart_days";
+
+    const COMMON_MANUAL = [
+      "==========================================",
+      "Gemini Studio 14-in-1 全部込み共通取説（v2.1）",
+      "==========================================",
+      "",
+      "1. APIキー取得と投入（かんたん手順）",
+      "  ・上部の「APIキー発行」から Google AI Studio（aistudio.google.com/apikey）を開き、",
+      "    Googleアカウントでサインインしてキーを発行・コピーします。",
+      "  ・入力欄へ貼り付けて「保存」→「接続テスト」で有効性とモデル一覧を確認できます。",
+      "  ・「APIコピー」で現在のキーをクリップボードへコピーできます。",
+      "  ・.txt / .json / .env からの「キー読込」や INITIAL_API_KEY 設定にも対応。",
+      "",
+      "2. モデル自動反映",
+      "  ・保存・読込・接続テスト・起動時に GET /v1beta/models を参照し、",
+      "    generateContent 対応モデルをプルダウンへ自動反映します。",
+      "",
+      "3. クレジット残高・消費表・CSV書出・SVGグラフ",
+      "  ・usageMetadata からトークンを積算し、推定残高と消化バーを表示。",
+      "  ・14アプリ別一覧、CSV書出（アプリ別＋日別）、7/14/30日SVG棒グラフ（日平均破線付）に対応。",
+      "",
+      "4. JSON一括バックアップ / 復元",
+      "  ・エクスポート時のAPIキー同梱/除外、インポート時の現在キー維持、履歴・Life Logの重複排除マージに対応。",
+      "  ・プレビューにカスタム取説のアプリ名・バージョン・更新日時を表示。",
+      "",
+      "5. 黒背景取説の更新",
+      "  ・現在アプリ／共通ガイドを切替し、「取説を編集」→「取説を更新」で保存（v2.2〜）できます。"
+    ].join("\n");
+
+    (() => {
+      const STORAGE_KEYS = {
+        apiKey: "nao_gemini_api_key", model: "nao_gemini_model", modelsCache: "nao_gemini_models_cache_v1",
+        usage: "nao_gemini_usage_v1", credit: "nao_gemini_credit_v1",
+        manualPrefix: "nao_gemini_manual_", historyPrefix: "nao_gemini_hist_"
+      };
+      const DEFAULT_MODEL = "gemini-3.6-flash";
+      const FALLBACK_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite"];
+      const API_ROOT = "https://generativelanguage.googleapis.com/v1beta";
+      const DEFAULT_CREDIT = { monthlyBudgetUsd: 10.0, manualSpentUsd: 0.0, inputRatePer1M: 0.30, outputRatePer1M: 2.50 };
+      const isManagedKey = (k) => k === LOG_KEY || k.startsWith("nao_gemini_");
+
+      function mergeHistoryLists(existingList, incomingList, limit = 30) {
+        const seen = new Set(), merged = [];
+        [...(Array.isArray(existingList) ? existingList : []), ...(Array.isArray(incomingList) ? incomingList : [])].forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const sig = `${item.ts || ""}|${item.model || ""}|${item.prompt || ""}|${(item.output || "").slice(0, 120)}`;
+          if (seen.has(sig)) return; seen.add(sig); merged.push(item);
+        });
+        merged.sort((a, b) => String(b.ts || "").localeCompare(String(a.ts || "")));
+        return merged.slice(0, limit);
+      }
+
+      function mergeLifeLogLists(existingList, incomingList, limit = 200) {
+        const seen = new Set(), merged = [];
+        [...(Array.isArray(existingList) ? existingList : []), ...(Array.isArray(incomingList) ? incomingList : [])].forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const sig = `${item.date || ""}|${item.mood || ""}|${(item.text || "").trim()}`;
+          if (seen.has(sig)) return; seen.add(sig); merged.push(item);
+        });
+        merged.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        return merged.slice(0, limit);
+      }
+
+      function exportAllStorageJson(options = {}) {
+        const includeApiKey = Boolean(options.includeApiKey), entries = {};
+        Object.keys(localStorage).sort().forEach((k) => {
+          if (!isManagedKey(k)) return;
+          if (!includeApiKey && k === STORAGE_KEYS.apiKey) return;
+          entries[k] = localStorage.getItem(k);
+        });
+        return { schema: "gemini-studio-14in1-backup-v1", exportedAt: new Date().toISOString(), includeApiKey, count: Object.keys(entries).length, entries };
+      }
+
+      function importAllStorageJson(payload, options = {}) {
+        if (!payload || typeof payload !== "object" || !payload.entries || typeof payload.entries !== "object") {
+          throw new Error("不正なバックアップJSON形式です（entries が見つかりません）。");
+        }
+        const keepCurrentApiKey = Boolean(options.keepCurrentApiKey);
+        const mergeHistory = Boolean(options.mergeHistory);
+        const mergeLifeLogs = Boolean(options.mergeLifeLogs);
+        const previousApiKey = keepCurrentApiKey ? localStorage.getItem(STORAGE_KEYS.apiKey) : null;
+        const previousHistories = {};
+        if (mergeHistory) Object.keys(localStorage).forEach((k) => { if (k.startsWith(STORAGE_KEYS.historyPrefix)) previousHistories[k] = localStorage.getItem(k); });
+        const previousLifeLogs = mergeLifeLogs ? localStorage.getItem(LOG_KEY) : null;
+
+        Object.keys(localStorage).forEach((k) => { if (isManagedKey(k)) localStorage.removeItem(k); });
+        let restored = 0;
+        Object.entries(payload.entries).forEach(([k, v]) => { if (isManagedKey(k) && typeof v === "string") { localStorage.setItem(k, v); restored += 1; } });
+
+        if (mergeHistory) {
+          const allHistKeys = new Set([...Object.keys(previousHistories), ...Object.keys(payload.entries).filter((k) => k.startsWith(STORAGE_KEYS.historyPrefix))]);
+          allHistKeys.forEach((k) => {
+            let ex = [], inc = [];
+            try { ex = JSON.parse(previousHistories[k] || "[]"); } catch {}
+            try { inc = JSON.parse(localStorage.getItem(k) || "[]"); } catch {}
+            const combined = mergeHistoryLists(ex, inc, 30);
+            if (combined.length) localStorage.setItem(k, JSON.stringify(combined)); else localStorage.removeItem(k);
+          });
+        }
+        if (mergeLifeLogs) {
+          let ex = [], inc = [];
+          try { ex = JSON.parse(previousLifeLogs || "[]"); } catch {}
+          try { inc = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch {}
+          const combined = mergeLifeLogLists(ex, inc, 200);
+          if (combined.length) localStorage.setItem(LOG_KEY, JSON.stringify(combined)); else localStorage.removeItem(LOG_KEY);
+        }
+        if (keepCurrentApiKey) {
+          if (typeof previousApiKey === "string" && previousApiKey.trim() !== "") localStorage.setItem(STORAGE_KEYS.apiKey, previousApiKey);
+          else localStorage.removeItem(STORAGE_KEYS.apiKey);
+        }
+        return restored;
+      }
+
+      const getApiKey = () => (localStorage.getItem(STORAGE_KEYS.apiKey) || "").trim();
+      const setApiKey = (k) => localStorage.setItem(STORAGE_KEYS.apiKey, (k || "").trim());
+      const getModel = () => localStorage.getItem(STORAGE_KEYS.model) || DEFAULT_MODEL;
+      const setModel = (m) => localStorage.setItem(STORAGE_KEYS.model, (m || DEFAULT_MODEL).trim());
+      function loadCachedModels() {
+        try { const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.modelsCache) || "null"); if (Array.isArray(raw?.models) && raw.models.length) return raw.models; } catch {}
+        return FALLBACK_MODELS.slice();
+      }
+      function saveCachedModels(models) { localStorage.setItem(STORAGE_KEYS.modelsCache, JSON.stringify({ models, updatedAt: new Date().toISOString() })); }
+      async function fetchAvailableModels(apiKey = getApiKey()) {
+        const key = (apiKey || "").trim();
+        if (!key) throw new Error("APIキーが未設定です。");
+        const res = await fetch(`${API_ROOT}/models?key=${encodeURIComponent(key)}&pageSize=100`);
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(`モデル一覧取得エラー: ${json?.error?.message || "HTTP " + res.status}`);
+        const list = (json?.models || [])
+          .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map((m) => String(m.name || "").replace(/^models\//, ""))
+          .filter(Boolean);
+        const unique = Array.from(new Set(list));
+        unique.sort((a, b) => {
+          const rank = (id) => id.includes("3.6") ? 0 : id.includes("3.5") ? 1 : id.includes("flash") ? 2 : id.includes("pro") ? 3 : 9;
+          return rank(a) - rank(b) || a.localeCompare(b);
+        });
+        if (!unique.length) return FALLBACK_MODELS.slice();
+        saveCachedModels(unique);
+        return unique;
+      }
+
+      const loadCreditConfig = () => { try { return { ...DEFAULT_CREDIT, ...JSON.parse(localStorage.getItem(STORAGE_KEYS.credit) || "{}") }; } catch { return { ...DEFAULT_CREDIT }; } };
+      const saveCreditConfig = (cfg) => { localStorage.setItem(STORAGE_KEYS.credit, JSON.stringify({ ...DEFAULT_CREDIT, ...cfg })); window.dispatchEvent(new CustomEvent("gemini:usage", { detail: loadUsage() })); };
+      const loadUsage = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.usage) || "{}"); } catch { return {}; } };
+      const resetUsage = () => { localStorage.removeItem(STORAGE_KEYS.usage); window.dispatchEvent(new CustomEvent("gemini:usage", { detail: {} })); };
+      const estimateUsd = (usage = loadUsage(), cfg = loadCreditConfig()) => {
+        const t = usage.total || { promptTokens: 0, candidatesTokens: 0 };
+        const spent = ((t.promptTokens || 0) / 1e6) * cfg.inputRatePer1M + ((t.candidatesTokens || 0) / 1e6) * cfg.outputRatePer1M + (Number(cfg.manualSpentUsd) || 0);
+        const remaining = Math.max(0, (Number(cfg.monthlyBudgetUsd) || 0) - spent);
+        const ratio = cfg.monthlyBudgetUsd > 0 ? Math.min(100, (spent / cfg.monthlyBudgetUsd) * 100) : 0;
+        return { spent, remaining, ratio, budget: cfg.monthlyBudgetUsd };
+      };
+      const recordUsage = (appId, model, u = {}) => {
+        const today = new Date().toISOString().slice(0, 10), d = loadUsage();
+        d.total = d.total || { promptTokens: 0, candidatesTokens: 0, totalTokens: 0, calls: 0 };
+        d.byDate = d.byDate || {}; d.byApp = d.byApp || {};
+        const p = u.promptTokenCount || 0, c = u.candidatesTokenCount || 0, t = u.totalTokenCount || p + c;
+        const add = (b) => { b.promptTokens += p; b.candidatesTokens += c; b.totalTokens += t; b.calls += 1; };
+        add(d.total);
+        d.byDate[today] = d.byDate[today] || { promptTokens: 0, candidatesTokens: 0, totalTokens: 0, calls: 0 }; add(d.byDate[today]);
+        d.byApp[appId] = d.byApp[appId] || { promptTokens: 0, candidatesTokens: 0, totalTokens: 0, calls: 0, model }; add(d.byApp[appId]);
+        localStorage.setItem(STORAGE_KEYS.usage, JSON.stringify(d));
+        window.dispatchEvent(new CustomEvent("gemini:usage", { detail: d }));
+        return d;
+      };
+      const parseKeyFromText = (raw) => {
+        const t = (raw || "").trim(); if (!t) return "";
+        try { const o = JSON.parse(t); if (o.apiKey || o.GEMINI_API_KEY || o.key) return String(o.apiKey || o.GEMINI_API_KEY || o.key).trim(); } catch {}
+        const m = t.match(/(?:GEMINI_API_KEY|API_KEY)\s*=\s*["']?([^"'\r\n]+)["']?/i);
+        return m ? m[1].trim() : t.split(/\r?\n/)[0].trim();
+      };
+      const pushHistory = (appId, entry) => {
+        const k = STORAGE_KEYS.historyPrefix + appId; let list = [];
+        try { list = JSON.parse(localStorage.getItem(k) || "[]"); } catch {}
+        list.unshift({ ...entry, ts: new Date().toISOString() });
+        localStorage.setItem(k, JSON.stringify(list.slice(0, 30)));
+      };
+      const getHistory = (appId) => { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.historyPrefix + appId) || "[]"); } catch { return []; } };
+      const getManual = (appId, defText) => {
+        try { const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.manualPrefix + appId) || "null"); if (s && typeof s.text === "string") return s; } catch {}
+        return { text: defText, version: "v2.1", updatedAt: "" };
+      };
+      const saveManual = (appId, text) => {
+        const prev = getManual(appId, "");
+        const ver = "v" + ((parseFloat(String(prev.version || "2.1").replace(/^v/i, "")) || 2.1) + 0.1).toFixed(1);
+        const payload = { text, version: ver, updatedAt: new Date().toLocaleString("ja-JP") };
+        localStorage.setItem(STORAGE_KEYS.manualPrefix + appId, JSON.stringify(payload));
+        return payload;
+      };
+      const resetManual = (appId) => localStorage.removeItem(STORAGE_KEYS.manualPrefix + appId);
+
+      async function generate({ appId, prompt, systemInstruction = "", model = getModel(), temperature = 0.35, apiKey = getApiKey() }) {
+        if (!apiKey) throw new Error("APIキーが未設定です。「APIキー発行」から取得して貼り付け、「保存」を押してください。");
+        const res = await fetch(`${API_ROOT}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature },
+            ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {})
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(`Gemini APIエラー: ${json?.error?.message || "HTTP " + res.status}`);
+        const text = (json?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+        const usage = recordUsage(appId, model, json?.usageMetadata || {});
+        pushHistory(appId, { model, prompt: prompt.slice(0, 300), output: text });
+        return { text, raw: json, usage };
+      }
+      window.GeminiCore = {
+        STORAGE_KEYS, exportAllStorageJson, importAllStorageJson,
+        getApiKey, setApiKey, getModel, setModel, loadCachedModels, fetchAvailableModels,
+        loadCreditConfig, saveCreditConfig, loadUsage, resetUsage, estimateUsd,
+        parseKeyFromText, getHistory, getManual, saveManual, resetManual, generate
+      };
+    })();
+
+    const STUDIOS = [
+      { id: "coding-studio", name: "Coding Studio", runLabel: "コード生成 / 修正", ext: "html", fileLoad: true, preview: true, subLabel: "修正・追加の指示", options: [{ id: "mode", label: "動作", values: ["generate:単一HTML生成・修正", "review:コードレビュー"] }], sample: `<!DOCTYPE html>\n<html lang="ja">\n<body style="font-family:sans-serif;padding:20px;">\n  <h3>Coding Studio Preview</h3>\n  <button onclick="msg.textContent=new Date().toLocaleTimeString()">時刻表示</button>\n  <p id="msg"></p>\n</body>\n</html>`, subSample: "ダークモード切替ボタンとCSVエクスポートを追加して", sys: "あなたは優秀なフロントエンドエンジニアです。指示に応じて完全な単一HTMLコードまたは簡潔なレビューを返してください。", manual: "■ Coding Studio 取説（v2.1）\n・HTML/CSS/JSの生成・修正・レビューを行い、プレビューへ即時反映します。\n・生成モード時はコードフェンスを除去して反映し、「HTML保存」で単体出力できます。" },
+      { id: "language-studio", name: "Language Studio", runLabel: "添削・翻訳実行", ext: "txt", secondaryLabel: "音声読上", options: [{ id: "lang", label: "言語", values: ["en:英語", "zh:中国語（ピンイン）"] }, { id: "mode", label: "機能", values: ["correct:添削＆自然表現", "translate:日→対象言語", "dialogue:短文ロールプレイ"] }], sample: "I want to buy a train ticket to Kyoto tomorrow.\n明天想去京都买票。", sys: "あなたは親切で正確な語学コーチです。中国語はピンインと日本語訳を併記してください。", manual: "■ Language Studio 取説（v2.1）\n・英語・中国語の添削、翻訳、ロールプレイを生成します。\n・「音声読上」で en-US / zh-CN の読み上げを確認できます。" },
+      { id: "excel-studio", name: "Excel Studio", runLabel: "数式・M式生成", ext: "txt", fileLoad: true, table: true, secondaryLabel: "TSVコピー", subLabel: "集計・関数・VBAの指示", options: [{ id: "mode", label: "出力", values: ["all:関数・M式・VBA・TSV", "formula:XLOOKUP/SUMIFS中心"] }], sample: "日付,科目,金額,メモ\n2026-12-01,食費,2400,スーパー\n2026-12-05,光熱費,9800,電気代\n2026-12-12,通信費,3200,モバイル", subSample: "科目別合計を出すSUMIFS式とPower Query整形案を作成して", sys: "あなたはExcel・Power Query・VBAの専門家です。", manual: "■ Excel Studio 取説（v2.1）\n・CSV/TSV読込で表プレビューを確認し、SUMIFS/XLOOKUP、Power Query M式、VBAを生成します。\n・「TSVコピー」でExcelへそのまま貼り付け可能です。" },
+      { id: "investment-studio", name: "Investment Studio", runLabel: "ポートフォリオ分析", ext: "txt", fileLoad: true, kpi: "investment", options: [{ id: "fx", label: "USD/JPY", values: ["155:155円", "145:145円", "160:160円"] }, { id: "mode", label: "観点", values: ["rebalance:リバランス＆為替", "income:取り崩し・分配", "drawdown:暴落シナリオ"] }], sample: "S&P500インデックス,450,米国株\nオールカントリー,380,全世界株\nSCHD,180,高配当ETF\nJEPQ,120,カバードコール\nTOPIX連動投信,220,日本株", sys: "あなたは資産配分アナリストです。投資助言ではなく構造分析として回答してください。", manual: "■ Investment Studio 取説（v2.1）\n・銘柄・評価額(万円)・区分のKPI集計と、為替感応度・取り崩し・暴落シナリオを検証します。\n・注意：投資助言ではなく構造整理用です。" },
+      { id: "video-studio", name: "Video Studio", runLabel: "台本・辞書生成", ext: "txt", subLabel: "動画タイトル・スライド数メモ", options: [{ id: "mode", label: "形式", values: ["slide:=== SLIDE === 台本", "dict:reading_dict.csv案", "thumb:サムネ＆冒頭フック"] }], sample: "要点：\n・60代からのDTMとAI音声ナレーション自動化\n・最小20ptスライドと図解の工夫", subSample: "タイトル：60代からの動画制作自動化 / 6スライド構成", sys: "あなたはYouTube解説動画の構成作家です。", manual: "■ Video Studio 取説（v2.1）\n・スライド区切り台本、reading_dict.csv 誤読対策辞書、サムネ構成案を生成します。\n・「TXT保存」で台本ファイルを書き出せます。" },
+      { id: "news-studio", name: "News Studio", runLabel: "ブリーフィング生成", ext: "txt", fileLoad: true, subLabel: "注目観点（為替・金利・地域等）", options: [{ id: "mode", label: "形式", values: ["brief:3行要約＋影響", "zh:中国語読解", "en:英語読解", "bias:論点・バイアス整理"] }], sample: "ここにニュース本文やRSS抜粋を貼り付けてください。", subSample: "為替・金利・生活コストへの影響", sys: "あなたは事実確認を重視する編集デスクです。", manual: "■ News Studio 取説（v2.1）\n・記事やRSS抜粋の3行要約、中国語/英語読解、論点・バイアス整理を行います。\n・入力本文にない事実は一次情報と照合してください。" },
+      { id: "household-finance", name: "Household Finance", runLabel: "家計診断を実行", ext: "txt", fileLoad: true, kpi: "finance", options: [{ id: "mode", label: "重点", values: ["fix:固定費・契約見直し", "balance:収支バランス評価"] }], sample: "収入,年金・給与,260000\n固定費,管理費・修繕積立,28000\n固定費,通信・サブスク,9500\n変動費,電気・ガス・水道,16500\n変動費,食費・外食,58000\n変動費,自動車・燃料・整備,22000", sys: "あなたは家計設計アドバイザーです。", manual: "■ Household Finance 取説（v2.1）\n・区分,項目,金額(円)を集計し、収支差額と固定費・維持費の見直し優先順位を提案します。" },
+      { id: "second-life-planner", name: "Second Life Planner", runLabel: "プラン作成", ext: "txt", options: [{ id: "horizon", label: "期間", values: ["3m:3か月集中", "1y:1年間", "5y:5年間"] }, { id: "focus", label: "軸", values: ["balanced:創作・運動・学び", "creator:音楽・執筆・動画", "mobility:住居・車・旅行"] }], sample: "週2回のジムと自宅筋トレを維持しつつ、音楽・執筆・動画制作と国内旅行を無理なく両立したい。", sys: "あなたは退職後のライフデザイン伴走者です。", manual: "■ Second Life Planner 取説（v2.1）\n・期間と重点軸からロードマップ、週次リズム、住居・移動・創作の配分を設計します。" },
+      { id: "cooking-studio", name: "Cooking Studio", runLabel: "献立・レシピ生成", ext: "txt", options: [{ id: "diet", label: "方針", values: ["low_carb:低糖質・高タンパク", "quick:20分時短", "balanced:バランス定食"] }, { id: "mode", label: "出力", values: ["recipe:主菜＋副菜", "weekly:3日つくりおき", "shop:買い物リスト"] }], sample: "鶏むね肉、キャベツ、卵、豆腐、しめじ、ポン酢、ごま油（3人分）", sys: "あなたは家庭料理の献立プランナーです。", manual: "■ Cooking Studio 取説（v2.1）\n・手持ち食材と栄養方針から分量付きレシピ、3日つくりおき段取り、買い物リストを作成します。" },
+      { id: "fitness-studio", name: "Fitness Studio", runLabel: "コーチング生成", ext: "txt", fileLoad: true, kpi: "fitness", options: [{ id: "mode", label: "観点", values: ["menu:分割メニュー調整", "recovery:関節ケア・断食両立", "cardio:心肺・体組成"] }], sample: "市営ジム・マシン＆有酸素,55,ジム\n自宅スクワット・体幹,20,自宅\n市営ジム・背中＆肩,50,ジム\n自宅プッシュアップ・ストレッチ,25,自宅", sys: "あなたは中高年向けの安全重視コーチです。", manual: "■ Fitness Studio 取説（v2.1）\n・運動ログ（種目,分,区分）のKPI集計と分割メニュー・リカバリー方針を提案します。\n・体調不良や痛みがある場合は中止し医師へご相談ください。" },
+      { id: "history-studio", name: "History Studio", runLabel: "歴史分析を生成", ext: "txt", subLabel: "対象期間・問いかけ", options: [{ id: "mode", label: "形式", values: ["causal:因果・構造解説", "timeline:年代順年表", "parallel:同時代比較", "essay:解説草稿"] }], sample: "シルクロードと唐・長安の国際交易、または戦国大名の流通と城下町", subSample: "7〜10世紀 / 経済・地理のつながりを重視", sys: "あなたは歴史構造を解説する歴史家です。", manual: "■ History Studio 取説（v2.1）\n・因果構造解説、年代順年表、同時代比較、note/動画向け解説草稿を生成します。" },
+      { id: "travel-studio", name: "Travel Studio", runLabel: "行程作成", ext: "txt", subLabel: "出発地・日数・人数・宿条件", options: [{ id: "mode", label: "形式", values: ["itinerary:日別行程", "checklist:予約チェックリスト", "budget:予算＆持ち物"] }], sample: "目的地：台北 または 飛騨高山\n希望：禁煙・無料キャンセル可の宿", subSample: "知立・中部国際空港発 / 3泊4日 / 3名", sys: "あなたは旅行プランナーです。", manual: "■ Travel Studio 取説（v2.1）\n・出発地・日数・人数・宿条件から日別行程、予約チェックリスト、予算＆持ち物を作成します。" },
+      { id: "life-log", name: "Life Log", runLabel: "AI振り返り", ext: "csv", kpi: "lifelog", secondaryLabel: "ログ保存", options: [{ id: "mood", label: "気分", values: ["充実:充実", "穏やか:穏やか", "疲労気味:疲労気味"] }, { id: "mode", label: "分析", values: ["weekly:週次パターン", "essay:note下書き", "next:来週の実験"] }], sample: "今日やったこと、気づき、体調、音楽/読書/運動のメモを入力して「ログ保存」を押してください。", sys: "あなたは静かで客観的なライフログ編集者です。", manual: "■ Life Log 取説（v2.1）\n・日次ログの保存・CSV書出し、週次振り返りやnote下書きを生成します。\n・JSONインポート時は重複排除して結合可能です。" },
+      { id: "estate-planner", name: "Estate Planner", runLabel: "整理生成", ext: "txt", fileLoad: true, kpi: "estate", options: [{ id: "mode", label: "形式", values: ["checklist:相続準備リスト", "family:家族向け整理案", "tax:税理士・公証人論点"] }], sample: "不動産,分譲マンション,2400,権利証・管理規約\n預貯金,普通・定期口座,850,ネット銀行含む\n証券,投資信託・ETF,1400,NISA/特定口座\nその他,生命保険・デジタル資産,300,証券番号一覧", sys: "あなたは相続・終活の実務整理を支援するアシスタントです。", manual: "■ Estate Planner 取説（v2.1）\n・財産目録のKPI集計と相続準備チェックリスト・専門家相談論点を整理します。\n・法務・税務は税理士・弁護士・公証人へご確認ください。" }
+    ];
+
+    let currentStudio = STUDIOS[0], pendingBackupPayload = null;
+    const apiKeyInput = document.getElementById("apiKeyInput"), modelSelect = document.getElementById("modelSelect");
+    const refreshModelsBtn = document.getElementById("refreshModelsBtn"), appNav = document.getElementById("appNav");
+    const studioHeading = document.getElementById("studioHeading"), optRow = document.getElementById("optRow");
+    const mainInput = document.getElementById("mainInput"), extraArea = document.getElementById("extraArea");
+    const subLabel = document.getElementById("subLabel"), subInput = document.getElementById("subInput");
+    const tableArea = document.getElementById("tableArea"), csvTable = document.getElementById("csvTable");
+    const kpiRow = document.getElementById("kpiRow"), previewFrame = document.getElementById("previewFrame");
+    const outputBox = document.getElementById("outputBox"), statusLabel = document.getElementById("statusLabel");
+    const historySelect = document.getElementById("historySelect"), loadDataBtn = document.getElementById("loadDataBtn");
+    const dataFileInput = document.getElementById("dataFileInput"), secondaryBtn = document.getElementById("secondaryBtn");
+
+    const setStatus = (m, k = "") => { statusLabel.textContent = m; statusLabel.className = "status " + k; };
+    const loadLogs = () => { try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch { return []; } };
+    const saveLogs = (list) => localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(0, 200)));
+
+    function populateModelSelect(models, preferredModel) {
+      const current = preferredModel || GeminiCore.getModel();
+      const merged = Array.from(new Set([...(models || []), current].filter(Boolean)));
+      modelSelect.innerHTML = "";
+      merged.forEach((id) => { const opt = document.createElement("option"); opt.value = id; opt.textContent = id; modelSelect.appendChild(opt); });
+      modelSelect.value = merged.includes(current) ? current : merged[0];
+      GeminiCore.setModel(modelSelect.value);
+    }
+
+    async function syncModelsFromApi(apiKey = apiKeyInput.value, quiet = false) {
+      const key = (apiKey || "").trim();
+      if (!key) { if (!quiet) setStatus("APIキーを入力してからモデル更新してください", "err"); return; }
+      if (!quiet) setStatus("モデル一覧を取得中...");
+      try {
+        const models = await GeminiCore.fetchAvailableModels(key);
+        populateModelSelect(models, GeminiCore.getModel());
+        if (!quiet) setStatus(`モデル一覧を更新しました（${models.length}件）`, "ok");
+      } catch (e) { if (!quiet) setStatus(e.message, "err"); }
+    }
+
+    function refreshStats() {
+      const u = GeminiCore.loadUsage(), t = u.total || {}, est = GeminiCore.estimateUsd(u);
+      document.getElementById("usageBadge").innerHTML = `Tokens: <strong>${(t.totalTokens || 0).toLocaleString()}</strong> | Calls: <strong>${t.calls || 0}</strong>`;
+      document.getElementById("creditBadge").innerHTML = `推定残高: <strong>$${est.remaining.toFixed(2)}</strong>`;
+      document.getElementById("creditDetail").textContent = `消費 $${est.spent.toFixed(3)} / 枠 $${est.budget.toFixed(2)} (${est.ratio.toFixed(1)}%)`;
+      document.getElementById("creditBar").style.width = `${est.ratio}%`;
+    }
+
+    function refreshHistory() {
+      const list = GeminiCore.getHistory(currentStudio.id);
+      historySelect.innerHTML = '<option value="">履歴から読込...</option>';
+      list.forEach((it, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = `${it.ts.slice(0, 16)} — ${(it.prompt || "").slice(0, 24)}`; historySelect.appendChild(o); });
+    }
+
+    function renderCsvTable() {
+      const sep = mainInput.value.includes("\t") ? "\t" : ",";
+      const rows = mainInput.value.trim().split(/\r?\n/).map((r) => r.split(sep));
+      csvTable.innerHTML = ""; if (!rows.length) return;
+      const thead = document.createElement("thead"), thr = document.createElement("tr");
+      rows[0].forEach((h) => { const th = document.createElement("th"); th.textContent = h; thr.appendChild(th); });
+      thead.appendChild(thr); csvTable.appendChild(thead);
+      const tbody = document.createElement("tbody");
+      rows.slice(1).forEach((r) => { const tr = document.createElement("tr"); r.forEach((c) => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); }); tbody.appendChild(tr); });
+      csvTable.appendChild(tbody);
+    }
+
+    function updateKpis() {
+      const k = currentStudio.kpi; if (!k) { kpiRow.classList.add("hidden"); return; }
+      kpiRow.classList.remove("hidden");
+      const l1 = document.getElementById("kpi1Lbl"), v1 = document.getElementById("kpi1Val");
+      const l2 = document.getElementById("kpi2Lbl"), v2 = document.getElementById("kpi2Val");
+      const l3 = document.getElementById("kpi3Lbl"), v3 = document.getElementById("kpi3Val");
+      const rows = mainInput.value.trim().split(/\r?\n/).filter(Boolean);
+      if (k === "investment") {
+        let total = 0, foreign = 0;
+        rows.forEach((r) => { const n = Number(r.split(",")[1]) || 0; total += n; if (/米国|全世界|ETF|SCHD|JEPQ|S&P|NASDAQ/i.test(r)) foreign += n; });
+        l1.textContent = "合計評価額"; v1.textContent = `${total.toLocaleString()}万円`; l2.textContent = "外貨・ETF比率"; v2.textContent = total ? `${((foreign / total) * 100).toFixed(1)}%` : "0%"; l3.textContent = "銘柄数"; v3.textContent = `${rows.length}件`;
+      } else if (k === "finance") {
+        let inc = 0, exp = 0;
+        rows.forEach((r) => { const [c = "", , a = "0"] = r.split(","); const n = Number(a) || 0; if (/収入/.test(c)) inc += n; else exp += n; });
+        l1.textContent = "収入合計"; v1.textContent = `${inc.toLocaleString()}円`; l2.textContent = "支出合計"; v2.textContent = `${exp.toLocaleString()}円`; l3.textContent = "収支差額"; v3.textContent = `${(inc - exp).toLocaleString()}円`;
+      } else if (k === "fitness") {
+        let min = 0, str = 0;
+        rows.forEach((r) => { const [n = "", m = "0", c = ""] = r.split(","); const x = Number(m) || 0; min += x; if (/ジム|筋トレ|スクワット|体幹|背中|肩/i.test(n + c)) str += x; });
+        l1.textContent = "実施回数"; v1.textContent = `${rows.length}回`; l2.textContent = "合計時間"; v2.textContent = `${min}分`; l3.textContent = "筋トレ比率"; v3.textContent = min ? `${((str / min) * 100).toFixed(0)}%` : "0%";
+      } else if (k === "estate") {
+        let total = 0, fin = 0;
+        rows.forEach((r) => { const [c = "", , v = "0"] = r.split(","); const n = Number(v) || 0; total += n; if (/預貯金|証券|保険|現金/i.test(c)) fin += n; });
+        l1.textContent = "資産合計"; v1.textContent = `${total.toLocaleString()}万円`; l2.textContent = "金融比率"; v2.textContent = total ? `${((fin / total) * 100).toFixed(1)}%` : "0%"; l3.textContent = "登録件数"; v3.textContent = `${rows.length}件`;
+      } else if (k === "lifelog") {
+        const logs = loadLogs();
+        l1.textContent = "保存ログ数"; v1.textContent = `${logs.length}件`; l2.textContent = "最新日付"; v2.textContent = logs[0]?.date || "-"; l3.textContent = "最新気分"; v3.textContent = logs[0]?.mood || "-";
+      }
+    }
+
+    function selectStudio(studio) {
+      currentStudio = studio;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.id === studio.id));
+      studioHeading.textContent = studio.name; document.getElementById("runBtn").textContent = studio.runLabel;
+      mainInput.value = studio.sample; extraArea.classList.toggle("hidden", !studio.subLabel);
+      subLabel.textContent = studio.subLabel || ""; subInput.value = studio.subSample || "";
+      loadDataBtn.classList.toggle("hidden", !studio.fileLoad); tableArea.classList.toggle("hidden", !studio.table);
+      previewFrame.classList.toggle("hidden", !studio.preview); secondaryBtn.classList.toggle("hidden", !studio.secondaryLabel);
+      secondaryBtn.textContent = studio.secondaryLabel || "";
+      document.getElementById("downloadBtn").textContent = studio.ext === "csv" ? "CSV書出" : studio.ext === "html" ? "HTML保存" : "TXT保存";
+      optRow.innerHTML = "";
+      (studio.options || []).forEach((o) => {
+        const sel = document.createElement("select"); sel.dataset.optId = o.id;
+        o.values.forEach((v) => { const [val, lbl] = v.split(":"); const opt = document.createElement("option"); opt.value = val; opt.textContent = `${o.label}: ${lbl}`; sel.appendChild(opt); });
+        optRow.appendChild(sel);
+      });
+      if (studio.preview) previewFrame.srcdoc = mainInput.value;
+      if (studio.table) renderCsvTable();
+      updateKpis(); refreshHistory(); setStatus(`${studio.name} に切替`);
+    }
+
+    STUDIOS.forEach((s, i) => {
+      const btn = document.createElement("button"); btn.type = "button";
+      btn.className = "tab-btn" + (i === 0 ? " active" : ""); btn.dataset.id = s.id;
+      btn.textContent = `${i + 1}. ${s.name}`; btn.addEventListener("click", () => selectStudio(s)); appNav.appendChild(btn);
+    });
+    mainInput.addEventListener("input", () => { if (currentStudio.preview) previewFrame.srcdoc = mainInput.value; if (currentStudio.table) renderCsvTable(); updateKpis(); });
+
+    document.getElementById("saveKeyBtn").addEventListener("click", async () => {
+      const key = apiKeyInput.value.trim(); GeminiCore.setApiKey(key); setStatus("APIキーを保存しました", "ok");
+      if (key) await syncModelsFromApi(key, false);
+    });
+    document.getElementById("copyKeyBtn").addEventListener("click", async () => {
+      const key = (apiKeyInput.value || GeminiCore.getApiKey() || "").trim();
+      if (!key) { setStatus("コピーするAPIキーがありません", "err"); return; }
+      try {
+        await navigator.clipboard.writeText(key);
+        setStatus("APIキーをコピーしました", "ok");
+      } catch {
+        apiKeyInput.type = "text"; apiKeyInput.select(); document.execCommand("copy"); apiKeyInput.type = "password";
+        setStatus("APIキーをコピーしました", "ok");
+      }
+    });
+    document.getElementById("testKeyBtn").addEventListener("click", async () => {
+      const key = apiKeyInput.value.trim() || GeminiCore.getApiKey();
+      if (!key) { setStatus("先に「APIキー発行」から取得して貼り付けてください", "err"); return; }
+      apiKeyInput.value = key; GeminiCore.setApiKey(key); setStatus("APIキーを検証中...");
+      try {
+        const models = await GeminiCore.fetchAvailableModels(key);
+        populateModelSelect(models, GeminiCore.getModel());
+        setStatus(`接続OK（${models.length}モデル利用可能）`, "ok");
+      } catch (e) { setStatus(e.message, "err"); }
+    });
+    const keyFileInput = document.getElementById("keyFileInput");
+    document.getElementById("loadKeyFileBtn").addEventListener("click", () => keyFileInput.click());
+    keyFileInput.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const key = GeminiCore.parseKeyFromText(await f.text());
+      if (!key) return setStatus("キー抽出失敗", "err");
+      apiKeyInput.value = key; GeminiCore.setApiKey(key); setStatus(`${f.name} から読込完了`, "ok"); keyFileInput.value = "";
+      await syncModelsFromApi(key, false);
+    });
+    modelSelect.addEventListener("change", () => GeminiCore.setModel(modelSelect.value));
+    refreshModelsBtn.addEventListener("click", () => syncModelsFromApi(apiKeyInput.value, false));
+
+    loadDataBtn.addEventListener("click", () => dataFileInput.click());
+    dataFileInput.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      mainInput.value = await f.text();
+      if (currentStudio.preview) previewFrame.srcdoc = mainInput.value;
+      if (currentStudio.table) renderCsvTable();
+      updateKpis(); setStatus(`${f.name} を読込完了`, "ok"); dataFileInput.value = "";
+    });
+
+    document.getElementById("runBtn").addEventListener("click", async () => {
+      const opts = {}; optRow.querySelectorAll("select").forEach((s) => { opts[s.dataset.optId] = s.value; });
+      const prompt = [`アプリ: ${currentStudio.name}`, `オプション: ${JSON.stringify(opts)}`, currentStudio.subLabel ? `${currentStudio.subLabel}: ${subInput.value}` : "", `入力:\n${mainInput.value}`].filter(Boolean).join("\n\n");
+      setStatus("実行中...");
+      try {
+        const res = await GeminiCore.generate({ appId: currentStudio.id, model: modelSelect.value, systemInstruction: currentStudio.sys, prompt });
+        if (currentStudio.id === "coding-studio" && opts.mode === "generate") {
+          const cleaned = res.text.replace(/^```(?:html)?\s*\n?/i, "").replace(/\n?```\s*$/i, "").trim();
+          mainInput.value = cleaned; previewFrame.srcdoc = cleaned; outputBox.textContent = "HTMLコードをエディタとプレビューに反映しました。";
+        } else outputBox.textContent = res.text;
+        refreshStats(); refreshHistory(); setStatus("完了", "ok");
+      } catch (e) { setStatus(e.message, "err"); }
+    });
+
+    secondaryBtn.addEventListener("click", async () => {
+      if (currentStudio.id === "language-studio") {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance((outputBox.textContent || mainInput.value || "").slice(0, 400));
+        u.lang = (optRow.querySelector('select[data-opt-id="lang"]')?.value || "en") === "zh" ? "zh-CN" : "en-US";
+        speechSynthesis.speak(u);
+      } else if (currentStudio.id === "excel-studio") {
+        await navigator.clipboard.writeText((outputBox.textContent || "").replace(/,/g, "\t")); setStatus("TSV形式でコピーしました", "ok");
+      } else if (currentStudio.id === "life-log") {
+        const moodSel = optRow.querySelector('select[data-opt-id="mood"]')?.value || "充実";
+        const text = mainInput.value.trim(); if (!text) return setStatus("ログ内容を入力してください", "err");
+        const list = loadLogs(); list.unshift({ date: new Date().toISOString().slice(0, 10), mood: moodSel, text });
+        saveLogs(list); updateKpis(); setStatus("Life Log に保存しました", "ok");
+      }
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const isCsv = currentStudio.ext === "csv";
+      const content = isCsv
+        ? [["date", "mood", "text"], ...loadLogs().map((r) => [r.date, r.mood, `"${String(r.text).replace(/"/g, '""')}"`])].map((r) => r.join(",")).join("\n")
+        : (currentStudio.id === "coding-studio" ? mainInput.value : outputBox.textContent || "");
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = `${currentStudio.id}.${currentStudio.ext}`; a.click(); URL.revokeObjectURL(url);
+    });
+    document.getElementById("copyBtn").addEventListener("click", async () => { await navigator.clipboard.writeText(outputBox.textContent || ""); setStatus("出力をコピーしました", "ok"); });
+    historySelect.addEventListener("change", () => { const it = GeminiCore.getHistory(currentStudio.id)[Number(historySelect.value)]; if (it) outputBox.textContent = it.output || ""; });
+
+    const backupDialog = document.getElementById("backupDialog"), backupPreview = document.getElementById("backupPreview");
+    const backupStatus = document.getElementById("backupStatus"), importJsonFileInput = document.getElementById("importJsonFileInput");
+    const applyImportJsonBtn = document.getElementById("applyImportJsonBtn"), includeApiKeyCheckbox = document.getElementById("includeApiKeyCheckbox");
+    const keepCurrentApiKeyCheckbox = document.getElementById("keepCurrentApiKeyCheckbox"), mergeHistoryCheckbox = document.getElementById("mergeHistoryCheckbox");
+    const mergeLifeLogsCheckbox = document.getElementById("mergeLifeLogsCheckbox");
+
+    function summarizeBackup(payload) {
+      const entries = payload?.entries || {}, keys = Object.keys(entries);
+      const histCount = keys.filter((k) => k.startsWith("nao_gemini_hist_")).length;
+      const manualKeys = keys.filter((k) => k.startsWith("nao_gemini_manual_")).sort();
+      const studioNameMap = new Map(STUDIOS.map((s) => [s.id, s.name]));
+      studioNameMap.set("common-14in1", "全14アプリ共通ガイド");
+      const manualLines = manualKeys.map((k) => {
+        const id = k.replace(/^nao_gemini_manual_/, ""); let ver = "v?", updatedAt = "";
+        try { const p = JSON.parse(entries[k] || "{}"); if (p?.version) ver = String(p.version); if (p?.updatedAt) updatedAt = ` (${p.updatedAt})`; } catch { ver = "読込不可"; }
+        return `  - ${studioNameMap.get(id) || id}: ${ver}${updatedAt}`;
+      });
+      return [
+        `schema: ${payload?.schema || "unknown"} / exportedAt: ${payload?.exportedAt || "-"}`,
+        `キー総数: ${keys.length}件 / APIキー: ${Boolean((entries["nao_gemini_api_key"] || "").trim()) ? "あり" : "なし"} / 残高設定: ${Boolean(entries["nao_gemini_credit_v1"]) ? "あり" : "なし"} / Life Log: ${Boolean(entries[LOG_KEY]) ? "あり" : "なし"}`,
+        `履歴保存アプリ数: ${histCount} / カスタム取説数: ${manualKeys.length}`,
+        manualLines.length ? `カスタム取説一覧:\n${manualLines.join("\n")}` : "カスタム取説一覧: なし"
+      ].join("\n");
+    }
+    function refreshBackupPreview(payload) {
+      const data = payload || GeminiCore.exportAllStorageJson({ includeApiKey: includeApiKeyCheckbox.checked });
+      backupPreview.textContent = summarizeBackup(data) + `\nAPIキー同梱設定: ${data.includeApiKey ? "含める" : "除外する"}`;
+    }
+    document.getElementById("backupBtn").addEventListener("click", () => { pendingBackupPayload = null; applyImportJsonBtn.disabled = true; includeApiKeyCheckbox.checked = false; refreshBackupPreview(); backupStatus.textContent = ""; backupDialog.showModal(); });
+    includeApiKeyCheckbox.addEventListener("change", () => { if (!pendingBackupPayload) refreshBackupPreview(); });
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const data = GeminiCore.exportAllStorageJson({ includeApiKey: includeApiKeyCheckbox.checked });
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `gemini-studio-14in1-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
+      refreshBackupPreview(data); backupStatus.textContent = `JSONを書き出しました（${data.count}件）`; backupStatus.className = "status ok";
+    });
+    document.getElementById("chooseImportJsonBtn").addEventListener("click", () => importJsonFileInput.click());
+    importJsonFileInput.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (!parsed?.entries || typeof parsed.entries !== "object") throw new Error("entries 形式が不正です。");
+        pendingBackupPayload = parsed; applyImportJsonBtn.disabled = false; backupPreview.textContent = `${f.name}\n` + summarizeBackup(parsed);
+        backupStatus.textContent = "復元準備完了。「選択JSONを復元」を押すと反映されます。"; backupStatus.className = "status";
+      } catch (err) { pendingBackupPayload = null; applyImportJsonBtn.disabled = true; backupStatus.textContent = `読込エラー: ${err.message}`; backupStatus.className = "status err"; }
+      importJsonFileInput.value = "";
+    });
+    applyImportJsonBtn.addEventListener("click", () => {
+      if (!pendingBackupPayload) return;
+      try {
+        const count = GeminiCore.importAllStorageJson(pendingBackupPayload, { keepCurrentApiKey: keepCurrentApiKeyCheckbox.checked, mergeHistory: mergeHistoryCheckbox.checked, mergeLifeLogs: mergeLifeLogsCheckbox.checked });
+        apiKeyInput.value = GeminiCore.getApiKey(); populateModelSelect(GeminiCore.loadCachedModels(), GeminiCore.getModel());
+        refreshStats(); updateKpis(); refreshHistory(); backupStatus.textContent = `復元完了（${count}件）`; backupStatus.className = "status ok"; setStatus(`JSONから${count}件を復元しました`, "ok");
+      } catch (err) { backupStatus.textContent = `復元エラー: ${err.message}`; backupStatus.className = "status err"; }
+    });
+    document.getElementById("closeBackupBtn").addEventListener("click", () => backupDialog.close());
+
+    const creditDialog = document.getElementById("creditDialog"), monthlyBudgetInput = document.getElementById("monthlyBudgetInput");
+    const manualSpentInput = document.getElementById("manualSpentInput"), inputRateInput = document.getElementById("inputRateInput");
+    const outputRateInput = document.getElementById("outputRateInput"), dailyChartRangeSelect = document.getElementById("dailyChartRangeSelect");
+
+    function renderAppUsageTable() {
+      const tbody = document.getElementById("appUsageTableBody"); if (!tbody) return;
+      const byApp = GeminiCore.loadUsage().byApp || {}, inRate = Number(inputRateInput.value) || 0, outRate = Number(outputRateInput.value) || 0;
+      let sCalls = 0, sIn = 0, sOut = 0, sTotal = 0, sCost = 0;
+      const rows = STUDIOS.map((s) => {
+        const b = byApp[s.id] || {}, calls = Number(b.calls) || 0, p = Number(b.promptTokens) || 0, c = Number(b.candidatesTokens) || 0;
+        const t = Number(b.totalTokens) || (p + c), cost = (p / 1e6) * inRate + (c / 1e6) * outRate;
+        sCalls += calls; sIn += p; sOut += c; sTotal += t; sCost += cost;
+        return `<tr><td>${s.name}</td><td class="num">${calls.toLocaleString()}</td><td class="num">${p.toLocaleString()}</td><td class="num">${c.toLocaleString()}</td><td class="num">${t.toLocaleString()}</td><td class="num">$${cost.toFixed(4)}</td></tr>`;
+      }).join("");
+      tbody.innerHTML = rows + `<tr class="total-row"><td>合計（14アプリ）</td><td class="num">${sCalls.toLocaleString()}</td><td class="num">${sIn.toLocaleString()}</td><td class="num">${sOut.toLocaleString()}</td><td class="num">${sTotal.toLocaleString()}</td><td class="num">$${sCost.toFixed(4)}</td></tr>`;
+    }
+    function renderDailyUsageChart() {
+      const svg = document.getElementById("dailyUsageChart"), summary = document.getElementById("dailyChartSummary"); if (!svg) return;
+      const daysLimit = Number(dailyChartRangeSelect?.value) || 14, byDate = GeminiCore.loadUsage().byDate || {};
+      const inRate = Number(inputRateInput.value) || 0, outRate = Number(outputRateInput.value) || 0;
+      const dates = Object.keys(byDate).sort().slice(-daysLimit);
+      if (!dates.length) { svg.innerHTML = `<text x="320" y="95" text-anchor="middle" fill="#64748b" font-size="13">まだ日別データ（byDate）がありません</text>`; if (summary) summary.textContent = "記録日数: 0日"; return; }
+      const W = 640, H = 180, padL = 52, padR = 16, padT = 16, padB = 34, plotW = W - padL - padR, plotH = H - padT - padB;
+      const items = dates.map((d) => { const b = byDate[d] || {}, p = Number(b.promptTokens) || 0, c = Number(b.candidatesTokens) || 0, t = Number(b.totalTokens) || (p + c); return { date: d, p, c, t, calls: Number(b.calls) || 0, cost: (p / 1e6) * inRate + (c / 1e6) * outRate }; });
+      const maxTok = Math.max(...items.map((x) => x.t), 1), totalTok = items.reduce((s, x) => s + x.t, 0), avgTok = Math.round(totalTok / items.length);
+      const slotW = plotW / items.length, barW = Math.min(34, Math.max(6, slotW * 0.62)), labelStep = items.length > 20 ? 3 : items.length > 12 ? 2 : 1;
+      let html = "";
+      [0, Math.round(maxTok / 2), maxTok].forEach((val) => { const y = padT + plotH - (val / maxTok) * plotH; html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1e293b" stroke-width="1" /><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#94a3b8" font-size="10">${val.toLocaleString()}</text>`; });
+      items.forEach((it, i) => {
+        const cx = padL + slotW * i + slotW / 2, x = cx - barW / 2, totalH = (it.t / maxTok) * plotH, inH = it.t > 0 ? (it.p / it.t) * totalH : 0, outH = Math.max(0, totalH - inH), yIn = padT + plotH - inH, yOut = yIn - outH;
+        html += `<g><title>${it.date}\n回数:${it.calls} / 入力:${it.p.toLocaleString()} / 出力:${it.c.toLocaleString()} / 合計:${it.t.toLocaleString()} / 推定:$${it.cost.toFixed(4)}</title>`;
+        if (inH > 0) html += `<rect x="${x.toFixed(1)}" y="${yIn.toFixed(1)}" width="${barW.toFixed(1)}" height="${inH.toFixed(1)}" fill="#38bdf8" rx="1" />`;
+        if (outH > 0) html += `<rect x="${x.toFixed(1)}" y="${yOut.toFixed(1)}" width="${barW.toFixed(1)}" height="${outH.toFixed(1)}" fill="#22c55e" rx="1" />`;
+        if (i % labelStep === 0 || i === items.length - 1) html += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="#94a3b8" font-size="10">${it.date.slice(5)}</text>`;
+        html += `</g>`;
+      });
+      const yAvg = padT + plotH - (avgTok / maxTok) * plotH, labelY = Math.max(padT + 10, yAvg - 4);
+      html += `<g><title>日平均: ${avgTok.toLocaleString()} tok/日</title><line x1="${padL}" y1="${yAvg.toFixed(1)}" x2="${W - padR}" y2="${yAvg.toFixed(1)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" /><text x="${W - padR}" y="${labelY.toFixed(1)}" text-anchor="end" fill="#f59e0b" font-size="10" font-weight="600">平均 ${avgTok.toLocaleString()}</text></g>`;
+      html += `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#475569" stroke-width="1" />`;
+      svg.innerHTML = html;
+      if (summary) summary.textContent = `表示: ${items.length}/${daysLimit}日 / 平均: ${avgTok.toLocaleString()} tok/日 / 推定計: $${items.reduce((s, x) => s + x.cost, 0).toFixed(4)}`;
+    }
+    function buildAppUsageCsv() {
+      const usage = GeminiCore.loadUsage(), byApp = usage.byApp || {}, byDate = usage.byDate || {}, inRate = Number(inputRateInput.value) || 0, outRate = Number(outputRateInput.value) || 0;
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [["# section", "app_usage"].map(esc).join(","), ["アプリID", "アプリ名", "モデル", "回数", "入力トークン", "出力トークン", "合計トークン", "推定コスト(USD)"].map(esc).join(",")];
+      let sCalls = 0, sIn = 0, sOut = 0, sTotal = 0, sCost = 0;
+      STUDIOS.forEach((s) => { const b = byApp[s.id] || {}, calls = Number(b.calls) || 0, p = Number(b.promptTokens) || 0, c = Number(b.candidatesTokens) || 0, t = Number(b.totalTokens) || (p + c), cost = (p / 1e6) * inRate + (c / 1e6) * outRate; sCalls += calls; sIn += p; sOut += c; sTotal += t; sCost += cost; lines.push([s.id, s.name, b.model || "", calls, p, c, t, cost.toFixed(6)].map(esc).join(",")); });
+      lines.push(["total", "合計（14アプリ）", "", sCalls, sIn, sOut, sTotal, sCost.toFixed(6)].map(esc).join(","), "", ["# section", "daily_usage"].map(esc).join(","), ["日付", "回数", "入力トークン", "出力トークン", "合計トークン", "推定コスト(USD)"].map(esc).join(","));
+      let dCalls = 0, dIn = 0, dOut = 0, dTotal = 0, dCost = 0;
+      Object.keys(byDate).sort().forEach((date) => { const b = byDate[date] || {}, calls = Number(b.calls) || 0, p = Number(b.promptTokens) || 0, c = Number(b.candidatesTokens) || 0, t = Number(b.totalTokens) || (p + c), cost = (p / 1e6) * inRate + (c / 1e6) * outRate; dCalls += calls; dIn += p; dOut += c; dTotal += t; dCost += cost; lines.push([date, calls, p, c, t, cost.toFixed(6)].map(esc).join(",")); });
+      lines.push(["合計（日別）", dCalls, dIn, dOut, dTotal, dCost.toFixed(6)].map(esc).join(","), `# rates_usd_per_1m,input=${inRate},output=${outRate}`);
+      return "\uFEFF" + lines.join("\r\n");
+    }
+
+    const savedDays = localStorage.getItem(CHART_DAYS_KEY);
+    if (savedDays === "7" || savedDays === "14" || savedDays === "30") dailyChartRangeSelect.value = savedDays;
+    dailyChartRangeSelect.addEventListener("change", () => { localStorage.setItem(CHART_DAYS_KEY, dailyChartRangeSelect.value); renderDailyUsageChart(); });
+    inputRateInput.addEventListener("input", () => { renderAppUsageTable(); renderDailyUsageChart(); });
+    outputRateInput.addEventListener("input", () => { renderAppUsageTable(); renderDailyUsageChart(); });
+    document.getElementById("exportUsageCsvBtn").addEventListener("click", () => {
+      const blob = new Blob([buildAppUsageCsv()], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `gemini-studio-14in1-usage-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
+      setStatus("14アプリ別＋日別CSVを書き出しました", "ok");
+    });
+    document.getElementById("creditBtn").addEventListener("click", () => {
+      const c = GeminiCore.loadCreditConfig(); monthlyBudgetInput.value = c.monthlyBudgetUsd; manualSpentInput.value = c.manualSpentUsd; inputRateInput.value = c.inputRatePer1M; outputRateInput.value = c.outputRatePer1M;
+      renderAppUsageTable(); renderDailyUsageChart(); creditDialog.showModal();
+    });
+    document.getElementById("saveCreditBtn").addEventListener("click", () => {
+      GeminiCore.saveCreditConfig({ monthlyBudgetUsd: Number(monthlyBudgetInput.value) || 0, manualSpentUsd: Number(manualSpentInput.value) || 0, inputRatePer1M: Number(inputRateInput.value) || 0, outputRatePer1M: Number(outputRateInput.value) || 0 });
+      renderAppUsageTable(); renderDailyUsageChart(); creditDialog.close(); setStatus("クレジット設定を保存しました", "ok");
+    });
+    document.getElementById("resetUsageBtn").addEventListener("click", () => { GeminiCore.resetUsage(); renderAppUsageTable(); renderDailyUsageChart(); setStatus("使用量をリセットしました", "ok"); });
+    document.getElementById("closeCreditBtn").addEventListener("click", () => creditDialog.close());
+
+    const manualDialog = document.getElementById("manualDialog"), manualScopeSelect = document.getElementById("manualScopeSelect");
+    const manualView = document.getElementById("manualView"), manualEditor = document.getElementById("manualEditor");
+    const manualVersion = document.getElementById("manualVersion"), manualStatus = document.getElementById("manualStatus");
+    const getManualTargetId = () => manualScopeSelect.value === "common" ? "common-14in1" : currentStudio.id;
+    const getManualDefaultText = () => manualScopeSelect.value === "common" ? COMMON_MANUAL : currentStudio.manual;
+    const renderManual = () => {
+      const m = GeminiCore.getManual(getManualTargetId(), getManualDefaultText());
+      document.getElementById("manualAppName").textContent = manualScopeSelect.value === "common" ? "全14アプリ共通ガイド" : `${currentStudio.name} 取説`;
+      manualView.textContent = m.text; manualEditor.value = m.text; manualVersion.textContent = m.version + (m.updatedAt ? ` / ${m.updatedAt}` : "");
+      manualView.classList.remove("hidden"); manualEditor.classList.add("hidden");
+    };
+    manualScopeSelect.addEventListener("change", () => { renderManual(); manualStatus.textContent = ""; });
+    document.getElementById("manualBtn").addEventListener("click", () => { manualScopeSelect.value = "current"; renderManual(); manualStatus.textContent = ""; manualDialog.showModal(); });
+    document.getElementById("editManualBtn").addEventListener("click", () => { manualView.classList.add("hidden"); manualEditor.classList.remove("hidden"); manualStatus.textContent = "編集中"; });
+    document.getElementById("updateManualBtn").addEventListener("click", () => { const s = GeminiCore.saveManual(getManualTargetId(), manualEditor.value); renderManual(); manualStatus.textContent = `更新完了（${s.version}）`; manualStatus.className = "status ok"; });
+    document.getElementById("resetManualBtn").addEventListener("click", () => { GeminiCore.resetManual(getManualTargetId()); renderManual(); manualStatus.textContent = "初期値に戻しました"; manualStatus.className = "status"; });
+    document.getElementById("closeManualBtn").addEventListener("click", () => manualDialog.close());
+
+    const bootKey = GeminiCore.getApiKey() || INITIAL_API_KEY.trim();
+    if (bootKey && !GeminiCore.getApiKey()) GeminiCore.setApiKey(bootKey);
+    apiKeyInput.value = bootKey; populateModelSelect(GeminiCore.loadCachedModels(), GeminiCore.getModel());
+    selectStudio(STUDIOS[0]); refreshStats(); window.addEventListener("gemini:usage", refreshStats);
+    if (bootKey) syncModelsFromApi(bootKey, true);
+  </script>
+</body>
+</html>
