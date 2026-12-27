@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gemini Studio 14-in-1 — 全機能統合HTML（v2.1）</title>
+  <title>Gemini Studio 14-in-1 — 全機能統合HTML（v2.2）</title>
   <style>
     :root {
       --bg: #0f172a; --panel: #111827; --panel2: #1e293b; --text: #e2e8f0;
@@ -19,7 +19,9 @@
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
       padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
     }
+    .brand-wrap { display: flex; flex-direction: column; gap: 2px; }
     .brand { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+    .brand-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.25; }
     .controls, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input, select, button, textarea {
       font: inherit; color: var(--text); background: var(--panel2);
@@ -115,7 +117,10 @@
 <body>
   <header>
     <div class="row">
-      <span class="brand">Gemini Studio 14-in-1</span>
+      <div class="brand-wrap">
+        <span class="brand">Gemini Studio 14-in-1</span>
+        <span class="brand-desc" id="brandDesc">開発・語学・Excel・投資・動画・家計・老後・終活まで単一HTMLで完結するGemini APIツール群</span>
+      </div>
       <span class="badge" id="usageBadge">Tokens: <strong>0</strong> | Calls: <strong>0</strong></span>
       <span class="badge" id="creditBadge">推定残高: <strong>--</strong></span>
     </div>
@@ -280,7 +285,7 @@
   <dialog id="manualDialog">
     <div class="row" style="justify-content:space-between; margin-bottom:10px;">
       <div class="row">
-        <h3 style="margin:0;"><span id="manualAppName">取説</span>（<span id="manualVersion">v2.1</span>）</h3>
+        <h3 style="margin:0;"><span id="manualAppName">取説</span>（<span id="manualVersion">v2.2</span>）</h3>
         <select id="manualScopeSelect" title="取説の表示対象">
           <option value="current">現在のアプリ取説</option>
           <option value="common">全14アプリ共通ガイド</option>
@@ -305,8 +310,11 @@
 
     const COMMON_MANUAL = [
       "==========================================",
-      "Gemini Studio 14-in-1 全部込み共通取説（v2.1）",
+      "Gemini Studio 14-in-1 全部込み共通取説（v2.2）",
       "==========================================",
+      "",
+      "0. 表題欄の説明表示",
+      "  ・ヘッダー表題欄の下部に全体説明を表示し、タブ切替時は選択中スタジオの説明へ同期します。",
       "",
       "1. APIキー取得と投入（かんたん手順）",
       "  ・上部の「APIキー発行」から Google AI Studio（aistudio.google.com/apikey）を開き、",
@@ -328,7 +336,7 @@
       "  ・プレビューにカスタム取説のアプリ名・バージョン・更新日時を表示。",
       "",
       "5. 黒背景取説の更新",
-      "  ・現在アプリ／共通ガイドを切替し、「取説を編集」→「取説を更新」で保存（v2.2〜）できます。"
+      "  ・現在アプリ／共通ガイドを切替し、「取説を編集」→「取説を更新」で保存（v2.3〜）できます。"
     ].join("\n");
 
     (() => {
@@ -483,11 +491,11 @@
       const getHistory = (appId) => { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.historyPrefix + appId) || "[]"); } catch { return []; } };
       const getManual = (appId, defText) => {
         try { const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.manualPrefix + appId) || "null"); if (s && typeof s.text === "string") return s; } catch {}
-        return { text: defText, version: "v2.1", updatedAt: "" };
+        return { text: defText, version: "v2.2", updatedAt: "" };
       };
       const saveManual = (appId, text) => {
         const prev = getManual(appId, "");
-        const ver = "v" + ((parseFloat(String(prev.version || "2.1").replace(/^v/i, "")) || 2.1) + 0.1).toFixed(1);
+        const ver = "v" + ((parseFloat(String(prev.version || "2.2").replace(/^v/i, "")) || 2.2) + 0.1).toFixed(1);
         const payload = { text, version: ver, updatedAt: new Date().toLocaleString("ja-JP") };
         localStorage.setItem(STORAGE_KEYS.manualPrefix + appId, JSON.stringify(payload));
         return payload;
@@ -520,33 +528,34 @@
     })();
 
     const STUDIOS = [
-      { id: "coding-studio", name: "Coding Studio", runLabel: "コード生成 / 修正", ext: "html", fileLoad: true, preview: true, subLabel: "修正・追加の指示", options: [{ id: "mode", label: "動作", values: ["generate:単一HTML生成・修正", "review:コードレビュー"] }], sample: `<!DOCTYPE html>\n<html lang="ja">\n<body style="font-family:sans-serif;padding:20px;">\n  <h3>Coding Studio Preview</h3>\n  <button onclick="msg.textContent=new Date().toLocaleTimeString()">時刻表示</button>\n  <p id="msg"></p>\n</body>\n</html>`, subSample: "ダークモード切替ボタンとCSVエクスポートを追加して", sys: "あなたは優秀なフロントエンドエンジニアです。指示に応じて完全な単一HTMLコードまたは簡潔なレビューを返してください。", manual: "■ Coding Studio 取説（v2.1）\n・HTML/CSS/JSの生成・修正・レビューを行い、プレビューへ即時反映します。\n・生成モード時はコードフェンスを除去して反映し、「HTML保存」で単体出力できます。" },
-      { id: "language-studio", name: "Language Studio", runLabel: "添削・翻訳実行", ext: "txt", secondaryLabel: "音声読上", options: [{ id: "lang", label: "言語", values: ["en:英語", "zh:中国語（ピンイン）"] }, { id: "mode", label: "機能", values: ["correct:添削＆自然表現", "translate:日→対象言語", "dialogue:短文ロールプレイ"] }], sample: "I want to buy a train ticket to Kyoto tomorrow.\n明天想去京都买票。", sys: "あなたは親切で正確な語学コーチです。中国語はピンインと日本語訳を併記してください。", manual: "■ Language Studio 取説（v2.1）\n・英語・中国語の添削、翻訳、ロールプレイを生成します。\n・「音声読上」で en-US / zh-CN の読み上げを確認できます。" },
-      { id: "excel-studio", name: "Excel Studio", runLabel: "数式・M式生成", ext: "txt", fileLoad: true, table: true, secondaryLabel: "TSVコピー", subLabel: "集計・関数・VBAの指示", options: [{ id: "mode", label: "出力", values: ["all:関数・M式・VBA・TSV", "formula:XLOOKUP/SUMIFS中心"] }], sample: "日付,科目,金額,メモ\n2026-12-01,食費,2400,スーパー\n2026-12-05,光熱費,9800,電気代\n2026-12-12,通信費,3200,モバイル", subSample: "科目別合計を出すSUMIFS式とPower Query整形案を作成して", sys: "あなたはExcel・Power Query・VBAの専門家です。", manual: "■ Excel Studio 取説（v2.1）\n・CSV/TSV読込で表プレビューを確認し、SUMIFS/XLOOKUP、Power Query M式、VBAを生成します。\n・「TSVコピー」でExcelへそのまま貼り付け可能です。" },
-      { id: "investment-studio", name: "Investment Studio", runLabel: "ポートフォリオ分析", ext: "txt", fileLoad: true, kpi: "investment", options: [{ id: "fx", label: "USD/JPY", values: ["155:155円", "145:145円", "160:160円"] }, { id: "mode", label: "観点", values: ["rebalance:リバランス＆為替", "income:取り崩し・分配", "drawdown:暴落シナリオ"] }], sample: "S&P500インデックス,450,米国株\nオールカントリー,380,全世界株\nSCHD,180,高配当ETF\nJEPQ,120,カバードコール\nTOPIX連動投信,220,日本株", sys: "あなたは資産配分アナリストです。投資助言ではなく構造分析として回答してください。", manual: "■ Investment Studio 取説（v2.1）\n・銘柄・評価額(万円)・区分のKPI集計と、為替感応度・取り崩し・暴落シナリオを検証します。\n・注意：投資助言ではなく構造整理用です。" },
-      { id: "video-studio", name: "Video Studio", runLabel: "台本・辞書生成", ext: "txt", subLabel: "動画タイトル・スライド数メモ", options: [{ id: "mode", label: "形式", values: ["slide:=== SLIDE === 台本", "dict:reading_dict.csv案", "thumb:サムネ＆冒頭フック"] }], sample: "要点：\n・60代からのDTMとAI音声ナレーション自動化\n・最小20ptスライドと図解の工夫", subSample: "タイトル：60代からの動画制作自動化 / 6スライド構成", sys: "あなたはYouTube解説動画の構成作家です。", manual: "■ Video Studio 取説（v2.1）\n・スライド区切り台本、reading_dict.csv 誤読対策辞書、サムネ構成案を生成します。\n・「TXT保存」で台本ファイルを書き出せます。" },
-      { id: "news-studio", name: "News Studio", runLabel: "ブリーフィング生成", ext: "txt", fileLoad: true, subLabel: "注目観点（為替・金利・地域等）", options: [{ id: "mode", label: "形式", values: ["brief:3行要約＋影響", "zh:中国語読解", "en:英語読解", "bias:論点・バイアス整理"] }], sample: "ここにニュース本文やRSS抜粋を貼り付けてください。", subSample: "為替・金利・生活コストへの影響", sys: "あなたは事実確認を重視する編集デスクです。", manual: "■ News Studio 取説（v2.1）\n・記事やRSS抜粋の3行要約、中国語/英語読解、論点・バイアス整理を行います。\n・入力本文にない事実は一次情報と照合してください。" },
-      { id: "household-finance", name: "Household Finance", runLabel: "家計診断を実行", ext: "txt", fileLoad: true, kpi: "finance", options: [{ id: "mode", label: "重点", values: ["fix:固定費・契約見直し", "balance:収支バランス評価"] }], sample: "収入,年金・給与,260000\n固定費,管理費・修繕積立,28000\n固定費,通信・サブスク,9500\n変動費,電気・ガス・水道,16500\n変動費,食費・外食,58000\n変動費,自動車・燃料・整備,22000", sys: "あなたは家計設計アドバイザーです。", manual: "■ Household Finance 取説（v2.1）\n・区分,項目,金額(円)を集計し、収支差額と固定費・維持費の見直し優先順位を提案します。" },
-      { id: "second-life-planner", name: "Second Life Planner", runLabel: "プラン作成", ext: "txt", options: [{ id: "horizon", label: "期間", values: ["3m:3か月集中", "1y:1年間", "5y:5年間"] }, { id: "focus", label: "軸", values: ["balanced:創作・運動・学び", "creator:音楽・執筆・動画", "mobility:住居・車・旅行"] }], sample: "週2回のジムと自宅筋トレを維持しつつ、音楽・執筆・動画制作と国内旅行を無理なく両立したい。", sys: "あなたは退職後のライフデザイン伴走者です。", manual: "■ Second Life Planner 取説（v2.1）\n・期間と重点軸からロードマップ、週次リズム、住居・移動・創作の配分を設計します。" },
-      { id: "cooking-studio", name: "Cooking Studio", runLabel: "献立・レシピ生成", ext: "txt", options: [{ id: "diet", label: "方針", values: ["low_carb:低糖質・高タンパク", "quick:20分時短", "balanced:バランス定食"] }, { id: "mode", label: "出力", values: ["recipe:主菜＋副菜", "weekly:3日つくりおき", "shop:買い物リスト"] }], sample: "鶏むね肉、キャベツ、卵、豆腐、しめじ、ポン酢、ごま油（3人分）", sys: "あなたは家庭料理の献立プランナーです。", manual: "■ Cooking Studio 取説（v2.1）\n・手持ち食材と栄養方針から分量付きレシピ、3日つくりおき段取り、買い物リストを作成します。" },
-      { id: "fitness-studio", name: "Fitness Studio", runLabel: "コーチング生成", ext: "txt", fileLoad: true, kpi: "fitness", options: [{ id: "mode", label: "観点", values: ["menu:分割メニュー調整", "recovery:関節ケア・断食両立", "cardio:心肺・体組成"] }], sample: "市営ジム・マシン＆有酸素,55,ジム\n自宅スクワット・体幹,20,自宅\n市営ジム・背中＆肩,50,ジム\n自宅プッシュアップ・ストレッチ,25,自宅", sys: "あなたは中高年向けの安全重視コーチです。", manual: "■ Fitness Studio 取説（v2.1）\n・運動ログ（種目,分,区分）のKPI集計と分割メニュー・リカバリー方針を提案します。\n・体調不良や痛みがある場合は中止し医師へご相談ください。" },
-      { id: "history-studio", name: "History Studio", runLabel: "歴史分析を生成", ext: "txt", subLabel: "対象期間・問いかけ", options: [{ id: "mode", label: "形式", values: ["causal:因果・構造解説", "timeline:年代順年表", "parallel:同時代比較", "essay:解説草稿"] }], sample: "シルクロードと唐・長安の国際交易、または戦国大名の流通と城下町", subSample: "7〜10世紀 / 経済・地理のつながりを重視", sys: "あなたは歴史構造を解説する歴史家です。", manual: "■ History Studio 取説（v2.1）\n・因果構造解説、年代順年表、同時代比較、note/動画向け解説草稿を生成します。" },
-      { id: "travel-studio", name: "Travel Studio", runLabel: "行程作成", ext: "txt", subLabel: "出発地・日数・人数・宿条件", options: [{ id: "mode", label: "形式", values: ["itinerary:日別行程", "checklist:予約チェックリスト", "budget:予算＆持ち物"] }], sample: "目的地：台北 または 飛騨高山\n希望：禁煙・無料キャンセル可の宿", subSample: "知立・中部国際空港発 / 3泊4日 / 3名", sys: "あなたは旅行プランナーです。", manual: "■ Travel Studio 取説（v2.1）\n・出発地・日数・人数・宿条件から日別行程、予約チェックリスト、予算＆持ち物を作成します。" },
-      { id: "life-log", name: "Life Log", runLabel: "AI振り返り", ext: "csv", kpi: "lifelog", secondaryLabel: "ログ保存", options: [{ id: "mood", label: "気分", values: ["充実:充実", "穏やか:穏やか", "疲労気味:疲労気味"] }, { id: "mode", label: "分析", values: ["weekly:週次パターン", "essay:note下書き", "next:来週の実験"] }], sample: "今日やったこと、気づき、体調、音楽/読書/運動のメモを入力して「ログ保存」を押してください。", sys: "あなたは静かで客観的なライフログ編集者です。", manual: "■ Life Log 取説（v2.1）\n・日次ログの保存・CSV書出し、週次振り返りやnote下書きを生成します。\n・JSONインポート時は重複排除して結合可能です。" },
-      { id: "estate-planner", name: "Estate Planner", runLabel: "整理生成", ext: "txt", fileLoad: true, kpi: "estate", options: [{ id: "mode", label: "形式", values: ["checklist:相続準備リスト", "family:家族向け整理案", "tax:税理士・公証人論点"] }], sample: "不動産,分譲マンション,2400,権利証・管理規約\n預貯金,普通・定期口座,850,ネット銀行含む\n証券,投資信託・ETF,1400,NISA/特定口座\nその他,生命保険・デジタル資産,300,証券番号一覧", sys: "あなたは相続・終活の実務整理を支援するアシスタントです。", manual: "■ Estate Planner 取説（v2.1）\n・財産目録のKPI集計と相続準備チェックリスト・専門家相談論点を整理します。\n・法務・税務は税理士・弁護士・公証人へご確認ください。" }
+      { id: "coding-studio", name: "Coding Studio", runLabel: "コード生成 / 修正", ext: "html", fileLoad: true, preview: true, subLabel: "修正・追加の指示", options: [{ id: "mode", label: "動作", values: ["generate:単一HTML生成・修正", "review:コードレビュー"] }], sample: `<!DOCTYPE html>\n<html lang="ja">\n<body style="font-family:sans-serif;padding:20px;">\n  <h3>Coding Studio Preview</h3>\n  <button onclick="msg.textContent=new Date().toLocaleTimeString()">時刻表示</button>\n  <p id="msg"></p>\n</body>\n</html>`, subSample: "ダークモード切替ボタンとCSVエクスポートを追加して", sys: "あなたは優秀なフロントエンドエンジニアです。指示に応じて完全な単一HTMLコードまたは簡潔なレビューを返してください。", manual: "■ Coding Studio 取説（v2.2）\n・HTML/CSS/JSの生成・修正・レビューを行い、プレビューへ即時反映します。\n・生成モード時はコードフェンスを除去して反映し、「HTML保存」で単体出力できます。" },
+      { id: "language-studio", name: "Language Studio", runLabel: "添削・翻訳実行", ext: "txt", secondaryLabel: "音声読上", options: [{ id: "lang", label: "言語", values: ["en:英語", "zh:中国語（ピンイン）"] }, { id: "mode", label: "機能", values: ["correct:添削＆自然表現", "translate:日→対象言語", "dialogue:短文ロールプレイ"] }], sample: "I want to buy a train ticket to Kyoto tomorrow.\n明天想去京都买票。", sys: "あなたは親切で正確な語学コーチです。中国語はピンインと日本語訳を併記してください。", manual: "■ Language Studio 取説（v2.2）\n・英語・中国語の添削、翻訳、ロールプレイを生成します。\n・「音声読上」で en-US / zh-CN の読み上げを確認できます。" },
+      { id: "excel-studio", name: "Excel Studio", runLabel: "数式・M式生成", ext: "txt", fileLoad: true, table: true, secondaryLabel: "TSVコピー", subLabel: "集計・関数・VBAの指示", options: [{ id: "mode", label: "出力", values: ["all:関数・M式・VBA・TSV", "formula:XLOOKUP/SUMIFS中心"] }], sample: "日付,科目,金額,メモ\n2026-12-01,食費,2400,スーパー\n2026-12-05,光熱費,9800,電気代\n2026-12-12,通信費,3200,モバイル", subSample: "科目別合計を出すSUMIFS式とPower Query整形案を作成して", sys: "あなたはExcel・Power Query・VBAの専門家です。", manual: "■ Excel Studio 取説（v2.2）\n・CSV/TSV読込で表プレビューを確認し、SUMIFS/XLOOKUP、Power Query M式、VBAを生成します。\n・「TSVコピー」でExcelへそのまま貼り付け可能です。" },
+      { id: "investment-studio", name: "Investment Studio", runLabel: "ポートフォリオ分析", ext: "txt", fileLoad: true, kpi: "investment", options: [{ id: "fx", label: "USD/JPY", values: ["155:155円", "145:145円", "160:160円"] }, { id: "mode", label: "観点", values: ["rebalance:リバランス＆為替", "income:取り崩し・分配", "drawdown:暴落シナリオ"] }], sample: "S&P500インデックス,450,米国株\nオールカントリー,380,全世界株\nSCHD,180,高配当ETF\nJEPQ,120,カバードコール\nTOPIX連動投信,220,日本株", sys: "あなたは資産配分アナリストです。投資助言ではなく構造分析として回答してください。", manual: "■ Investment Studio 取説（v2.2）\n・銘柄・評価額(万円)・区分のKPI集計と、為替感応度・取り崩し・暴落シナリオを検証します。\n・注意：投資助言ではなく構造整理用です。" },
+      { id: "video-studio", name: "Video Studio", runLabel: "台本・辞書生成", ext: "txt", subLabel: "動画タイトル・スライド数メモ", options: [{ id: "mode", label: "形式", values: ["slide:=== SLIDE === 台本", "dict:reading_dict.csv案", "thumb:サムネ＆冒頭フック"] }], sample: "要点：\n・60代からのDTMとAI音声ナレーション自動化\n・最小20ptスライドと図解の工夫", subSample: "タイトル：60代からの動画制作自動化 / 6スライド構成", sys: "あなたはYouTube解説動画の構成作家です。", manual: "■ Video Studio 取説（v2.2）\n・スライド区切り台本、reading_dict.csv 誤読対策辞書、サムネ構成案を生成します。\n・「TXT保存」で台本ファイルを書き出せます。" },
+      { id: "news-studio", name: "News Studio", runLabel: "ブリーフィング生成", ext: "txt", fileLoad: true, subLabel: "注目観点（為替・金利・地域等）", options: [{ id: "mode", label: "形式", values: ["brief:3行要約＋影響", "zh:中国語読解", "en:英語読解", "bias:論点・バイアス整理"] }], sample: "ここにニュース本文やRSS抜粋を貼り付けてください。", subSample: "為替・金利・生活コストへの影響", sys: "あなたは事実確認を重視する編集デスクです。", manual: "■ News Studio 取説（v2.2）\n・記事やRSS抜粋の3行要約、中国語/英語読解、論点・バイアス整理を行います。\n・入力本文にない事実は一次情報と照合してください。" },
+      { id: "household-finance", name: "Household Finance", runLabel: "家計診断を実行", ext: "txt", fileLoad: true, kpi: "finance", options: [{ id: "mode", label: "重点", values: ["fix:固定費・契約見直し", "balance:収支バランス評価"] }], sample: "収入,年金・給与,260000\n固定費,管理費・修繕積立,28000\n固定費,通信・サブスク,9500\n変動費,電気・ガス・水道,16500\n変動費,食費・外食,58000\n変動費,自動車・燃料・整備,22000", sys: "あなたは家計設計アドバイザーです。", manual: "■ Household Finance 取説（v2.2）\n・区分,項目,金額(円)を集計し、収支差額と固定費・維持費の見直し優先順位を提案します。" },
+      { id: "second-life-planner", name: "Second Life Planner", runLabel: "プラン作成", ext: "txt", options: [{ id: "horizon", label: "期間", values: ["3m:3か月集中", "1y:1年間", "5y:5年間"] }, { id: "focus", label: "軸", values: ["balanced:創作・運動・学び", "creator:音楽・執筆・動画", "mobility:住居・車・旅行"] }], sample: "週2回のジムと自宅筋トレを維持しつつ、音楽・執筆・動画制作と国内旅行を無理なく両立したい。", sys: "あなたは退職後のライフデザイン伴走者です。", manual: "■ Second Life Planner 取説（v2.2）\n・期間と重点軸からロードマップ、週次リズム、住居・移動・創作の配分を設計します。" },
+      { id: "cooking-studio", name: "Cooking Studio", runLabel: "献立・レシピ生成", ext: "txt", options: [{ id: "diet", label: "方針", values: ["low_carb:低糖質・高タンパク", "quick:20分時短", "balanced:バランス定食"] }, { id: "mode", label: "出力", values: ["recipe:主菜＋副菜", "weekly:3日つくりおき", "shop:買い物リスト"] }], sample: "鶏むね肉、キャベツ、卵、豆腐、しめじ、ポン酢、ごま油（3人分）", sys: "あなたは家庭料理の献立プランナーです。", manual: "■ Cooking Studio 取説（v2.2）\n・手持ち食材と栄養方針から分量付きレシピ、3日つくりおき段取り、買い物リストを作成します。" },
+      { id: "fitness-studio", name: "Fitness Studio", runLabel: "コーチング生成", ext: "txt", fileLoad: true, kpi: "fitness", options: [{ id: "mode", label: "観点", values: ["menu:分割メニュー調整", "recovery:関節ケア・断食両立", "cardio:心肺・体組成"] }], sample: "市営ジム・マシン＆有酸素,55,ジム\n自宅スクワット・体幹,20,自宅\n市営ジム・背中＆肩,50,ジム\n自宅プッシュアップ・ストレッチ,25,自宅", sys: "あなたは中高年向けの安全重視コーチです。", manual: "■ Fitness Studio 取説（v2.2）\n・運動ログ（種目,分,区分）のKPI集計と分割メニュー・リカバリー方針を提案します。\n・体調不良や痛みがある場合は中止し医師へご相談ください。" },
+      { id: "history-studio", name: "History Studio", runLabel: "歴史分析を生成", ext: "txt", subLabel: "対象期間・問いかけ", options: [{ id: "mode", label: "形式", values: ["causal:因果・構造解説", "timeline:年代順年表", "parallel:同時代比較", "essay:解説草稿"] }], sample: "シルクロードと唐・長安の国際交易、または戦国大名の流通と城下町", subSample: "7〜10世紀 / 経済・地理のつながりを重視", sys: "あなたは歴史構造を解説する歴史家です。", manual: "■ History Studio 取説（v2.2）\n・因果構造解説、年代順年表、同時代比較、note/動画向け解説草稿を生成します。" },
+      { id: "travel-studio", name: "Travel Studio", runLabel: "行程作成", ext: "txt", subLabel: "出発地・日数・人数・宿条件", options: [{ id: "mode", label: "形式", values: ["itinerary:日別行程", "checklist:予約チェックリスト", "budget:予算＆持ち物"] }], sample: "目的地：台北 または 飛騨高山\n希望：禁煙・無料キャンセル可の宿", subSample: "知立・中部国際空港発 / 3泊4日 / 3名", sys: "あなたは旅行プランナーです。", manual: "■ Travel Studio 取説（v2.2）\n・出発地・日数・人数・宿条件から日別行程、予約チェックリスト、予算＆持ち物を作成します。" },
+      { id: "life-log", name: "Life Log", runLabel: "AI振り返り", ext: "csv", kpi: "lifelog", secondaryLabel: "ログ保存", options: [{ id: "mood", label: "気分", values: ["充実:充実", "穏やか:穏やか", "疲労気味:疲労気味"] }, { id: "mode", label: "分析", values: ["weekly:週次パターン", "essay:note下書き", "next:来週の実験"] }], sample: "今日やったこと、気づき、体調、音楽/読書/運動のメモを入力して「ログ保存」を押してください。", sys: "あなたは静かで客観的なライフログ編集者です。", manual: "■ Life Log 取説（v2.2）\n・日次ログの保存・CSV書出し、週次振り返りやnote下書きを生成します。\n・JSONインポート時は重複排除して結合可能です。" },
+      { id: "estate-planner", name: "Estate Planner", runLabel: "整理生成", ext: "txt", fileLoad: true, kpi: "estate", options: [{ id: "mode", label: "形式", values: ["checklist:相続準備リスト", "family:家族向け整理案", "tax:税理士・公証人論点"] }], sample: "不動産,分譲マンション,2400,権利証・管理規約\n預貯金,普通・定期口座,850,ネット銀行含む\n証券,投資信託・ETF,1400,NISA/特定口座\nその他,生命保険・デジタル資産,300,証券番号一覧", sys: "あなたは相続・終活の実務整理を支援するアシスタントです。", manual: "■ Estate Planner 取説（v2.2）\n・財産目録のKPI集計と相続準備チェックリスト・専門家相談論点を整理します。\n・法務・税務は税理士・弁護士・公証人へご確認ください。" }
     ];
 
     let currentStudio = STUDIOS[0], pendingBackupPayload = null;
     const apiKeyInput = document.getElementById("apiKeyInput"), modelSelect = document.getElementById("modelSelect");
     const refreshModelsBtn = document.getElementById("refreshModelsBtn"), appNav = document.getElementById("appNav");
-    const studioHeading = document.getElementById("studioHeading"), optRow = document.getElementById("optRow");
-    const mainInput = document.getElementById("mainInput"), extraArea = document.getElementById("extraArea");
-    const subLabel = document.getElementById("subLabel"), subInput = document.getElementById("subInput");
-    const tableArea = document.getElementById("tableArea"), csvTable = document.getElementById("csvTable");
-    const kpiRow = document.getElementById("kpiRow"), previewFrame = document.getElementById("previewFrame");
-    const outputBox = document.getElementById("outputBox"), statusLabel = document.getElementById("statusLabel");
-    const historySelect = document.getElementById("historySelect"), loadDataBtn = document.getElementById("loadDataBtn");
-    const dataFileInput = document.getElementById("dataFileInput"), secondaryBtn = document.getElementById("secondaryBtn");
+    const studioHeading = document.getElementById("studioHeading"), brandDesc = document.getElementById("brandDesc");
+    const optRow = document.getElementById("optRow"), mainInput = document.getElementById("mainInput");
+    const extraArea = document.getElementById("extraArea"), subLabel = document.getElementById("subLabel");
+    const subInput = document.getElementById("subInput"), tableArea = document.getElementById("tableArea");
+    const csvTable = document.getElementById("csvTable"), kpiRow = document.getElementById("kpiRow");
+    const previewFrame = document.getElementById("previewFrame"), outputBox = document.getElementById("outputBox");
+    const statusLabel = document.getElementById("statusLabel"), historySelect = document.getElementById("historySelect");
+    const loadDataBtn = document.getElementById("loadDataBtn"), dataFileInput = document.getElementById("dataFileInput");
+    const secondaryBtn = document.getElementById("secondaryBtn");
 
     const setStatus = (m, k = "") => { statusLabel.textContent = m; statusLabel.className = "status " + k; };
     const loadLogs = () => { try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch { return []; } };
@@ -645,7 +654,9 @@
       });
       if (studio.preview) previewFrame.srcdoc = mainInput.value;
       if (studio.table) renderCsvTable();
-      updateKpis(); refreshHistory(); setStatus(`${studio.name} に切替`);
+      updateKpis(); refreshHistory();
+      if (brandDesc) brandDesc.textContent = `${studio.name} — ${studio.manual.split("\n")[0].replace(/^■\s*/, "")}`;
+      setStatus(`${studio.name} に切替`);
     }
 
     STUDIOS.forEach((s, i) => {

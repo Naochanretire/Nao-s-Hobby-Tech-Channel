@@ -1,0 +1,2656 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>音声読み上げHTMLリーダー（AivisSpeech / VOICEVOX / OS標準）</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --panel: #0b1220;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --vv: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --highlight: #1d4ed8;
+    --font-size: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    line-height: 1.5;
+  }
+  /* PC幅では画面全体を固定し、テキスト枠内だけ独立スクロールさせる */
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  @media (max-width: 960px) {
+    html, body { height: auto; }
+    body { overflow-y: auto; padding: 10px; gap: 10px; }
+  }
+
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* 4モード切替バー（自動 / AivisSpeech / VOICEVOX / OS標準音声） */
+  .engine-switch {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .engine-switch button {
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 9px;
+    font-size: 0.78rem;
+    border-radius: 6px;
+  }
+  .engine-switch button.active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .engine-switch button.active.vv-active {
+    background: #16a34a;
+  }
+  .engine-switch button.active.os-active {
+    background: #6366f1;
+  }
+
+  /* 未起動 / CORS未設定 警告バナー */
+  .alert-banner {
+    flex: 0 0 auto;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 13px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: bold;
+  }
+  .alert-banner.not-running {
+    display: flex;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid var(--danger);
+    color: #fecaca;
+  }
+  .alert-banner.cors-error {
+    display: flex;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid var(--warn);
+    color: #fde68a;
+  }
+  .alert-banner small {
+    display: block;
+    font-weight: normal;
+    font-size: 0.78rem;
+    opacity: 0.92;
+    margin-top: 2px;
+  }
+
+  .container {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-width: 1460px;
+    width: 100%;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 14px;
+  }
+  @media (max-width: 960px) {
+    .container { grid-template-columns: 1fr; gap: 12px; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .section-title {
+    flex: 0 0 auto;
+    font-weight: bold;
+    font-size: 0.9rem;
+    color: #60a5fa;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 5px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: white;
+    background: var(--primary);
+    transition: 0.15s;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  button:hover:not(:disabled) { background: var(--primary-hover); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button.sec { background: #475569; }
+  button.sec:hover:not(:disabled) { background: #334155; }
+  button.acc { background: var(--accent); }
+  button.acc:hover:not(:disabled) { background: var(--accent-hover); }
+  button.warn { background: var(--warn); color: #0f172a; }
+  button.warn:hover:not(:disabled) { background: #d97706; }
+  button.dan { background: var(--danger); }
+  button.dan:hover:not(:disabled) { background: var(--danger-hover); }
+  button.sm { padding: 5px 9px; font-size: 0.78rem; }
+  button.tab-btn {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  button.tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  @media (max-width: 600px) {
+    button { padding: 9px 11px; font-size: 0.86rem; }
+    button.sm { padding: 6px 9px; font-size: 0.8rem; }
+  }
+
+  input[type="text"], select, textarea {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+
+  .tab-pane {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .tab-pane.active { display: flex; }
+
+  textarea#textInput {
+    flex: 1 1 auto;
+    min-height: 190px;
+    width: 100%;
+    font-size: var(--font-size);
+    line-height: 1.7;
+    resize: none;
+    overflow-y: auto;
+  }
+  @media (max-width: 960px) {
+    textarea#textInput { min-height: 170px; max-height: 36vh; resize: vertical; }
+  }
+  textarea#textInput.dragover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+  }
+  .meta-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .controls {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px 12px;
+    background: var(--panel);
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 600px) {
+    .controls { grid-template-columns: repeat(2, 1fr); gap: 8px 10px; }
+  }
+  .control-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .control-item strong { color: var(--text); font-size: 0.85rem; }
+  .control-item.dimmed { opacity: 0.4; }
+  input[type="range"] { width: 100%; cursor: pointer; margin: 2px 0; }
+
+  .viz-row {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+  }
+  #vizCanvas {
+    flex: 1;
+    width: 100%;
+    height: 28px;
+    display: block;
+  }
+  .progress-wrap {
+    flex: 0 0 auto;
+    height: 5px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    transition: width 0.2s;
+  }
+
+  .status-badge {
+    font-size: 0.75rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #334155;
+    color: #cbd5e1;
+  }
+  .status-badge.ok {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .status-badge.vv {
+    background: rgba(34, 197, 94, 0.2);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+  }
+  .status-badge.local {
+    background: rgba(99, 102, 241, 0.22);
+    color: #c7d2fe;
+    border: 1px solid rgba(99, 102, 241, 0.5);
+  }
+  .status-badge.warn {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+  }
+  .status-badge.err {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+  }
+
+  /* プレビュー枠（この枠内だけ独立スクロール） */
+  .reader-box {
+    flex: 1 1 auto;
+    min-height: 210px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: var(--font-size);
+    line-height: 1.75;
+    position: relative;
+  }
+  @media (max-width: 960px) {
+    .reader-box { min-height: 220px; max-height: 52vh; }
+  }
+  .sentence-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: background 0.12s, opacity 0.12s;
+  }
+  .sentence-row:hover {
+    background: #1e293b;
+    border-color: #334155;
+  }
+  .sentence-row.active {
+    background: var(--highlight);
+    border-color: #60a5fa;
+  }
+  .sentence-row.disabled-row { opacity: 0.42; }
+  .sentence-row.disabled-row .sentence-text { text-decoration: line-through; }
+  .sentence-row.pause-row {
+    background: rgba(51, 65, 85, 0.35);
+    border-style: dashed;
+    border-color: #475569;
+    font-size: 0.85rem;
+    color: #93c5fd;
+  }
+  .sentence-chk {
+    margin-top: 6px;
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .sentence-num {
+    font-size: 0.74rem;
+    color: var(--muted);
+    min-width: 22px;
+    padding-top: 5px;
+    user-select: none;
+  }
+  .sentence-row.active .sentence-num { color: #dbeafe; }
+  .sentence-text {
+    flex: 1;
+    cursor: pointer;
+    word-break: break-word;
+  }
+  .speaker-chip {
+    display: inline-block;
+    font-size: 0.73rem;
+    font-weight: bold;
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 5px;
+    padding: 1px 6px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .sentence-edit-input {
+    flex: 1;
+    font-size: var(--font-size);
+    padding: 4px 8px;
+    min-width: 0;
+  }
+  .dict-hit {
+    background: rgba(245, 158, 11, 0.25);
+    color: #fde68a;
+    border-radius: 4px;
+    padding: 0 3px;
+  }
+  .sentence-actions {
+    display: flex;
+    gap: 4px;
+    opacity: 0.82;
+    flex-shrink: 0;
+  }
+
+  .dict-list {
+    flex: 1 1 auto;
+    min-height: 150px;
+    max-height: 45vh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .dict-item {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr auto auto;
+    gap: 5px;
+    align-items: center;
+  }
+  .dict-item input[type="text"] {
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    min-width: 0;
+  }
+
+  .shortcut-hint {
+    flex: 0 0 auto;
+    font-size: 0.74rem;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .shortcut-hint { display: none; }
+  }
+  kbd {
+    background: #334155;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.72rem;
+    color: #f8fafc;
+  }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translate(-50%, 12px);
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #60a5fa;
+    border-left: 5px solid var(--accent);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.2s;
+    z-index: 9999;
+    max-width: min(92vw, 520px);
+    text-align: left;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.error { border-left-color: var(--danger); }
+  #toast.warn { border-left-color: var(--warn); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <span>音声読み上げリーダー</span>
+    <span id="connStatus" class="status-badge">確認中...</span>
+  </h1>
+  <div class="header-tools">
+    <!-- 4モード切替 -->
+    <div class="engine-switch" role="group" aria-label="読み上げエンジン切替">
+      <button type="button" id="modeAutoBtn" class="active" onclick="setEngineMode('auto')">自動</button>
+      <button type="button" id="modeAivisBtn" onclick="setEngineMode('aivis')">AivisSpeech</button>
+      <button type="button" id="modeVoicevoxBtn" onclick="setEngineMode('voicevox')">VOICEVOX</button>
+      <button type="button" id="modeOsBtn" onclick="setEngineMode('os')">OS標準話者</button>
+    </div>
+
+    <input type="text" id="apiUrl" value="http://127.0.0.1:10101" style="width:155px; padding:5px 8px; font-size:0.8rem;" onchange="onApiUrlChanged()" title="選択中エンジンの接続先URL">
+    <button type="button" class="sec sm" onclick="reconnectAll(false)">再接続</button>
+    <button type="button" class="sec sm" onclick="changeFontSize(-2)">A-</button>
+    <span id="fontSizeLabel" style="font-size:0.78rem; color:var(--muted); min-width:32px; text-align:center;">18px</span>
+    <button type="button" class="sec sm" onclick="changeFontSize(2)">A+</button>
+    <button type="button" class="sec sm" onclick="exportAllSettings()">設定保存</button>
+    <button type="button" class="sec sm" onclick="document.getElementById('importJsonFile').click()">設定読込</button>
+    <input type="file" id="importJsonFile" accept=".json" style="display:none" onchange="importAllSettings(event)">
+  </div>
+</header>
+
+<!-- AivisSpeech / VOICEVOX 未起動・CORS未設定 警告バナー -->
+<div id="alertBanner" class="alert-banner">
+  <div>
+    <span id="alertMainMsg"></span>
+    <small id="alertSubMsg"></small>
+  </div>
+  <div class="btn-row" id="alertActions"></div>
+</div>
+
+<div class="container">
+  <!-- 左カラム：話者選択・プリセット ＋ 原稿 / 辞書タブ -->
+  <div class="card">
+    <div class="btn-row">
+      <!-- エンジン別の話者セレクト（アクティブなエンジンのみ表示） -->
+      <select id="aivisSelect" style="flex:1.25; min-width:165px;" disabled onchange="onVoiceSettingChanged()">
+        <option>AivisSpeech接続後に選択</option>
+      </select>
+      <select id="voicevoxSelect" style="flex:1.25; min-width:165px; display:none;" disabled onchange="onVoiceSettingChanged()">
+        <option>VOICEVOX接続後に選択</option>
+      </select>
+      <select id="osVoiceSelect" style="flex:1.25; min-width:165px; display:none;" onchange="onOsVoiceChanged()">
+        <option>OS標準話者を読み込み中...</option>
+      </select>
+
+      <select id="presetSelect" style="flex:1; min-width:120px;" onchange="applySelectedPreset()">
+        <option value="">-- プリセット --</option>
+      </select>
+      <button type="button" class="sec sm" onclick="saveCurrentPreset()">保存</button>
+      <button type="button" class="dan sm" onclick="deleteSelectedPreset()">削除</button>
+    </div>
+
+    <div class="btn-row" style="border-bottom:1px solid var(--border); padding-bottom:8px;">
+      <button type="button" id="tabBtnEditor" class="tab-btn active" onclick="switchLeftTab('editor')">原稿入力</button>
+      <button type="button" id="tabBtnDict" class="tab-btn" onclick="switchLeftTab('dict')">読み替え辞書 (<span id="dictCount">0</span>)</button>
+      <button type="button" class="warn sm" style="margin-left:auto;" onclick="sendSelectionToDict()">選択語を辞書へ →</button>
+    </div>
+
+    <!-- タブ1：原稿入力 -->
+    <div id="paneEditor" class="tab-pane active">
+      <div class="btn-row">
+        <button type="button" class="sec sm" onclick="document.getElementById('txtFileInput').click()">TXT読込</button>
+        <input type="file" id="txtFileInput" accept=".txt,.md" style="display:none" onchange="loadTxtFile(event)">
+        <button type="button" class="sec sm" onclick="saveTxtFile()">TXT保存</button>
+        <button type="button" class="sec sm" onclick="formatText()">改行整形</button>
+        <button type="button" class="sec sm" onclick="insertSpeakerTag()">[話者]挿入</button>
+        <button type="button" class="sec sm" onclick="insertPauseTag()">[間:1.5]挿入</button>
+        <button type="button" class="sec sm" onclick="clearText()" style="margin-left:auto;">クリア</button>
+      </div>
+
+      <textarea id="textInput" placeholder="文章を入力するか .txt をドロップしてください。&#10;・掛け合い例：[Mizuno2] こんにちは。 / [ずんだもん] なのだ！&#10;・無音タグ例：[間:1.5]（その位置に1.5秒の無音）"></textarea>
+
+      <div class="meta-bar">
+        <span id="textStats">0文字 / 0文</span>
+        <span id="estTime">推定時間: 約0秒</span>
+      </div>
+    </div>
+
+    <!-- タブ2：読み替え辞書 -->
+    <div id="paneDict" class="tab-pane">
+      <div class="btn-row">
+        <input type="text" id="newDictFrom" placeholder="元の語（例: VOICEVOX）" style="flex:1; min-width:100px;">
+        <input type="text" id="newDictTo" placeholder="読み（例: ボイスボックス）" style="flex:1; min-width:100px;" onkeydown="if(event.key==='Enter') addDictEntry()">
+        <button type="button" class="sec sm" onclick="testDictWord(document.getElementById('newDictTo').value)">▶ 試聴</button>
+        <button type="button" class="acc sm" onclick="addDictEntry()">追加</button>
+      </div>
+      <input type="text" id="dictSearch" placeholder="辞書を検索..." oninput="renderDict()">
+      <div id="dictList" class="dict-list"></div>
+    </div>
+  </div>
+
+  <!-- 右カラム：パラメータ・波形・操作・独立スクロールのプレビュー -->
+  <div class="card">
+    <div class="section-title">
+      <span id="paramTitle">音声パラメータ</span>
+      <button type="button" class="sec sm" onclick="resetVoiceParams()">標準に戻す</button>
+    </div>
+
+    <div class="controls">
+      <div class="control-item">
+        <span>話速: <strong id="speedVal">1.00</strong></span>
+        <input type="range" id="speedRange" min="0.50" max="2.00" step="0.05" value="1.00" oninput="onVoiceSettingChanged()">
+      </div>
+      <div class="control-item">
+        <span>音高: <strong id="pitchVal">0.00</strong></span>
+        <input type="range" id="pitchRange" min="-0.15" max="0.15" step="0.01" value="0.00" oninput="onVoiceSettingChanged()">
+      </div>
+      <div class="control-item" id="ctrlIntonation">
+        <span>抑揚: <strong id="intonationVal">1.00</strong></span>
+        <input type="range" id="intonationRange" min="0.00" max="2.00" step="0.10" value="1.00" oninput="onVoiceSettingChanged()">
+      </div>
+      <div class="control-item" id="ctrlTempo">
+        <span>緩急(Aivis): <strong id="tempoVal">1.00</strong></span>
+        <input type="range" id="tempoRange" min="0.50" max="2.00" step="0.05" value="1.00" oninput="onVoiceSettingChanged()">
+      </div>
+      <div class="control-item">
+        <span>音量: <strong id="volumeVal">1.00</strong></span>
+        <input type="range" id="volumeRange" min="0.20" max="2.00" step="0.05" value="1.00" oninput="onVoiceSettingChanged()">
+      </div>
+      <div class="control-item">
+        <span>文の間: <strong id="pauseVal">300ms</strong></span>
+        <input type="range" id="pauseRange" min="0" max="2000" step="50" value="300" oninput="onVoiceSettingChanged()">
+      </div>
+    </div>
+
+    <!-- 再生コントロール -->
+    <div class="btn-row">
+      <button type="button" class="acc" id="playBtn" onclick="startReading(0)">▶ 先頭から再生</button>
+      <button type="button" class="warn" id="pauseBtn" onclick="togglePause()" disabled>⏸ 一時停止</button>
+      <button type="button" class="dan" id="stopBtn" onclick="stopReading()" disabled>■ 停止</button>
+      <button type="button" class="sec" id="prevBtn" onclick="jumpRelative(-1)" disabled>⏮ 前</button>
+      <button type="button" class="sec" id="nextBtn" onclick="jumpRelative(1)" disabled>⏭ 次</button>
+      <span id="progressText" style="margin-left:auto; font-size:0.83rem; font-weight:bold; color:#93c5fd;">待機中</span>
+    </div>
+
+    <!-- 波形モニター -->
+    <div class="viz-row">
+      <span style="font-size:0.74rem; color:var(--muted); white-space:nowrap;">波形</span>
+      <canvas id="vizCanvas" width="480" height="28"></canvas>
+    </div>
+
+    <div class="progress-wrap"><div id="progressFill" class="progress-fill"></div></div>
+
+    <!-- WAV / SRT 出力（AivisSpeech / VOICEVOX 両対応） -->
+    <div class="btn-row">
+      <input type="text" id="filePrefix" value="narration" placeholder="保存ファイル名" style="width:115px; padding:5px 8px; font-size:0.82rem;" onchange="saveState()">
+      <button type="button" class="primary sm" id="saveMergedWavBtn" onclick="downloadMerged(false)">⬇ 1本WAV</button>
+      <button type="button" class="acc sm" id="saveWavSrtBtn" onclick="downloadMerged(true)">⬇ WAV＋字幕(SRT)</button>
+      <button type="button" class="sec sm" id="saveSplitWavBtn" onclick="downloadSplitWavs()">⬇ 連番WAV</button>
+    </div>
+
+    <!-- プレビューヘッダー -->
+    <div class="section-title">
+      <span>読み上げプレビュー（クリックでそこから再生）</span>
+      <div class="btn-row" style="font-weight:normal; font-size:0.76rem; color:var(--muted);">
+        <button type="button" class="sec sm" onclick="toggleAllSentences(true)">全選択</button>
+        <button type="button" class="sec sm" onclick="toggleAllSentences(false)">全解除</button>
+        <label style="display:flex; align-items:center; gap:3px; cursor:pointer;">
+          <input type="checkbox" id="showReadingChk" onchange="renderReaderBox()"> 読み確認
+        </label>
+        <label style="display:flex; align-items:center; gap:3px; cursor:pointer;">
+          <input type="checkbox" id="autoScrollChk" checked onchange="saveState()"> 枠内追従
+        </label>
+      </div>
+    </div>
+
+    <!-- この枠内だけ独立スクロール -->
+    <div id="readerBox" class="reader-box"></div>
+
+    <div class="shortcut-hint">
+      <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 先頭再生</span>
+      <span><kbd>Space</kbd> 再生/一時停止</span>
+      <span><kbd>Esc</kbd> 停止</span>
+      <span><kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> 前/次</span>
+      <span>[話者名]でAivis⇔VOICEVOX掛け合い対応</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'aivis_single_reader_pro_v1';
+  const DEFAULT_DICT = [
+    { from: 'AivisSpeech', to: 'アイビススピーチ', enabled: true },
+    { from: 'VOICEVOX', to: 'ボイスボックス', enabled: true },
+    { from: 'YouTube', to: 'ユーチューブ', enabled: true },
+    { from: 'HTML', to: 'エイチティーエムエル', enabled: true },
+    { from: 'WAV', to: 'ワブ', enabled: true },
+    { from: 'DAW', to: 'ダウ', enabled: true },
+    { from: 'AI', to: 'エーアイ', enabled: true }
+  ];
+
+  function cloneObj(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  // ローカルHTTPエンジン定義（AivisSpeech と VOICEVOX は共通REST仕様）
+  const localEngines = {
+    aivis: {
+      key: 'aivis',
+      label: 'AivisSpeech',
+      url: 'http://127.0.0.1:10101',
+      connected: false,
+      errorType: null, // 'not_running' | 'cors' | null
+      catalog: [],
+      savedSpeakerId: '',
+      selectId: 'aivisSelect'
+    },
+    voicevox: {
+      key: 'voicevox',
+      label: 'VOICEVOX',
+      url: 'http://127.0.0.1:50021',
+      connected: false,
+      errorType: null,
+      catalog: [],
+      savedSpeakerId: '',
+      selectId: 'voicevoxSelect'
+    }
+  };
+
+  // OS標準音声（Web Speech API：Windows/macOS/Android/iOS共通）
+  const hasWebSpeech = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  let osVoices = [];
+  let savedOsVoiceURI = '';
+
+  // 動作モード ('auto' | 'aivis' | 'voicevox' | 'os')
+  let engineMode = 'auto';
+  let autoReconnectTimer = null;
+
+  // 再生制御
+  let isPlaying = false;
+  let isPaused = false;
+  let playSessionId = 0;
+  let currentIndex = -1;
+  let currentAudio = null;
+  let currentUtterance = null;
+  let pauseResumeResolver = null;
+  let activePlayEngine = null; // 'aivis' | 'voicevox' | 'os'
+  let sentences = [];
+  let dictEntries = [];
+  let presets = [];
+  let currentFontSize = 18;
+  const audioCache = new Map();
+
+  // 波形ビジュアライザー
+  let vizAudioCtx = null;
+  let vizAnalyser = null;
+  let vizRafId = null;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    initOsVoices();
+    renderDict();
+    renderPresets();
+    buildSentenceList();
+    setupTextEvents();
+    setupShortcuts();
+    applyEngineUI();
+    drawIdleVisualizer();
+
+    if (engineMode !== 'os') {
+      reconnectAll(engineMode === 'auto', true);
+    }
+  });
+
+  // 現在実際に使用するエンジンを判定（自動：Aivis > VOICEVOX > OS標準）
+  function getEffectiveEngine() {
+    if (engineMode === 'os') return 'os';
+    if (engineMode === 'aivis') return 'aivis';
+    if (engineMode === 'voicevox') return 'voicevox';
+    if (localEngines.aivis.connected) return 'aivis';
+    if (localEngines.voicevox.connected) return 'voicevox';
+    return 'os';
+  }
+
+  function setEngineMode(mode) {
+    stopReading();
+    engineMode = mode;
+    saveState();
+    applyEngineUI();
+
+    if (mode === 'os') {
+      stopAutoReconnect();
+      showToast('OS標準話者モードに切り替えました（PC・スマホ単体動作）');
+    } else if (mode === 'aivis') {
+      connectLocalEngine('aivis', false);
+    } else if (mode === 'voicevox') {
+      connectLocalEngine('voicevox', false);
+    } else {
+      reconnectAll(true);
+      const eff = getEffectiveEngine();
+      const label = eff === 'aivis' ? 'AivisSpeech' : eff === 'voicevox' ? 'VOICEVOX' : 'OS標準話者';
+      showToast(`自動モード（現在: ${label}）`);
+    }
+  }
+
+  function onApiUrlChanged() {
+    const targetKey = (engineMode === 'voicevox' || (engineMode === 'auto' && getEffectiveEngine() === 'voicevox'))
+      ? 'voicevox'
+      : 'aivis';
+    const val = document.getElementById('apiUrl').value.trim().replace(/\/$/, '');
+    if (val) localEngines[targetKey].url = val;
+    saveState();
+    connectLocalEngine(targetKey, false);
+  }
+
+  // エンジン状態に応じて全UIを同期
+  function applyEngineUI() {
+    const btnMap = {
+      auto: document.getElementById('modeAutoBtn'),
+      aivis: document.getElementById('modeAivisBtn'),
+      voicevox: document.getElementById('modeVoicevoxBtn'),
+      os: document.getElementById('modeOsBtn')
+    };
+    Object.keys(btnMap).forEach(k => {
+      btnMap[k].classList.remove('active', 'vv-active', 'os-active');
+      if (k === engineMode) {
+        btnMap[k].classList.add('active');
+        if (k === 'voicevox') btnMap[k].classList.add('vv-active');
+        if (k === 'os') btnMap[k].classList.add('os-active');
+      }
+    });
+
+    const eff = getEffectiveEngine();
+    document.getElementById('aivisSelect').style.display = eff === 'aivis' ? '' : 'none';
+    document.getElementById('voicevoxSelect').style.display = eff === 'voicevox' ? '' : 'none';
+    document.getElementById('osVoiceSelect').style.display = eff === 'os' ? '' : 'none';
+
+    // URL入力欄の表示切替
+    const urlInput = document.getElementById('apiUrl');
+    if (engineMode === 'voicevox' || (engineMode === 'auto' && eff === 'voicevox')) {
+      urlInput.value = localEngines.voicevox.url;
+      urlInput.disabled = false;
+      urlInput.title = 'VOICEVOX API URL';
+    } else if (engineMode === 'os') {
+      urlInput.disabled = true;
+      urlInput.title = 'OS標準話者モードではURL不要です';
+    } else {
+      urlInput.value = localEngines.aivis.url;
+      urlInput.disabled = false;
+      urlInput.title = 'AivisSpeech API URL';
+    }
+
+    // 非対応パラメータを薄く表示
+    document.getElementById('ctrlIntonation').classList.toggle('dimmed', eff === 'os');
+    document.getElementById('ctrlTempo').classList.toggle('dimmed', eff !== 'aivis');
+
+    const titleMap = {
+      aivis: '音声パラメータ（AivisSpeech）',
+      voicevox: '音声パラメータ（VOICEVOX）',
+      os: '音声パラメータ（OS標準話者）'
+    };
+    document.getElementById('paramTitle').textContent = titleMap[eff];
+
+    // ステータスバッジ & 警告バナー更新
+    const statusEl = document.getElementById('connStatus');
+    if (engineMode === 'os') {
+      statusEl.textContent = hasWebSpeech ? `OS標準話者（${osVoices.length}声）` : '音声非対応ブラウザ';
+      statusEl.className = hasWebSpeech ? 'status-badge local' : 'status-badge err';
+      updateAlertBanner(null);
+      return;
+    }
+
+    if (engineMode === 'aivis' || engineMode === 'voicevox') {
+      const eng = localEngines[engineMode];
+      if (eng.connected) {
+        statusEl.textContent = `${eng.label}接続OK（${eng.catalog.length}声）`;
+        statusEl.className = engineMode === 'voicevox' ? 'status-badge vv' : 'status-badge ok';
+        updateAlertBanner(null);
+      } else if (eng.errorType === 'cors') {
+        statusEl.textContent = `${eng.label} CORS未設定`;
+        statusEl.className = 'status-badge warn';
+        updateAlertBanner({ engineKey: engineMode, type: 'cors' });
+      } else {
+        statusEl.textContent = `${eng.label}未起動`;
+        statusEl.className = 'status-badge err';
+        updateAlertBanner({ engineKey: engineMode, type: 'not_running' });
+      }
+      return;
+    }
+
+    // 自動モード
+    if (localEngines.aivis.connected && localEngines.voicevox.connected) {
+      statusEl.textContent = 'Aivis + VOICEVOX 接続OK';
+      statusEl.className = 'status-badge ok';
+      updateAlertBanner(null);
+    } else if (localEngines.aivis.connected) {
+      statusEl.textContent = `Aivis接続OK（${localEngines.aivis.catalog.length}声）`;
+      statusEl.className = 'status-badge ok';
+      updateAlertBanner(null);
+    } else if (localEngines.voicevox.connected) {
+      statusEl.textContent = `VOICEVOX接続OK（${localEngines.voicevox.catalog.length}声）`;
+      statusEl.className = 'status-badge vv';
+      updateAlertBanner(null);
+    } else {
+      statusEl.textContent = 'OS標準話者（自動）';
+      statusEl.className = 'status-badge local';
+      // どちらかが起動中でCORSだけ未設定なら設定案内を出す
+      if (localEngines.aivis.errorType === 'cors') {
+        updateAlertBanner({ engineKey: 'aivis', type: 'cors' });
+      } else if (localEngines.voicevox.errorType === 'cors') {
+        updateAlertBanner({ engineKey: 'voicevox', type: 'cors' });
+      } else {
+        updateAlertBanner(null);
+      }
+    }
+  }
+
+  // OS標準話者（Web Speech API）の読み込み（Windows/macOS/Android/iOS全対応）
+  function initOsVoices() {
+    const sel = document.getElementById('osVoiceSelect');
+    if (!hasWebSpeech) {
+      sel.innerHTML = '<option>このブラウザはOS標準話者に非対応です</option>';
+      return;
+    }
+
+    const populate = () => {
+      const all = window.speechSynthesis.getVoices() || [];
+      if (all.length === 0) return;
+
+      const jp = all.filter(v => /^ja/i.test(v.lang));
+      const others = all.filter(v => !/^ja/i.test(v.lang));
+      osVoices = jp.length > 0 ? jp.concat(others) : all;
+
+      sel.innerHTML = '';
+      if (jp.length > 0) {
+        const g1 = document.createElement('optgroup');
+        g1.label = '日本語（OS標準話者）';
+        jp.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name}${v.localService ? '' : ' (Online)'}`;
+          g1.appendChild(opt);
+        });
+        sel.appendChild(g1);
+      }
+      if (others.length > 0) {
+        const g2 = document.createElement('optgroup');
+        g2.label = '英語・その他（OS標準）';
+        others.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} [${v.lang}]`;
+          g2.appendChild(opt);
+        });
+        sel.appendChild(g2);
+      }
+
+      if (savedOsVoiceURI && osVoices.some(v => v.voiceURI === savedOsVoiceURI)) {
+        sel.value = savedOsVoiceURI;
+      } else if (jp.length > 0) {
+        const preferred = jp.find(v => /nanami|keita|ayumi|haruka|ichiro|google|kyoko|otoya/i.test(v.name)) || jp[0];
+        sel.value = preferred.voiceURI;
+        savedOsVoiceURI = preferred.voiceURI;
+      }
+      applyEngineUI();
+    };
+
+    populate();
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = populate;
+    }
+    setTimeout(populate, 400);
+    setTimeout(populate, 1500);
+  }
+
+  function onOsVoiceChanged() {
+    savedOsVoiceURI = document.getElementById('osVoiceSelect').value;
+    saveState();
+  }
+
+  function getSelectedOsVoice(speakerTag = null) {
+    if (speakerTag && osVoices.length > 0) {
+      const key = speakerTag.toLowerCase();
+      const matched = osVoices.find(v => v.name.toLowerCase().includes(key));
+      if (matched) return matched;
+    }
+    const uri = document.getElementById('osVoiceSelect').value || savedOsVoiceURI;
+    return osVoices.find(v => v.voiceURI === uri)
+      || osVoices.find(v => /^ja/i.test(v.lang))
+      || null;
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 1800) {
+    if (typeof AbortController === 'undefined') return fetch(url, options);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg, level = 'info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = level === 'error' ? 'show error' : level === 'warn' ? 'show warn' : 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+  }
+
+  // 単一ローカルエンジン接続（AivisSpeech または VOICEVOX）
+  async function connectLocalEngine(key, silent = false) {
+    const eng = localEngines[key];
+    const baseUrl = eng.url.replace(/\/$/, '');
+    const select = document.getElementById(eng.selectId);
+
+    try {
+      const res = await fetchWithTimeout(`${baseUrl}/speakers`, { cache: 'no-store' }, 2000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const speakers = await res.json();
+
+      eng.catalog = [];
+      select.innerHTML = '';
+      speakers.forEach(sp => {
+        sp.styles.forEach(st => {
+          const fullName = `${sp.name}（${st.name}）`;
+          eng.catalog.push({
+            engineKey: key,
+            id: String(st.id),
+            speakerName: sp.name,
+            styleName: st.name,
+            fullName
+          });
+          const opt = document.createElement('option');
+          opt.value = String(st.id);
+          opt.textContent = fullName;
+          select.appendChild(opt);
+        });
+      });
+
+      select.disabled = false;
+      if (eng.savedSpeakerId && [...select.options].some(o => o.value === eng.savedSpeakerId)) {
+        select.value = eng.savedSpeakerId;
+      } else if (select.options.length > 0) {
+        eng.savedSpeakerId = select.value;
+      }
+
+      eng.connected = true;
+      eng.errorType = null;
+      applyEngineUI();
+      saveState();
+
+      if (!silent) showToast(`${eng.label} に接続しました（${eng.catalog.length}話者）`);
+      return true;
+    } catch (_) {
+      eng.connected = false;
+      select.disabled = true;
+
+      let alive = false;
+      try {
+        await fetchWithTimeout(`${baseUrl}/version`, { mode: 'no-cors', cache: 'no-store' }, 1200);
+        alive = true;
+      } catch (__) {
+        alive = false;
+      }
+
+      eng.errorType = alive ? 'cors' : 'not_running';
+      applyEngineUI();
+      if (engineMode !== 'os') startAutoReconnect();
+
+      if (!silent) {
+        if (eng.errorType === 'cors') {
+          showToast(`${eng.label} の設定が必要です：${baseUrl}/setting で CORS を「all」にして再起動してください`, 'warn');
+        } else {
+          showToast(`${eng.label} を起動してください！`, 'error');
+        }
+      }
+      return false;
+    }
+  }
+
+  // AivisSpeech と VOICEVOX を並列チェック
+  async function reconnectAll(silent = false, isStartup = false) {
+    if (engineMode === 'aivis') {
+      await connectLocalEngine('aivis', silent);
+      return;
+    }
+    if (engineMode === 'voicevox') {
+      await connectLocalEngine('voicevox', silent);
+      return;
+    }
+    if (engineMode === 'os') {
+      initOsVoices();
+      if (!silent) showToast(`OS標準話者を更新しました（${osVoices.length}声）`);
+      return;
+    }
+
+    const [okAivis, okVV] = await Promise.all([
+      connectLocalEngine('aivis', true),
+      connectLocalEngine('voicevox', true)
+    ]);
+
+    if (okAivis && okVV) stopAutoReconnect();
+    else startAutoReconnect();
+
+    applyEngineUI();
+
+    if (!silent && !isStartup) {
+      if (okAivis && okVV) showToast('AivisSpeech と VOICEVOX の両方に接続しました');
+      else if (okAivis) showToast('AivisSpeech に接続しました');
+      else if (okVV) showToast('VOICEVOX に接続しました');
+      else showToast('ローカル音声アプリ未起動のため、OS標準話者で動作します');
+    }
+  }
+
+  function updateAlertBanner(info) {
+    const banner = document.getElementById('alertBanner');
+    const main = document.getElementById('alertMainMsg');
+    const sub = document.getElementById('alertSubMsg');
+    const acts = document.getElementById('alertActions');
+    acts.innerHTML = '';
+
+    if (!info) {
+      banner.className = 'alert-banner';
+      return;
+    }
+
+    const eng = localEngines[info.engineKey];
+    const baseUrl = eng.url.replace(/\/$/, '');
+
+    if (info.type === 'not_running') {
+      banner.className = 'alert-banner not-running';
+      main.textContent = `⚠ ${eng.label}を起動してください！`;
+      sub.textContent = `起動すると自動で接続されます。アプリなしで使う場合は「OS標準話者」へ切り替えてください。`;
+
+      const osBtn = document.createElement('button');
+      osBtn.type = 'button';
+      osBtn.className = 'acc sm';
+      osBtn.textContent = 'OS標準話者で使う';
+      osBtn.onclick = () => setEngineMode('os');
+
+      const reBtn = document.createElement('button');
+      reBtn.type = 'button';
+      reBtn.className = 'dan sm';
+      reBtn.textContent = '再確認';
+      reBtn.onclick = () => connectLocalEngine(info.engineKey, false);
+
+      acts.append(osBtn, reBtn);
+    } else if (info.type === 'cors') {
+      banner.className = 'alert-banner cors-error';
+      main.textContent = `⚠ ${eng.label}の設定をしてください！（CORS Policy Mode を「all」に変更 → 再起動）`;
+      sub.textContent = `${baseUrl}/setting を開いて「all」を保存し、${eng.label}を再起動してください。`;
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'warn sm';
+      openBtn.textContent = '設定ページを開く';
+      openBtn.onclick = () => window.open(`${baseUrl}/setting`, '_blank');
+
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'sec sm';
+      retryBtn.textContent = '設定後に再確認';
+      retryBtn.onclick = () => connectLocalEngine(info.engineKey, false);
+
+      acts.append(openBtn, retryBtn);
+    }
+  }
+
+  function startAutoReconnect() {
+    if (autoReconnectTimer) return;
+    autoReconnectTimer = setInterval(() => {
+      if (engineMode === 'os') return stopAutoReconnect();
+      if (engineMode === 'aivis' && !localEngines.aivis.connected) connectLocalEngine('aivis', true);
+      else if (engineMode === 'voicevox' && !localEngines.voicevox.connected) connectLocalEngine('voicevox', true);
+      else if (engineMode === 'auto') {
+        if (!localEngines.aivis.connected) connectLocalEngine('aivis', true);
+        if (!localEngines.voicevox.connected) connectLocalEngine('voicevox', true);
+      }
+    }, 5000);
+  }
+  function stopAutoReconnect() {
+    if (autoReconnectTimer) {
+      clearInterval(autoReconnectTimer);
+      autoReconnectTimer = null;
+    }
+  }
+
+  // 左ペイン操作
+  function switchLeftTab(tab) {
+    const isEditor = tab === 'editor';
+    document.getElementById('paneEditor').classList.toggle('active', isEditor);
+    document.getElementById('paneDict').classList.toggle('active', !isEditor);
+    document.getElementById('tabBtnEditor').classList.toggle('active', isEditor);
+    document.getElementById('tabBtnDict').classList.toggle('active', !isEditor);
+  }
+
+  function sendSelectionToDict() {
+    const ta = document.getElementById('textInput');
+    let selected = '';
+    if (document.activeElement === ta && ta.selectionStart !== ta.selectionEnd) {
+      selected = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+    } else {
+      selected = (window.getSelection ? window.getSelection().toString() : '').trim();
+    }
+    if (!selected) return showToast('先に単語をドラッグ選択してください', 'warn');
+    switchLeftTab('dict');
+    document.getElementById('newDictFrom').value = selected;
+    const toEl = document.getElementById('newDictTo');
+    toEl.value = '';
+    toEl.focus();
+    showToast(`「${selected}」を辞書欄へセットしました`);
+  }
+
+  function insertAtCursor(snippet) {
+    const ta = document.getElementById('textInput');
+    const start = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
+    const end = ta.selectionEnd != null ? ta.selectionEnd : ta.value.length;
+    ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+    ta.selectionStart = ta.selectionEnd = start + snippet.length;
+    ta.focus();
+    buildSentenceList();
+    saveState();
+  }
+
+  function insertSpeakerTag() {
+    const eff = getEffectiveEngine();
+    let label = '話者名';
+    if (eff === 'aivis' || eff === 'voicevox') {
+      const eng = localEngines[eff];
+      const sel = document.getElementById(eng.selectId);
+      const hit = eng.catalog.find(s => s.id === sel.value);
+      if (hit) label = hit.speakerName;
+    } else {
+      const v = getSelectedOsVoice();
+      if (v) label = v.name.split(' ')[0];
+    }
+    insertAtCursor(`[${label}] `);
+  }
+
+  function insertPauseTag() {
+    insertAtCursor('\n[間:1.5]\n');
+  }
+
+  // 状態保存・復元（既存データ互換）
+  function saveState() {
+    try {
+      const aivisSel = document.getElementById('aivisSelect');
+      const vvSel = document.getElementById('voicevoxSelect');
+      const data = {
+        engineMode,
+        aivisUrl: localEngines.aivis.url,
+        voicevoxUrl: localEngines.voicevox.url,
+        speakerId: aivisSel.disabled ? localEngines.aivis.savedSpeakerId : aivisSel.value,
+        voicevoxSpeakerId: vvSel.disabled ? localEngines.voicevox.savedSpeakerId : vvSel.value,
+        osVoiceURI: savedOsVoiceURI,
+        speed: document.getElementById('speedRange').value,
+        pitch: document.getElementById('pitchRange').value,
+        intonation: document.getElementById('intonationRange').value,
+        tempo: document.getElementById('tempoRange').value,
+        volume: document.getElementById('volumeRange').value,
+        pauseMs: document.getElementById('pauseRange').value,
+        filePrefix: document.getElementById('filePrefix').value.trim(),
+        autoScroll: document.getElementById('autoScrollChk').checked,
+        fontSize: currentFontSize,
+        text: document.getElementById('textInput').value,
+        dict: dictEntries,
+        presets
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        dictEntries = cloneObj(DEFAULT_DICT);
+        updateParamLabels();
+        return;
+      }
+      const d = JSON.parse(raw);
+      if (d.engineMode === 'browser') engineMode = 'os';
+      else if (['auto', 'aivis', 'voicevox', 'os'].includes(d.engineMode)) engineMode = d.engineMode;
+
+      if (d.aivisUrl || d.apiUrl) localEngines.aivis.url = (d.aivisUrl || d.apiUrl).replace(/\/$/, '');
+      if (d.voicevoxUrl) localEngines.voicevox.url = d.voicevoxUrl.replace(/\/$/, '');
+      if (d.speakerId) localEngines.aivis.savedSpeakerId = String(d.speakerId);
+      if (d.voicevoxSpeakerId) localEngines.voicevox.savedSpeakerId = String(d.voicevoxSpeakerId);
+      if (d.osVoiceURI || d.browserVoiceURI) savedOsVoiceURI = String(d.osVoiceURI || d.browserVoiceURI);
+
+      if (d.speed != null) document.getElementById('speedRange').value = d.speed;
+      if (d.pitch != null) document.getElementById('pitchRange').value = d.pitch;
+      if (d.intonation != null) document.getElementById('intonationRange').value = d.intonation;
+      if (d.tempo != null) document.getElementById('tempoRange').value = d.tempo;
+      if (d.volume != null) document.getElementById('volumeRange').value = d.volume;
+      if (d.pauseMs != null) document.getElementById('pauseRange').value = d.pauseMs;
+      if (d.filePrefix) document.getElementById('filePrefix').value = d.filePrefix;
+      if (typeof d.autoScroll === 'boolean') document.getElementById('autoScrollChk').checked = d.autoScroll;
+      if (d.fontSize) applyFontSize(d.fontSize);
+      if (typeof d.text === 'string') document.getElementById('textInput').value = d.text;
+      dictEntries = Array.isArray(d.dict) ? d.dict : cloneObj(DEFAULT_DICT);
+      presets = Array.isArray(d.presets) ? d.presets : [];
+    } catch (_) {
+      dictEntries = cloneObj(DEFAULT_DICT);
+    }
+    updateParamLabels();
+  }
+
+  function updateParamLabels() {
+    document.getElementById('speedVal').textContent = parseFloat(document.getElementById('speedRange').value).toFixed(2);
+    document.getElementById('pitchVal').textContent = parseFloat(document.getElementById('pitchRange').value).toFixed(2);
+    document.getElementById('intonationVal').textContent = parseFloat(document.getElementById('intonationRange').value).toFixed(2);
+    document.getElementById('tempoVal').textContent = parseFloat(document.getElementById('tempoRange').value).toFixed(2);
+    document.getElementById('volumeVal').textContent = parseFloat(document.getElementById('volumeRange').value).toFixed(2);
+    document.getElementById('pauseVal').textContent = `${document.getElementById('pauseRange').value}ms`;
+    updateStats();
+  }
+
+  function onVoiceSettingChanged() {
+    updateParamLabels();
+    const aSel = document.getElementById('aivisSelect');
+    const vSel = document.getElementById('voicevoxSelect');
+    if (!aSel.disabled) localEngines.aivis.savedSpeakerId = aSel.value;
+    if (!vSel.disabled) localEngines.voicevox.savedSpeakerId = vSel.value;
+    audioCache.clear();
+    saveState();
+  }
+
+  function resetVoiceParams() {
+    document.getElementById('speedRange').value = '1.00';
+    document.getElementById('pitchRange').value = '0.00';
+    document.getElementById('intonationRange').value = '1.00';
+    document.getElementById('tempoRange').value = '1.00';
+    document.getElementById('volumeRange').value = '1.00';
+    document.getElementById('pauseRange').value = '300';
+    onVoiceSettingChanged();
+    showToast('音声パラメータを標準に戻しました');
+  }
+
+  function applyFontSize(px) {
+    currentFontSize = Math.max(13, Math.min(30, Number(px) || 18));
+    document.documentElement.style.setProperty('--font-size', `${currentFontSize}px`);
+    document.getElementById('fontSizeLabel').textContent = `${currentFontSize}px`;
+  }
+  function changeFontSize(delta) {
+    applyFontSize(currentFontSize + delta);
+    saveState();
+  }
+
+  // プリセット管理
+  function renderPresets() {
+    const sel = document.getElementById('presetSelect');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">-- プリセット --</option>';
+    presets.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${p.name} (${p.speed}x)`;
+      sel.appendChild(opt);
+    });
+    if (prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
+  }
+
+  function saveCurrentPreset() {
+    const eff = getEffectiveEngine();
+    const defaultName = eff === 'aivis' ? 'Aivis標準' : eff === 'voicevox' ? 'VOICEVOX標準' : 'OS標準';
+    const name = prompt('プリセット名を入力してください', defaultName);
+    if (!name || !name.trim()) return;
+    const item = {
+      name: name.trim(),
+      engineMode,
+      speakerId: document.getElementById('aivisSelect').disabled ? localEngines.aivis.savedSpeakerId : document.getElementById('aivisSelect').value,
+      voicevoxSpeakerId: document.getElementById('voicevoxSelect').disabled ? localEngines.voicevox.savedSpeakerId : document.getElementById('voicevoxSelect').value,
+      osVoiceURI: savedOsVoiceURI,
+      speed: document.getElementById('speedRange').value,
+      pitch: document.getElementById('pitchRange').value,
+      intonation: document.getElementById('intonationRange').value,
+      tempo: document.getElementById('tempoRange').value,
+      volume: document.getElementById('volumeRange').value,
+      pauseMs: document.getElementById('pauseRange').value
+    };
+    const existIdx = presets.findIndex(p => p.name === item.name);
+    if (existIdx >= 0) presets[existIdx] = item;
+    else presets.push(item);
+    renderPresets();
+    saveState();
+    showToast(`プリセット「${item.name}」を保存しました`);
+  }
+
+  function applySelectedPreset() {
+    const idx = document.getElementById('presetSelect').value;
+    if (idx === '') return;
+    const p = presets[Number(idx)];
+    if (!p) return;
+
+    const aSel = document.getElementById('aivisSelect');
+    if (p.speakerId && [...aSel.options].some(o => o.value === String(p.speakerId))) {
+      aSel.value = String(p.speakerId);
+      localEngines.aivis.savedSpeakerId = String(p.speakerId);
+    }
+    const vSel = document.getElementById('voicevoxSelect');
+    if (p.voicevoxSpeakerId && [...vSel.options].some(o => o.value === String(p.voicevoxSpeakerId))) {
+      vSel.value = String(p.voicevoxSpeakerId);
+      localEngines.voicevox.savedSpeakerId = String(p.voicevoxSpeakerId);
+    }
+    const osUri = p.osVoiceURI || p.browserVoiceURI;
+    const oSel = document.getElementById('osVoiceSelect');
+    if (osUri && osVoices.some(v => v.voiceURI === osUri)) {
+      oSel.value = osUri;
+      savedOsVoiceURI = osUri;
+    }
+    if (p.engineMode && ['auto', 'aivis', 'voicevox', 'os'].includes(p.engineMode)) {
+      engineMode = p.engineMode;
+      applyEngineUI();
+    }
+
+    document.getElementById('speedRange').value = p.speed;
+    document.getElementById('pitchRange').value = p.pitch;
+    document.getElementById('intonationRange').value = p.intonation;
+    document.getElementById('tempoRange').value = p.tempo != null ? p.tempo : '1.00';
+    document.getElementById('volumeRange').value = p.volume != null ? p.volume : '1.00';
+    document.getElementById('pauseRange').value = p.pauseMs != null ? p.pauseMs : '300';
+    onVoiceSettingChanged();
+    showToast(`プリセット「${p.name}」を適用しました`);
+  }
+
+  function deleteSelectedPreset() {
+    const idx = document.getElementById('presetSelect').value;
+    if (idx === '') return;
+    const removed = presets.splice(Number(idx), 1)[0];
+    document.getElementById('presetSelect').value = '';
+    renderPresets();
+    saveState();
+    showToast(`プリセット「${removed.name}」を削除しました`);
+  }
+
+  // 辞書管理（全エンジン対応の1語試聴付き）
+  function renderDict() {
+    const box = document.getElementById('dictList');
+    const q = (document.getElementById('dictSearch').value || '').trim().toLowerCase();
+    document.getElementById('dictCount').textContent = dictEntries.length;
+    box.innerHTML = '';
+
+    dictEntries.forEach((item, idx) => {
+      if (q && !item.from.toLowerCase().includes(q) && !item.to.toLowerCase().includes(q)) return;
+
+      const row = document.createElement('div');
+      row.className = 'dict-item';
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = item.enabled !== false;
+      chk.onchange = () => { item.enabled = chk.checked; onDictChanged(); };
+
+      const fromInput = document.createElement('input');
+      fromInput.type = 'text';
+      fromInput.value = item.from;
+      fromInput.onchange = () => { item.from = fromInput.value.trim(); onDictChanged(); };
+
+      const toInput = document.createElement('input');
+      toInput.type = 'text';
+      toInput.value = item.to;
+      toInput.onchange = () => { item.to = toInput.value.trim(); onDictChanged(); };
+
+      const playWordBtn = document.createElement('button');
+      playWordBtn.type = 'button';
+      playWordBtn.className = 'sec sm';
+      playWordBtn.textContent = '▶';
+      playWordBtn.onclick = () => testDictWord(item.to);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'dan sm';
+      delBtn.textContent = '×';
+      delBtn.onclick = () => {
+        dictEntries.splice(idx, 1);
+        renderDict();
+        onDictChanged();
+      };
+
+      row.append(chk, fromInput, toInput, playWordBtn, delBtn);
+      box.appendChild(row);
+    });
+  }
+
+  async function testDictWord(word) {
+    const target = (word || '').trim();
+    if (!target) return showToast('試聴する読みを入力してください', 'warn');
+
+    const eff = getEffectiveEngine();
+    if (eff === 'os') {
+      if (!hasWebSpeech) return showToast('このブラウザはOS標準話者に非対応です', 'error');
+      stopCurrentPlaybackOnly();
+      const mySession = ++playSessionId;
+      await speakOsSentence(target, mySession, null, false);
+      return;
+    }
+
+    if (!(await ensureLocalEngineReady(eff))) return;
+    try {
+      stopCurrentPlaybackOnly();
+      const mySession = ++playSessionId;
+      const blob = await fetchLocalWavBlob(eff, target, null, false);
+      if (mySession === playSessionId) await playBlobAudio(blob, mySession, eff);
+    } catch (_) {
+      showToast('単語試聴に失敗しました', 'error');
+    }
+  }
+
+  function onDictChanged() {
+    audioCache.clear();
+    saveState();
+    if (document.getElementById('showReadingChk').checked) renderReaderBox();
+  }
+
+  function addDictEntry() {
+    const fromEl = document.getElementById('newDictFrom');
+    const toEl = document.getElementById('newDictTo');
+    const from = fromEl.value.trim();
+    const to = toEl.value.trim();
+    if (!from || !to) return showToast('元の語と読みの両方を入力してください', 'warn');
+
+    const exist = dictEntries.find(d => d.from === from);
+    if (exist) { exist.to = to; exist.enabled = true; }
+    else dictEntries.unshift({ from, to, enabled: true });
+
+    fromEl.value = '';
+    toEl.value = '';
+    renderDict();
+    onDictChanged();
+    showToast(`辞書に「${from} → ${to}」を登録しました`);
+  }
+
+  function getActiveDictSorted() {
+    return dictEntries
+      .filter(d => d.enabled !== false && d.from && d.to)
+      .sort((a, b) => b.from.length - a.from.length);
+  }
+
+  function applyDictionary(text) {
+    let result = text;
+    for (const d of getActiveDictSorted()) result = result.split(d.from).join(d.to);
+    return result;
+  }
+
+  function buildHighlightedReadingHtml(text) {
+    const active = getActiveDictSorted();
+    if (active.length === 0) return escapeHtml(text);
+    const tokens = [];
+    let work = text;
+    active.forEach((d) => {
+      if (work.includes(d.from)) {
+        const marker = `\uE000${tokens.length}\uE001`;
+        tokens.push(`<span class="dict-hit" title="${escapeHtml(d.from)} → ${escapeHtml(d.to)}">${escapeHtml(d.to)}</span>`);
+        work = work.split(d.from).join(marker);
+      }
+    });
+    let html = escapeHtml(work);
+    tokens.forEach((tok, i) => { html = html.split(`\uE000${i}\uE001`).join(tok); });
+    return html;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  function exportAllSettings() {
+    const payload = { version: 5, exportedAt: new Date().toISOString(), dict: dictEntries, presets };
+    triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `voice_reader_settings_${timestampStr()}.json`);
+    showToast('辞書・プリセットをJSON保存しました');
+  }
+
+  function importAllSettings(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (Array.isArray(parsed.dict)) dictEntries = parsed.dict;
+        if (Array.isArray(parsed.presets)) presets = parsed.presets;
+        renderDict();
+        renderPresets();
+        onDictChanged();
+        showToast('設定・辞書を読み込みました');
+      } catch (_) {
+        showToast('JSONの読み込みに失敗しました', 'error');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+    event.target.value = '';
+  }
+
+  // テキスト入出力・分割
+  function setupTextEvents() {
+    const ta = document.getElementById('textInput');
+    let debounce = null;
+    ta.addEventListener('input', () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { buildSentenceList(); saveState(); }, 220);
+    });
+    ta.addEventListener('dragover', e => { e.preventDefault(); ta.classList.add('dragover'); });
+    ta.addEventListener('dragleave', () => ta.classList.remove('dragover'));
+    ta.addEventListener('drop', e => {
+      e.preventDefault();
+      ta.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) readTextFile(file);
+    });
+  }
+
+  function loadTxtFile(event) {
+    const file = event.target.files[0];
+    if (file) readTextFile(file);
+    event.target.value = '';
+  }
+
+  function readTextFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('textInput').value = reader.result;
+      buildSentenceList();
+      saveState();
+      showToast(`「${file.name}」を読み込みました`);
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function saveTxtFile() {
+    const txt = document.getElementById('textInput').value;
+    if (!txt.trim()) return;
+    const prefix = sanitizeFilename(document.getElementById('filePrefix').value) || 'narration';
+    triggerDownload(new Blob([txt], { type: 'text/plain;charset=utf-8' }), `${prefix}_${timestampStr()}.txt`);
+    showToast('原稿をテキスト保存しました');
+  }
+
+  function formatText() {
+    const el = document.getElementById('textInput');
+    el.value = el.value
+      .replace(/([^。．.！？!?\]］])\n+(?![\[［])/g, '$1')
+      .replace(/[ 　]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    buildSentenceList();
+    saveState();
+    showToast('改行と空白を整形しました');
+  }
+
+  function clearText() {
+    stopReading();
+    document.getElementById('textInput').value = '';
+    buildSentenceList();
+    saveState();
+  }
+
+  function parseSentenceItem(rawLine, enabled = true) {
+    const pauseMatch = rawLine.match(/^[\[［](?:間|無音|pause)\s*[:：]\s*(\d+(?:\.\d+)?)\s*(?:秒|s)?[\]］]$/i);
+    if (pauseMatch) {
+      return {
+        type: 'pause',
+        pauseSec: Math.min(30, Math.max(0.1, parseFloat(pauseMatch[1]))),
+        text: rawLine,
+        spokenText: '',
+        speakerTag: null,
+        enabled
+      };
+    }
+    const spMatch = rawLine.match(/^[\[［]([^\]］]+)[\]］]\s*(.+)$/);
+    if (spMatch) {
+      return {
+        type: 'speech',
+        pauseSec: 0,
+        text: rawLine,
+        spokenText: spMatch[2].trim(),
+        speakerTag: spMatch[1].trim(),
+        enabled
+      };
+    }
+    return {
+      type: 'speech',
+      pauseSec: 0,
+      text: rawLine,
+      spokenText: rawLine,
+      speakerTag: null,
+      enabled
+    };
+  }
+
+  // [話者名] タグを解決（アクティブ側を優先し、両方起動中なら他方エンジンも横断検索）
+  function resolveLocalTarget(defaultEngineKey, speakerTag) {
+    const defaultEng = localEngines[defaultEngineKey];
+    const defaultId = document.getElementById(defaultEng.selectId).value;
+    if (!speakerTag) return { engineKey: defaultEngineKey, speakerId: defaultId };
+
+    const key = speakerTag.toLowerCase();
+    const otherKey = defaultEngineKey === 'aivis' ? 'voicevox' : 'aivis';
+    const order = [defaultEngineKey];
+    if (localEngines[otherKey].connected) order.push(otherKey);
+
+    for (const ek of order) {
+      const cat = localEngines[ek].catalog;
+      const hit =
+        cat.find(s => s.fullName.toLowerCase() === key || s.speakerName.toLowerCase() === key) ||
+        cat.find(s => s.fullName.toLowerCase().includes(key) || s.speakerName.toLowerCase().includes(key));
+      if (hit) return { engineKey: ek, speakerId: hit.id };
+    }
+    return { engineKey: defaultEngineKey, speakerId: defaultId };
+  }
+
+  function buildSentenceList() {
+    const raw = document.getElementById('textInput').value.trim();
+    const prevDisabled = new Set(sentences.filter(s => !s.enabled).map(s => s.text));
+
+    if (!raw) {
+      sentences = [];
+      renderReaderBox();
+      updateStats();
+      return;
+    }
+
+    const out = [];
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      if (/^[\[［](?:間|無音|pause)/i.test(trimmed)) {
+        out.push(trimmed);
+        continue;
+      }
+      const spHead = trimmed.match(/^([\[［][^\]］]+[\]］])\s*(.+)$/);
+      const prefix = spHead ? spHead[1] + ' ' : '';
+      const body = spHead ? spHead[2] : trimmed;
+      const parts = body.match(/[^。．.！？!?]+[。．.！？!?]*/g) || [body];
+      parts.forEach(p => {
+        const clean = p.trim();
+        if (clean) out.push(prefix + clean);
+      });
+    }
+
+    sentences = out.map(text => parseSentenceItem(text, !prevDisabled.has(text)));
+    renderReaderBox();
+    updateStats();
+  }
+
+  function updateStats() {
+    const active = sentences.filter(s => s.enabled);
+    const speechItems = active.filter(s => s.type === 'speech');
+    const chars = speechItems.map(s => s.spokenText).join('').replace(/\s/g, '').length;
+    const speed = parseFloat(document.getElementById('speedRange').value) || 1.0;
+    const pauseSec = (Number(document.getElementById('pauseRange').value) || 0) / 1000;
+    const customPause = active.filter(s => s.type === 'pause').reduce((sum, s) => sum + s.pauseSec, 0);
+    const sec = Math.round((chars / (5.5 * speed)) + Math.max(0, speechItems.length - 1) * pauseSec + customPause);
+    const min = Math.floor(sec / 60);
+    const rem = sec % 60;
+    document.getElementById('textStats').textContent = `${chars}文字 / 有効 ${speechItems.length}文`;
+    document.getElementById('estTime').textContent = `推定時間: 約${min > 0 ? min + '分' : ''}${rem}秒`;
+  }
+
+  function toggleAllSentences(enabled) {
+    sentences.forEach(s => { s.enabled = enabled; });
+    renderReaderBox();
+    updateStats();
+  }
+
+  function renderReaderBox() {
+    const box = document.getElementById('readerBox');
+    const prevScrollTop = box.scrollTop;
+    const showReading = document.getElementById('showReadingChk').checked;
+
+    if (sentences.length === 0) {
+      box.innerHTML = '<span style="color:#64748b; font-size:0.9rem;">文章を入力すると、ここに文ごとのプレビューが表示されます。</span>';
+      return;
+    }
+
+    box.innerHTML = '';
+    sentences.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'sentence-row'
+        + (item.type === 'pause' ? ' pause-row' : '')
+        + (!item.enabled ? ' disabled-row' : '')
+        + (idx === currentIndex && isPlaying ? ' active' : '');
+      row.id = `sent-${idx}`;
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'sentence-chk';
+      chk.checked = item.enabled;
+      chk.onchange = () => {
+        item.enabled = chk.checked;
+        row.classList.toggle('disabled-row', !item.enabled);
+        updateStats();
+      };
+
+      const num = document.createElement('span');
+      num.className = 'sentence-num';
+      num.textContent = String(idx + 1).padStart(2, '0');
+
+      const txt = document.createElement('div');
+      txt.className = 'sentence-text';
+      if (item.type === 'pause') {
+        txt.textContent = `⏸ 無音ポーズ（${item.pauseSec.toFixed(1)}秒）`;
+      } else {
+        const badge = item.speakerTag ? `<span class="speaker-chip">${escapeHtml(item.speakerTag)}</span>` : '';
+        const bodyHtml = showReading ? buildHighlightedReadingHtml(item.spokenText) : escapeHtml(item.spokenText);
+        txt.innerHTML = badge + bodyHtml;
+      }
+      txt.onclick = () => startReading(idx);
+
+      const acts = document.createElement('div');
+      acts.className = 'sentence-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'sec sm';
+      editBtn.textContent = '✎';
+      editBtn.onclick = (e) => { e.stopPropagation(); openInlineEdit(idx, row, txt); };
+      acts.appendChild(editBtn);
+
+      if (item.type === 'speech') {
+        const oneBtn = document.createElement('button');
+        oneBtn.type = 'button';
+        oneBtn.className = 'sec sm';
+        oneBtn.textContent = '▶';
+        oneBtn.onclick = (e) => { e.stopPropagation(); playSingleSentence(idx); };
+
+        const wavBtn = document.createElement('button');
+        wavBtn.type = 'button';
+        wavBtn.className = 'sec sm';
+        wavBtn.textContent = '⬇';
+        wavBtn.onclick = (e) => { e.stopPropagation(); downloadSingleWav(idx); };
+        acts.append(oneBtn, wavBtn);
+      }
+
+      row.append(chk, num, txt, acts);
+      box.appendChild(row);
+    });
+
+    box.scrollTop = prevScrollTop;
+  }
+
+  function openInlineEdit(idx, row, txtEl) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'sentence-edit-input';
+    input.value = sentences[idx].text;
+
+    const commit = () => {
+      const nextText = input.value.trim();
+      if (nextText && nextText !== sentences[idx].text) {
+        sentences[idx] = parseSentenceItem(nextText, sentences[idx].enabled);
+        document.getElementById('textInput').value = sentences.map(s => s.text).join('\n');
+        saveState();
+        updateStats();
+        showToast(`${idx + 1}行目を更新しました`);
+      }
+      renderReaderBox();
+    };
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      else if (e.key === 'Escape') { e.preventDefault(); renderReaderBox(); }
+    };
+    input.onblur = commit;
+    row.replaceChild(input, txtEl);
+    input.focus();
+    input.select();
+  }
+
+  // ローカルエンジン（Aivis / VOICEVOX）必須処理の接続確認
+  async function ensureLocalEngineReady(targetKey) {
+    if (targetKey === 'aivis' || targetKey === 'voicevox') {
+      if (localEngines[targetKey].connected) return true;
+      const ok = await connectLocalEngine(targetKey, true);
+      if (ok) return true;
+      const eng = localEngines[targetKey];
+      if (eng.errorType === 'cors') {
+        showToast(`${eng.label} の設定が必要です（${eng.url}/setting で CORS を「all」にして再起動）`, 'warn');
+      } else {
+        showToast(`${eng.label} を起動してください！`, 'error');
+      }
+      return false;
+    }
+    // WAV保存等でOS標準話者モード中に押された場合
+    if (localEngines.aivis.connected || localEngines.voicevox.connected) return true;
+    showToast('WAV/SRT書き出しには AivisSpeech または VOICEVOX の起動が必要です', 'warn');
+    return false;
+  }
+
+  // AivisSpeech / VOICEVOX 共通の音声合成リクエスト
+  async function fetchLocalWavBlob(defaultEngineKey, text, speakerTag = null, useDict = true) {
+    const resolved = resolveLocalTarget(defaultEngineKey, speakerTag);
+    const eng = localEngines[resolved.engineKey];
+    const baseUrl = eng.url.replace(/\/$/, '');
+    const speakerId = resolved.speakerId;
+
+    const speed = parseFloat(document.getElementById('speedRange').value);
+    const pitch = parseFloat(document.getElementById('pitchRange').value);
+    const intonation = parseFloat(document.getElementById('intonationRange').value);
+    const tempo = parseFloat(document.getElementById('tempoRange').value);
+    const volume = parseFloat(document.getElementById('volumeRange').value);
+    const processedText = useDict ? applyDictionary(text) : text;
+
+    const cacheKey = `${resolved.engineKey}|${speakerId}|${speed}|${pitch}|${intonation}|${tempo}|${volume}|${processedText}`;
+    if (audioCache.has(cacheKey)) return audioCache.get(cacheKey);
+
+    const queryRes = await fetch(
+      `${baseUrl}/audio_query?text=${encodeURIComponent(processedText)}&speaker=${speakerId}`,
+      { method: 'POST' }
+    );
+    if (!queryRes.ok) throw new Error('audio_query failed');
+    const queryJson = await queryRes.json();
+
+    queryJson.speedScale = speed;
+    queryJson.pitchScale = pitch;
+    queryJson.intonationScale = intonation;
+    queryJson.volumeScale = volume;
+    if ('tempoDynamicsScale' in queryJson) queryJson.tempoDynamicsScale = tempo;
+
+    const synthRes = await fetch(
+      `${baseUrl}/synthesis?speaker=${speakerId}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(queryJson)
+      }
+    );
+    if (!synthRes.ok) throw new Error('synthesis failed');
+    const blob = await synthRes.blob();
+
+    if (audioCache.size > 100) audioCache.delete(audioCache.keys().next().value);
+    audioCache.set(cacheKey, blob);
+    return blob;
+  }
+
+  // OS標準話者（Web Speech API）での1文発話
+  function speakOsSentence(text, mySession, speakerTag = null, useDict = true) {
+    return new Promise((resolve) => {
+      if (!hasWebSpeech || mySession !== playSessionId) return resolve();
+
+      const spoken = useDict ? applyDictionary(text) : text;
+      if (!spoken.trim()) return resolve();
+
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+
+      const utter = new SpeechSynthesisUtterance(spoken);
+      currentUtterance = utter;
+
+      const voice = getSelectedOsVoice(speakerTag);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang;
+      } else {
+        utter.lang = 'ja-JP';
+      }
+
+      const speed = parseFloat(document.getElementById('speedRange').value) || 1.0;
+      const pitchOffset = parseFloat(document.getElementById('pitchRange').value) || 0.0;
+      const vol = parseFloat(document.getElementById('volumeRange').value) || 1.0;
+
+      utter.rate = Math.max(0.5, Math.min(2.0, speed));
+      utter.pitch = Math.max(0.5, Math.min(1.8, 1.0 + pitchOffset * 3.0));
+      utter.volume = Math.max(0.1, Math.min(1.0, vol));
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (currentUtterance === utter) currentUtterance = null;
+        stopVisualizer();
+        resolve();
+      };
+
+      utter.onstart = () => {
+        if (mySession === playSessionId) startPseudoVisualizer();
+      };
+      utter.onend = done;
+      utter.onerror = done;
+
+      window.speechSynthesis.speak(utter);
+    });
+  }
+
+  function findNextEnabledIndex(fromIdx, step = 1) {
+    for (let i = fromIdx; i >= 0 && i < sentences.length; i += step) {
+      if (sentences[i].enabled) return i;
+    }
+    return -1;
+  }
+
+  function updatePlaybackUI() {
+    document.getElementById('pauseBtn').disabled = !isPlaying;
+    document.getElementById('pauseBtn').textContent = isPaused ? '▶ 再開' : '⏸ 一時停止';
+    document.getElementById('stopBtn').disabled = !isPlaying;
+    document.getElementById('prevBtn').disabled = !isPlaying || findNextEnabledIndex(currentIndex - 1, -1) < 0;
+    document.getElementById('nextBtn').disabled = !isPlaying || findNextEnabledIndex(currentIndex + 1, 1) < 0;
+    const pct = isPlaying && sentences.length > 0 ? Math.round(((currentIndex + 1) / sentences.length) * 100) : 0;
+    document.getElementById('progressFill').style.width = `${pct}%`;
+  }
+
+  // 連続再生（AivisSpeech / VOICEVOX / OS標準話者）
+  async function startReading(startIndex = 0) {
+    if (sentences.length === 0) buildSentenceList();
+    if (sentences.length === 0) return showToast('テキストを入力してください', 'warn');
+
+    const firstIdx = findNextEnabledIndex(Math.max(0, startIndex), 1);
+    if (firstIdx < 0) return showToast('再生対象の有効な行がありません', 'warn');
+
+    const eff = getEffectiveEngine();
+    if ((eff === 'aivis' || eff === 'voicevox') && !(await ensureLocalEngineReady(eff))) return;
+    if (eff === 'os' && !hasWebSpeech) return showToast('このブラウザはOS標準話者に非対応です', 'error');
+
+    stopCurrentPlaybackOnly();
+    const mySession = ++playSessionId;
+    activePlayEngine = eff;
+    isPlaying = true;
+    isPaused = false;
+    currentIndex = firstIdx;
+    updatePlaybackUI();
+
+    if (eff === 'os') {
+      await runOsReadingLoop(firstIdx, mySession);
+    } else {
+      await runLocalReadingLoop(eff, firstIdx, mySession);
+    }
+  }
+
+  async function runOsReadingLoop(startIdx, mySession) {
+    let idx = startIdx;
+    while (idx >= 0 && mySession === playSessionId) {
+      const item = sentences[idx];
+      currentIndex = idx;
+      highlightSentence(idx);
+      updatePlaybackUI();
+
+      if (item.type === 'pause') {
+        document.getElementById('progressText').textContent = `無音 ${item.pauseSec.toFixed(1)}秒`;
+        await sleepWithPause(Math.round(item.pauseSec * 1000), mySession);
+      } else {
+        document.getElementById('progressText').textContent = `OS標準 (${idx + 1} / ${sentences.length})`;
+        await speakOsSentence(item.spokenText, mySession, item.speakerTag, true);
+        if (mySession !== playSessionId) return;
+
+        if (isPaused) {
+          await waitIfPaused(mySession);
+          if (mySession !== playSessionId) return;
+          continue;
+        }
+
+        const nextCandidate = findNextEnabledIndex(idx + 1, 1);
+        const pauseMs = Number(document.getElementById('pauseRange').value) || 0;
+        if (nextCandidate >= 0 && sentences[nextCandidate].type === 'speech' && pauseMs > 0) {
+          await sleepWithPause(pauseMs, mySession);
+          if (mySession !== playSessionId) return;
+        }
+      }
+      idx = findNextEnabledIndex(idx + 1, 1);
+    }
+    if (mySession === playSessionId) finishPlayback('完了');
+  }
+
+  async function runLocalReadingLoop(engineKey, firstIdx, mySession) {
+    const label = localEngines[engineKey].label;
+    let nextIdx = firstIdx;
+    let nextBlobPromise = sentences[nextIdx].type === 'speech'
+      ? fetchLocalWavBlob(engineKey, sentences[nextIdx].spokenText, sentences[nextIdx].speakerTag)
+      : null;
+
+    while (nextIdx >= 0 && mySession === playSessionId) {
+      const idx = nextIdx;
+      const item = sentences[idx];
+      currentIndex = idx;
+      highlightSentence(idx);
+      updatePlaybackUI();
+
+      nextIdx = findNextEnabledIndex(idx + 1, 1);
+      const upcomingPromise = (nextIdx >= 0 && sentences[nextIdx].type === 'speech')
+        ? fetchLocalWavBlob(engineKey, sentences[nextIdx].spokenText, sentences[nextIdx].speakerTag)
+        : null;
+
+      try {
+        if (item.type === 'pause') {
+          document.getElementById('progressText').textContent = `無音 ${item.pauseSec.toFixed(1)}秒`;
+          await sleepWithPause(Math.round(item.pauseSec * 1000), mySession);
+        } else {
+          document.getElementById('progressText').textContent = `${label} (${idx + 1} / ${sentences.length})`;
+          const blob = await nextBlobPromise;
+          if (mySession !== playSessionId) return;
+
+          await waitIfPaused(mySession);
+          if (mySession !== playSessionId) return;
+
+          await playBlobAudio(blob, mySession, engineKey);
+          if (mySession !== playSessionId) return;
+
+          const pauseMs = Number(document.getElementById('pauseRange').value) || 0;
+          if (nextIdx >= 0 && sentences[nextIdx].type === 'speech' && pauseMs > 0) {
+            await sleepWithPause(pauseMs, mySession);
+          }
+        }
+        nextBlobPromise = upcomingPromise;
+      } catch (_) {
+        if (mySession === playSessionId) {
+          stopReading();
+          await connectLocalEngine(engineKey, false);
+        }
+        return;
+      }
+    }
+    if (mySession === playSessionId) finishPlayback('完了');
+  }
+
+  async function playSingleSentence(idx) {
+    const item = sentences[idx];
+    if (!item || item.type !== 'speech') return;
+
+    const eff = getEffectiveEngine();
+    if ((eff === 'aivis' || eff === 'voicevox') && !(await ensureLocalEngineReady(eff))) return;
+    if (eff === 'os' && !hasWebSpeech) return showToast('OS標準話者に非対応のブラウザです', 'error');
+
+    stopCurrentPlaybackOnly();
+    const mySession = ++playSessionId;
+    activePlayEngine = eff;
+    isPlaying = true;
+    isPaused = false;
+    currentIndex = idx;
+    highlightSentence(idx);
+    updatePlaybackUI();
+    document.getElementById('progressText').textContent = `1文試聴 (${idx + 1} / ${sentences.length})`;
+
+    try {
+      if (eff === 'os') {
+        await speakOsSentence(item.spokenText, mySession, item.speakerTag, true);
+      } else {
+        const blob = await fetchLocalWavBlob(eff, item.spokenText, item.speakerTag);
+        if (mySession !== playSessionId) return;
+        await playBlobAudio(blob, mySession, eff);
+      }
+      if (mySession === playSessionId) finishPlayback('試聴完了');
+    } catch (_) {
+      if (mySession === playSessionId) {
+        stopReading();
+        if (eff !== 'os') await connectLocalEngine(eff, false);
+      }
+    }
+  }
+
+  function togglePause() {
+    if (!isPlaying) return;
+    isPaused = !isPaused;
+
+    if (isPaused) {
+      if (activePlayEngine === 'os') {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        stopVisualizer();
+      } else if (currentAudio) {
+        currentAudio.pause();
+      }
+      document.getElementById('progressText').textContent = `一時停止 (${currentIndex + 1} / ${sentences.length})`;
+    } else {
+      if (activePlayEngine !== 'os' && currentAudio) currentAudio.play();
+      if (pauseResumeResolver) { pauseResumeResolver(); pauseResumeResolver = null; }
+      document.getElementById('progressText').textContent = `再生中 (${currentIndex + 1} / ${sentences.length})`;
+    }
+    updatePlaybackUI();
+  }
+
+  function jumpRelative(delta) {
+    if (!isPlaying) return;
+    const target = findNextEnabledIndex(currentIndex + delta, delta > 0 ? 1 : -1);
+    if (target >= 0) startReading(target);
+  }
+
+  function stopCurrentPlaybackOnly() {
+    if (hasWebSpeech) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    currentUtterance = null;
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.onended = null;
+      currentAudio.onerror = null;
+      currentAudio = null;
+    }
+    if (pauseResumeResolver) { pauseResumeResolver(); pauseResumeResolver = null; }
+    stopVisualizer();
+  }
+
+  function stopReading() {
+    playSessionId++;
+    stopCurrentPlaybackOnly();
+    finishPlayback('停止');
+  }
+
+  function finishPlayback(label) {
+    isPlaying = false;
+    isPaused = false;
+    activePlayEngine = null;
+    clearHighlight();
+    updatePlaybackUI();
+    stopVisualizer();
+    document.getElementById('progressText').textContent = label;
+  }
+
+  function waitIfPaused(mySession) {
+    if (!isPaused) return Promise.resolve();
+    return new Promise(resolve => { pauseResumeResolver = () => resolve(); })
+      .then(() => { if (mySession !== playSessionId) return; });
+  }
+
+  async function sleepWithPause(ms, mySession) {
+    const step = 50;
+    let elapsed = 0;
+    while (elapsed < ms) {
+      if (mySession !== playSessionId) return;
+      if (isPaused) await waitIfPaused(mySession);
+      await new Promise(r => setTimeout(r, step));
+      elapsed += step;
+    }
+  }
+
+  // ローカル音声再生 ＋ リアルタイム波形
+  function playBlobAudio(blob, mySession, engineKey = 'aivis') {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      currentAudio = audio;
+      let mediaSource = null;
+
+      try {
+        if (!vizAudioCtx) vizAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (vizAudioCtx.state === 'suspended') vizAudioCtx.resume();
+        if (!vizAnalyser) {
+          vizAnalyser = vizAudioCtx.createAnalyser();
+          vizAnalyser.fftSize = 128;
+          vizAnalyser.smoothingTimeConstant = 0.78;
+          vizAnalyser.connect(vizAudioCtx.destination);
+        }
+        mediaSource = vizAudioCtx.createMediaElementSource(audio);
+        mediaSource.connect(vizAnalyser);
+        startRealVisualizer(engineKey === 'voicevox' ? '#22c55e' : '#10b981');
+      } catch (_) {}
+
+      const cleanup = () => {
+        if (mediaSource) { try { mediaSource.disconnect(); } catch (_) {} }
+        URL.revokeObjectURL(url);
+        if (currentAudio === audio) currentAudio = null;
+        stopVisualizer();
+        resolve();
+      };
+      audio.onended = cleanup;
+      audio.onerror = cleanup;
+      if (mySession !== playSessionId) return cleanup();
+      audio.play().catch(cleanup);
+    });
+  }
+
+  function startRealVisualizer(colorHex) {
+    if (vizRafId) cancelAnimationFrame(vizRafId);
+    const canvas = document.getElementById('vizCanvas');
+    const ctx = canvas.getContext('2d');
+    const data = new Uint8Array(vizAnalyser.frequencyBinCount);
+
+    const draw = () => {
+      vizRafId = requestAnimationFrame(draw);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (isPaused || !currentAudio) return drawIdleVisualizer();
+
+      vizAnalyser.getByteFrequencyData(data);
+      const barCount = 40, gap = 3;
+      const barW = (w - gap * (barCount - 1)) / barCount;
+      ctx.fillStyle = colorHex;
+      for (let i = 0; i < barCount; i++) {
+        const val = data[i] / 255;
+        const barH = Math.max(2, val * (h - 2));
+        ctx.fillRect(i * (barW + gap), (h - barH) / 2, barW, barH);
+      }
+    };
+    draw();
+  }
+
+  function startPseudoVisualizer() {
+    if (vizRafId) cancelAnimationFrame(vizRafId);
+    const canvas = document.getElementById('vizCanvas');
+    const ctx = canvas.getContext('2d');
+    let phase = 0;
+
+    const draw = () => {
+      vizRafId = requestAnimationFrame(draw);
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (isPaused || !currentUtterance) return drawIdleVisualizer();
+
+      phase += 0.16;
+      const barCount = 40, gap = 3;
+      const barW = (w - gap * (barCount - 1)) / barCount;
+      ctx.fillStyle = '#818cf8';
+      for (let i = 0; i < barCount; i++) {
+        const wave = (Math.sin(phase + i * 0.45) + Math.sin(phase * 1.7 - i * 0.25) + 2) / 4;
+        const barH = Math.max(3, wave * (h - 4));
+        ctx.fillRect(i * (barW + gap), (h - barH) / 2, barW, barH);
+      }
+    };
+    draw();
+  }
+
+  function stopVisualizer() {
+    if (vizRafId) { cancelAnimationFrame(vizRafId); vizRafId = null; }
+    drawIdleVisualizer();
+  }
+
+  function drawIdleVisualizer() {
+    const canvas = document.getElementById('vizCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(0, Math.floor(canvas.height / 2) - 1, canvas.width, 2);
+  }
+
+  // プレビュー枠内だけ追従スクロール（画面全体は動かさない）
+  function highlightSentence(idx) {
+    clearHighlight();
+    const el = document.getElementById(`sent-${idx}`);
+    const box = document.getElementById('readerBox');
+    if (!el || !box) return;
+    el.classList.add('active');
+    if (document.getElementById('autoScrollChk').checked) {
+      const boxRect = box.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const targetTop = box.scrollTop + (elRect.top - boxRect.top) - (box.clientHeight / 2) + (el.clientHeight / 2);
+      box.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    }
+  }
+
+  function clearHighlight() {
+    document.querySelectorAll('.sentence-row.active').forEach(el => el.classList.remove('active'));
+  }
+
+  // WAV保存に使用するローカルエンジンを取得
+  function getExportEngineKey() {
+    const eff = getEffectiveEngine();
+    if (eff === 'aivis' || eff === 'voicevox') return eff;
+    if (localEngines.aivis.connected) return 'aivis';
+    if (localEngines.voicevox.connected) return 'voicevox';
+    return 'os';
+  }
+
+  async function downloadSingleWav(idx) {
+    const engKey = getExportEngineKey();
+    if (!(await ensureLocalEngineReady(engKey))) return;
+    const item = sentences[idx];
+    if (!item || item.type !== 'speech') return;
+    try {
+      const blob = await fetchLocalWavBlob(engKey, item.spokenText, item.speakerTag);
+      const base = sanitizeFilename(document.getElementById('filePrefix').value) || 'voice';
+      const num = String(idx + 1).padStart(3, '0');
+      const snippet = sanitizeFilename(item.spokenText.slice(0, 10));
+      triggerDownload(blob, `${base}_${num}_${snippet}.wav`);
+      showToast(`${num}番のWAVを保存しました`);
+    } catch (_) {
+      showToast('WAV生成に失敗しました', 'error');
+    }
+  }
+
+  async function downloadMerged(withSrt = false) {
+    const engKey = getExportEngineKey();
+    if (!(await ensureLocalEngineReady(engKey))) return;
+    const targets = sentences.filter(s => s.enabled);
+    if (!targets.some(s => s.type === 'speech')) return showToast('出力対象の発話行がありません', 'warn');
+
+    const btn = document.getElementById(withSrt ? 'saveWavSrtBtn' : 'saveMergedWavBtn');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '生成中...';
+
+    try {
+      const segments = [];
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        document.getElementById('progressText').textContent = `生成中 (${i + 1} / ${targets.length})`;
+        document.getElementById('progressFill').style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
+
+        if (item.type === 'pause') segments.push({ type: 'pause', pauseSec: item.pauseSec });
+        else segments.push({ type: 'speech', blob: await fetchLocalWavBlob(engKey, item.spokenText, item.speakerTag), caption: item.spokenText });
+      }
+
+      const defaultPauseMs = Number(document.getElementById('pauseRange').value) || 0;
+      const { wavBlob, srtText } = await mergeSegmentsWithSrt(segments, defaultPauseMs);
+      const base = sanitizeFilename(document.getElementById('filePrefix').value) || 'narration';
+      const stamp = timestampStr();
+
+      triggerDownload(wavBlob, `${base}_${stamp}.wav`);
+      if (withSrt) {
+        await new Promise(r => setTimeout(r, 250));
+        triggerDownload(new Blob([srtText], { type: 'text/plain;charset=utf-8' }), `${base}_${stamp}.srt`);
+        showToast('結合WAVと完全同期SRT字幕を保存しました');
+      } else {
+        showToast('結合WAVを保存しました');
+      }
+      document.getElementById('progressText').textContent = withSrt ? 'WAV＋SRT保存完了' : 'WAV保存完了';
+    } catch (_) {
+      showToast('書き出し中にエラーが発生しました', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+
+  async function downloadSplitWavs() {
+    const engKey = getExportEngineKey();
+    if (!(await ensureLocalEngineReady(engKey))) return;
+    const targets = sentences.filter(s => s.enabled && s.type === 'speech');
+    if (targets.length === 0) return showToast('出力対象の発話行がありません', 'warn');
+    if (targets.length > 5 && !confirm(`有効な${targets.length}文を連番WAVで保存します。よろしいですか？`)) return;
+
+    const btn = document.getElementById('saveSplitWavBtn');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+    const base = sanitizeFilename(document.getElementById('filePrefix').value) || 'narration';
+
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        document.getElementById('progressText').textContent = `連番保存 (${i + 1} / ${targets.length})`;
+        document.getElementById('progressFill').style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
+        const blob = await fetchLocalWavBlob(engKey, targets[i].spokenText, targets[i].speakerTag);
+        const num = String(i + 1).padStart(3, '0');
+        const snippet = sanitizeFilename(targets[i].spokenText.slice(0, 10));
+        triggerDownload(blob, `${base}_${num}_${snippet}.wav`);
+        await new Promise(r => setTimeout(r, 250));
+      }
+      document.getElementById('progressText').textContent = '連番WAV保存完了';
+      showToast(`${targets.length}件の連番WAVを保存しました`);
+    } catch (_) {
+      showToast('連番保存中にエラーが発生しました', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⬇ 連番WAV';
+    }
+  }
+
+  // WAVチャンク解析 ＋ 異なるサンプルレート混在（Aivis 44.1kHz + VOICEVOX 24kHz等）時の自動リサンプリング対応結合
+  function parseWavChunks(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    let offset = 12, fmt = null, dataBytes = null;
+    while (offset + 8 <= view.byteLength) {
+      const id = String.fromCharCode(view.getUint8(offset), view.getUint8(offset + 1), view.getUint8(offset + 2), view.getUint8(offset + 3));
+      const size = view.getUint32(offset + 4, true);
+      const bodyStart = offset + 8;
+      if (id === 'fmt ') {
+        fmt = {
+          audioFormat: view.getUint16(bodyStart, true),
+          numChannels: view.getUint16(bodyStart + 2, true),
+          sampleRate: view.getUint32(bodyStart + 4, true),
+          bitsPerSample: view.getUint16(bodyStart + 14, true)
+        };
+      } else if (id === 'data') {
+        dataBytes = new Uint8Array(arrayBuffer, bodyStart, Math.min(size, view.byteLength - bodyStart));
+      }
+      offset = bodyStart + size + (size % 2);
+    }
+    if (!fmt || !dataBytes) throw new Error('Invalid WAV');
+    return { fmt, dataBytes };
+  }
+
+  // 16bit PCM をモノラル＆指定サンプルレートへ変換（Aivis/VOICEVOX混在掛け合い用）
+  function normalizePcm16Mono(dataBytes, fmt, targetRate) {
+    const view = new DataView(dataBytes.buffer, dataBytes.byteOffset, dataBytes.byteLength);
+    const ch = fmt.numChannels || 1;
+    const frameCount = Math.floor(dataBytes.byteLength / (2 * ch));
+    const mono = new Float32Array(frameCount);
+    for (let i = 0; i < frameCount; i++) {
+      let sum = 0;
+      for (let c = 0; c < ch; c++) sum += view.getInt16((i * ch + c) * 2, true);
+      mono[i] = sum / ch;
+    }
+    const outLen = Math.max(1, Math.round(frameCount * (targetRate / fmt.sampleRate)));
+    const outBytes = new Uint8Array(outLen * 2);
+    const outView = new DataView(outBytes.buffer);
+    const ratio = (frameCount - 1) / Math.max(1, outLen - 1);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const s0 = mono[idx] || 0;
+      const s1 = mono[Math.min(idx + 1, frameCount - 1)] || 0;
+      const val = Math.max(-32768, Math.min(32767, Math.round(s0 + (s1 - s0) * frac)));
+      outView.setInt16(i * 2, val, true);
+    }
+    return outBytes;
+  }
+
+  function formatSrtTime(totalSec) {
+    const ms = Math.round(totalSec * 1000);
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    const rem = ms % 1000;
+    const pad = (n, len = 2) => String(n).padStart(len, '0');
+    return `${pad(h)}:${pad(m)}:${pad(s)},${pad(rem, 3)}`;
+  }
+
+  async function mergeSegmentsWithSrt(segments, defaultPauseMs) {
+    const rawDecoded = [];
+    let maxSampleRate = 0;
+    let mixedFormat = false;
+    let firstFmt = null;
+
+    for (const seg of segments) {
+      if (seg.type === 'speech') {
+        const parsed = parseWavChunks(await seg.blob.arrayBuffer());
+        if (!firstFmt) firstFmt = parsed.fmt;
+        else if (parsed.fmt.sampleRate !== firstFmt.sampleRate || parsed.fmt.numChannels !== firstFmt.numChannels) {
+          mixedFormat = true;
+        }
+        maxSampleRate = Math.max(maxSampleRate, parsed.fmt.sampleRate);
+        rawDecoded.push({ type: 'speech', fmt: parsed.fmt, dataBytes: parsed.dataBytes, caption: seg.caption });
+      } else {
+        rawDecoded.push({ type: 'pause', pauseSec: seg.pauseSec });
+      }
+    }
+    if (!firstFmt) throw new Error('No speech segments');
+
+    // 単一形式なら無劣化結合、Aivis/VOICEVOX混在時は高レート側へ統一リサンプリング
+    const outFmt = mixedFormat
+      ? { audioFormat: 1, numChannels: 1, sampleRate: maxSampleRate, bitsPerSample: 16 }
+      : firstFmt;
+
+    const decoded = rawDecoded.map(seg => {
+      if (seg.type !== 'speech') return seg;
+      const bytes = mixedFormat
+        ? normalizePcm16Mono(seg.dataBytes, seg.fmt, outFmt.sampleRate)
+        : seg.dataBytes;
+      return { type: 'speech', dataBytes: bytes, caption: seg.caption };
+    });
+
+    const { audioFormat, numChannels, sampleRate, bitsPerSample } = outFmt;
+    const blockAlign = numChannels * (bitsPerSample / 8);
+    const bytesPerSec = sampleRate * blockAlign;
+    const defaultPauseBytes = Math.round(sampleRate * (defaultPauseMs / 1000)) * blockAlign;
+
+    const chunks = [];
+    const srtBlocks = [];
+    let totalDataLen = 0, cursorSec = 0, srtIndex = 1;
+
+    decoded.forEach((seg, i) => {
+      if (seg.type === 'pause') {
+        const silenceLen = Math.round(sampleRate * seg.pauseSec) * blockAlign;
+        chunks.push({ bytes: null, len: silenceLen });
+        totalDataLen += silenceLen;
+        cursorSec += silenceLen / bytesPerSec;
+      } else {
+        const durSec = seg.dataBytes.byteLength / bytesPerSec;
+        chunks.push({ bytes: seg.dataBytes, len: seg.dataBytes.byteLength });
+        totalDataLen += seg.dataBytes.byteLength;
+        srtBlocks.push(`${srtIndex++}\n${formatSrtTime(cursorSec)} --> ${formatSrtTime(cursorSec + durSec)}\n${seg.caption}\n`);
+        cursorSec += durSec;
+
+        const nextSeg = decoded[i + 1];
+        if (nextSeg && nextSeg.type === 'speech' && defaultPauseBytes > 0) {
+          chunks.push({ bytes: null, len: defaultPauseBytes });
+          totalDataLen += defaultPauseBytes;
+          cursorSec += defaultPauseBytes / bytesPerSec;
+        }
+      }
+    });
+
+    const out = new ArrayBuffer(44 + totalDataLen);
+    const view = new DataView(out);
+    const bytes = new Uint8Array(out);
+    const writeStr = (pos, str) => { for (let i = 0; i < str.length; i++) view.setUint8(pos + i, str.charCodeAt(i)); };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + totalDataLen, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, audioFormat, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, bytesPerSec, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bitsPerSample, true);
+    writeStr(36, 'data');
+    view.setUint32(40, totalDataLen, true);
+
+    let pos = 44;
+    for (const c of chunks) {
+      if (c.bytes) bytes.set(c.bytes, pos);
+      pos += c.len;
+    }
+
+    return { wavBlob: new Blob([out], { type: 'audio/wav' }), srtText: srtBlocks.join('\n') };
+  }
+
+  function setupShortcuts() {
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      const inInput = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT';
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        startReading(0);
+      } else if (e.key === 'Escape' && !inInput) {
+        stopReading();
+      } else if (e.code === 'Space' && !inInput) {
+        e.preventDefault();
+        if (isPlaying) togglePause();
+        else startReading(Math.max(0, currentIndex));
+      } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        jumpRelative(-1);
+      } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        jumpRelative(1);
+      }
+    });
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function sanitizeFilename(s) {
+    return (s || '').replace(/[\\/:*?"<>|\s]/g, '').slice(0, 20);
+  }
+
+  function timestampStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+</script>
+</body>
+</html>
