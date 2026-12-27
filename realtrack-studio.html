@@ -171,7 +171,14 @@
     .range { width: 100%; height: 6px; border-radius: var(--radius-full); background: var(--bg-card); -webkit-appearance: none; appearance: none; outline: none; }
     .range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--amber-light); border: 2px solid var(--bg-base); cursor: pointer; }
 
-    /* YouTube */
+    .prog-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; min-width: 0; }
+.prog-row .select { width: auto; min-height: 34px; padding: 4px 8px; font-size: 0.82rem; flex: 0 1 auto; min-width: 0; }
+#progSelect { max-width: 42%; }
+.prog-chords { display: flex; gap: 4px; overflow-x: auto; white-space: nowrap; flex: 1; min-width: 0; padding: 3px 0; }
+.prog-chords .p-chord-btn { flex: 0 0 auto; font-size: 0.95rem; }
+.prog-chords .p-chord-btn.on { background: var(--amber); color: #0f141e; }
+@media (max-width: 600px) { .prog-row { flex-wrap: wrap; } #progSelect { max-width: none; flex: 1; } .prog-chords { flex-basis: 100%; } }
+/* YouTube */
 
     .yt-speed-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 10px; background: rgba(15, 20, 30, 0.55); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
     .speed-slider-inline { display: flex; align-items: center; gap: 8px; }
@@ -488,6 +495,11 @@
                 <button type="button" class="chip-btn" data-ytspeed="2">2.0x</button>
               </div>
             </div>
+            <div class="prog-row">
+<select id="progSelect" class="select" aria-label="コード進行の種類"></select>
+<select id="progKey" class="select" aria-label="キー"></select>
+<div class="prog-chords" id="progChords"></div>
+</div>
             <div class="yt-frame-box" id="ytFrameBox">
               <div id="ytPlayerMount" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); font-size:0.9rem; padding:16px; text-align:center;">
                 下の「マイYouTube練習曲リスト」から曲を選ぶか、URLを入力して「読み込む」を押してください。
@@ -830,6 +842,7 @@
         <button type="button" class="chip-btn" data-manual-jump="man-start">基本の流れ</button>
         <button type="button" class="chip-btn" data-manual-jump="man-metronome">メトロノーム</button>
         <button type="button" class="chip-btn" data-manual-jump="man-sources">3つの音源ソース</button>
+<button type="button" class="chip-btn" data-manual-jump="man-prog">コード進行</button>
         <button type="button" class="chip-btn" data-manual-jump="man-transport">再生・速度・A-Bループ</button>
         <button type="button" class="chip-btn" data-manual-jump="man-viz">指板＆鍵盤</button>
         <button type="button" class="chip-btn" data-manual-jump="man-prompter">コード＆TAB同期</button>
@@ -868,6 +881,15 @@
               </div>
             </li>
           </ul>
+        </section>
+        <section class="manual-sec" id="man-prog">
+          <h4>🎶 コード進行セレクター（YouTube画面の上の1行）</h4>
+          <ol>
+            <li><strong>進行を選ぶ</strong>：定番ポップス／ロック／ブルース／ジャズ・おしゃれ系／バラード・マイナーの5分類、全47種類から選べます。</li>
+            <li><strong>キーを選ぶ</strong>：「C / Am」〜「B / G#m」の12キー。明るい進行は左側、暗い進行は右側のキー名が目安です。</li>
+            <li><strong>コードを押す</strong>：音が鳴り、指板と48鍵盤に押さえ方が表示されます。長い進行は横にスクロールしてください。</li>
+          </ol>
+          <div class="manual-tip">コード進行は練習用の定番パターンです。再生中の動画とは自動で連動しません。</div>
         </section>
         <section class="manual-sec" id="man-transport">
           <h4>🔁 3. 再生コントロール・速度（0.25x〜2.00x）・A-Bリピート・ブックマーク</h4>
@@ -2109,6 +2131,65 @@
       document.getElementById('openShortcutModalBtn').addEventListener('click', () => scModal.classList.add('open'));
       document.getElementById('closeShortcutModalBtn').addEventListener('click', () => scModal.classList.remove('open'));
       scModal.addEventListener('click', e => { if (e.target === scModal) scModal.classList.remove('open'); });
+
+      // ===== コード進行セレクター（C / Am 基準で定義し、キーに合わせて移調） =====
+      const PROGRESSIONS = {
+        '定番ポップス': ['王道進行|F G Em Am','カノン進行|C G Am Em F C F G','小室進行|Am F G C','ポップパンク進行|C G Am F','50年代進行|C Am F G','丸サ進行|Fmaj7 E7 Am7 C7','イチロクニーゴー|C Am Dm G','循環（3625）|Em Am Dm G','下降クリシェ風|C G Am G F C Dm G','4536251|F G Em Am Dm G C','6451進行|Am F C G','1564進行|C G Am F','4151進行|F C G C','サブドミナントマイナー|C F Fm C','2メジャー進行|C D F C'],
+        'ロック': ['3コード|C F G C','ミクソリディアン|C Bb F C','ロック下降|Am G F G','フラット3・6・7|C Eb F C','アンセム|C Ab Bb C','アンダルシア進行|Am G F E','エオリアン上行|Am F G Am','グランジ風|C F Eb Ab','サザンロック|G F C G','ドリアン・ヴァンプ|Am D Am D'],
+        'ブルース': ['12小節ブルース|C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7','クイックチェンジ|C7 F7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7','マイナーブルース|Am7 Am7 Am7 Am7 Dm7 Dm7 Am7 Am7 F7 E7 Am7 E7','8小節ブルース|C7 G7 F7 F7 C7 G7 C7 G7'],
+        'ジャズ・おしゃれ系': ['ツーファイブワン|Dm7 G7 Cmaj7','マイナー251|Bm7b5 E7 Am7','循環コード1625|Cmaj7 A7 Dm7 G7','逆循環|Dm7 G7 Cmaj7 A7','枯葉風|Dm7 G7 Cmaj7 Fmaj7 Bm7b5 E7 Am7','4度進行|Cmaj7 Fmaj7 Bm7b5 Em7 Am7 Dm7 G7 Cmaj7','Just the Two of Us風|Fmaj7 E7 Am7 Gm7 C7','ネオソウル|Fmaj7 Em7 Dm7 Cmaj7','ボサノバ風|Cmaj7 D7 Dm7 G7','パッシングディミニッシュ|Cmaj7 C#dim Dm7 G7'],
+        'バラード・マイナー': ['泣きの進行|F G C Am','哀愁マイナー|Am Dm G C','マイナー王道|Am Dm E7 Am','エピック|Am F C G','サスフォー解決|Csus4 C Gsus4 G','切ない4456|F G Am Am','借用コード|C Cmaj7 C7 F Fm C','マイナー下降|Am G F Em']
+      };
+      const PROG_NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+      const ENHARMONIC = { 'C#':'Db', Db:'C#', 'D#':'Eb', Eb:'D#', 'F#':'Gb', 'G#':'Ab', Ab:'G#', 'A#':'Bb', Bb:'A#' };
+      const SHAPES_E = { '':[0,2,2,1,0,0], m:[0,2,2,0,0,0], '7':[0,2,0,1,0,0], m7:[0,2,0,0,0,0], maj7:[0,null,1,1,0,null], sus4:[0,2,2,2,0,0] };
+      const SHAPES_A = { '':[null,0,2,2,2,0], m:[null,0,2,2,1,0], '7':[null,0,2,0,2,0], m7:[null,0,2,0,1,0], maj7:[null,0,2,1,2,0], sus4:[null,0,2,2,3,0], dim:[null,0,1,2,1,null], m7b5:[null,0,1,0,1,null] };
+      const INTERVALS = { '':[0,4,7], m:[0,3,7], '7':[0,4,7,10], m7:[0,3,7,10], maj7:[0,4,7,11], sus4:[0,5,7], dim:[0,3,6], m7b5:[0,3,6,10] };
+      function ensureChord(pc, q) {
+        const root = PROG_NOTES[pc], name = root + q;
+        if (CHORD_DB[name]) return name;
+        const alt = ENHARMONIC[root] ? ENHARMONIC[root] + q : '';
+        if (CHORD_DB[alt]) return alt;
+        const fe = (pc + 8) % 12, fa = (pc + 3) % 12;
+        const useE = SHAPES_E[q] && (fe <= fa || !SHAPES_A[q]);
+        const frets = (useE ? SHAPES_E[q] : SHAPES_A[q]).map(o => o === null ? -1 : o + (useE ? fe : fa));
+        const roots = frets.map((f, i) => f >= 0 && (GUITAR_OPEN_MIDI[i] + f) % 12 === pc ? i : -1).filter(i => i >= 0);
+        const r = 48 + pc;
+        CHORD_DB[name] = { frets, roots, lh: [r, r + 7], rh: INTERVALS[q].map(n => r + 12 + n) };
+        return name;
+      }
+      function transposeChord(chord, shift) {
+        const m = chord.match(/^([A-G][#b]?)(.*)$/);
+        let pc = PROG_NOTES.indexOf(m[1]);
+        if (pc < 0) pc = PROG_NOTES.indexOf(ENHARMONIC[m[1]]);
+        return ensureChord((pc + shift) % 12, m[2]);
+      }
+      const progSel = document.getElementById('progSelect'), progKey = document.getElementById('progKey'), progRow = document.getElementById('progChords');
+      Object.entries(PROGRESSIONS).forEach(([group, list]) => {
+        const og = document.createElement('optgroup'); og.label = group;
+        list.forEach(item => { const [label, chords] = item.split('|'); og.appendChild(new Option(label, chords)); });
+        progSel.appendChild(og);
+      });
+      PROG_NOTES.forEach((n, i) => progKey.add(new Option(`${n} / ${PROG_NOTES[(i + 9) % 12]}m`, i)));
+      function renderProgression() {
+        progRow.innerHTML = '';
+        progSel.value.split(' ').forEach(c => {
+          const name = transposeChord(c, Number(progKey.value));
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'p-chord-btn'; b.textContent = name;
+          b.addEventListener('click', () => {
+            progRow.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
+            const q = document.getElementById('quickChordSelect');
+            if (![...q.options].some(o => o.value === name)) q.add(new Option(`コード: ${name}`, name));
+            setSelectedChord(name); strumCurrentChord();
+          });
+          progRow.appendChild(b);
+        });
+        progRow.scrollLeft = 0;
+      }
+      progSel.addEventListener('change', renderProgression);
+      progKey.addEventListener('change', renderProgression);
+      renderProgression();
 
       const manualModal = document.getElementById('manualModal'), manualBody = document.getElementById('manualBody');
       document.getElementById('openManualModalBtn').addEventListener('click', () => { manualModal.classList.add('open'); if (manualBody) manualBody.scrollTop = 0; });
