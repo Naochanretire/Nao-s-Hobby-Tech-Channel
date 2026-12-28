@@ -368,6 +368,7 @@ body { line-height: 1.35; }
 #playPauseBtn { min-height: 36px !important; }
 .sub-box.yt-side-tips ul { gap: 2px !important; }
 .card-header[style] { margin-bottom: 4px !important; }
+.card.prog-row { display: flex; flex-direction: row; padding: 4px 10px; margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -440,6 +441,11 @@ body { line-height: 1.35; }
         </div>
       </div>
     </section>
+<div class="card prog-row">
+<select id="progSelect" class="select" aria-label="コード進行の種類"></select>
+<select id="progKey" class="select" aria-label="キー"></select>
+<div class="prog-chords" id="progChords"></div>
+</div>
 
     <!-- 1. REAL-SONG SOURCE SELECTOR -->
     <section class="card">
@@ -540,12 +546,7 @@ body { line-height: 1.35; }
                 <button type="button" class="chip-btn" data-ytspeed="2">2.0x</button>
               </div>
             </div>
-            <div class="prog-row">
-<select id="progSelect" class="select" aria-label="コード進行の種類"></select>
-<select id="progKey" class="select" aria-label="キー"></select>
-<div class="prog-chords" id="progChords"></div>
-</div>
-            <div class="yt-frame-box" id="ytFrameBox">
+<div class="yt-frame-box" id="ytFrameBox">
               <div id="ytPlayerMount" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--text-secondary); font-size:0.9rem; padding:16px; text-align:center;">
                 下の「マイYouTube練習曲リスト」から曲を選ぶか、URLを入力して「読み込む」を押してください。
               </div>
@@ -928,7 +929,7 @@ body { line-height: 1.35; }
           </ul>
         </section>
         <section class="manual-sec" id="man-prog">
-          <h4>🎶 コード進行セレクター（YouTube画面の上の1行）</h4>
+          <h4>🎶 コード進行セレクター（メトロノームの下の1行）</h4>
           <ol>
             <li><strong>進行を選ぶ</strong>：定番ポップス／ロック／ブルース／ジャズ・おしゃれ系／バラード・マイナーの5分類、全47種類から選べます。</li>
             <li><strong>キーを選ぶ</strong>：「C / Am」〜「B / G#m」の12キー。明るい進行は左側、暗い進行は右側のキー名が目安です。</li>
