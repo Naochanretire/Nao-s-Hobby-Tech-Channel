@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>高機能・双方向HTMLエディタ Pro（GitHub一覧読込・直接保存）</title>
+  <title>高機能・双方向HTMLエディタ Pro（ローカル編集・APIキー不要版）</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -491,12 +491,11 @@
 <body>
 
   <header>
-    <div class="title">HTMLエディタ Pro</div>
+    <div class="title">HTMLエディタ Pro（APIキー不要）</div>
     <input type="text" id="filename" value="index.html" title="現在のタブのファイル名">
     <button id="toggleTreeBtn" title="左側のファイルツリーを表示/非表示">📁 ツリー</button>
     <button id="openFolderBtn" title="PCのフォルダを丸ごと読み込む（Chrome/Edge対応）">🗂 フォルダ読込</button>
     <button id="ghBrowseBtn" title="GitHubリポジトリ内のHTML一覧から選択して開く">☁ GitHub読込</button>
-    <button id="ghSaveBtn" title="GitHub API経由でリポジトリへ直接コミット保存">☁ GitHub保存</button>
     <label class="btn" title="手元のHTMLファイルを開く（複数選択可）">
       📂 開く
       <input type="file" id="fileInput" accept=".html,.htm,.txt" multiple>
@@ -654,7 +653,7 @@
   <div class="modal-backdrop" id="ghModal">
     <div class="modal">
       <div class="modal-header">
-        <span>☁ GitHub エクスプローラー（読込・直接保存）</span>
+        <span>☁ GitHub エクスプローラー（公開リポジトリ読込専用）</span>
         <button class="mini-btn" data-close="ghModal">✕ 閉じる</button>
       </div>
       <div class="modal-body">
@@ -662,15 +661,11 @@
           <input type="text" id="ghOwnerInput" placeholder="オーナー (例: naochanretire)">
           <input type="text" id="ghRepoInput" placeholder="リポジトリ (例: Nao-s-Hobby-Tech-Channel)">
           <input type="text" id="ghBranchInput" placeholder="ブランチ (例: main)">
-          <input type="password" id="ghTokenInput" placeholder="GitHub Token (保存時に必要 / ブラウザ保存可)" style="background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 7px;font-size:11.5px;">
         </div>
         <div style="display:flex; gap:6px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
           <button class="primary" id="ghFetchBtn">一覧を更新</button>
           <button class="mini-btn" id="ghUpBtn">⬆ 親フォルダ</button>
           <span id="ghPathLabel" style="font-size:12px; color:var(--text-muted);">パス: (ルート)</span>
-          <label style="margin-left:auto; font-size:11.5px; display:inline-flex; align-items:center; gap:4px;">
-            <input type="checkbox" id="ghSaveTokenChk" checked>Tokenを端末に記憶
-          </label>
         </div>
         <div id="ghFileList" style="border:1px solid var(--border); border-radius:4px; max-height:300px; overflow-y:auto; background:var(--bg);"></div>
         <div id="ghStatusMsg" style="margin-top:8px; font-size:12px; color:#4ec9b0;"></div>
@@ -714,15 +709,13 @@
           <li><code>🗂 フォルダ読込</code>（Chrome/Edge対応）で開いたファイルは、<code>✍️ 上書き保存</code> できます。</li>
           <li><b>URL指定で自動読込</b>：<code>html-editor.html?file=language-trainer.html</code> のように開くと、同じサイト上のHTMLを読み込みます（<code>../</code> を含むパスは無効）。</li>
         </ul>
-        <h3>2. GitHubの読み込みと保存</h3>
+        <h3>2. GitHubの読み込み（公開リポジトリ・読込専用）</h3>
         <ul>
-          <li><b>Tokenの準備</b>：GitHubの Settings → Developer settings → Personal access tokens → Fine-grained tokens で作成します。対象は保存先のリポジトリだけを選び、<b>Contents を「Read and write」</b>にします。</li>
-          <li><code>☁ GitHub読込</code>：オーナー・リポジトリ・ブランチ・Tokenを入力し、一覧からファイルをクリックして開きます。公開リポジトリは読み込みだけならTokenは不要です。</li>
-          <li><code>☁ GitHub保存</code>：GitHubから読み込んだファイルは、<b>1クリックで元の場所に上書き保存</b>します。新規作成・別名保存・GitHub側で変更されていた場合などは確認画面が出るので、保存先を確かめて「OK」を押します。</li>
-          <li>上部のファイル名を変えて保存すると、同じフォルダに別名で保存します（元のファイルは残ります）。</li>
-          <li>Tokenの入力は最初の一度だけです（有効期限が切れたら入れ直します）。</li>
-          <li><b>注意</b>：共用パソコンでは「Tokenを端末に記憶」のチェックを外してください。プレビュー内のスクリプトからTokenを読める作りのため、出所の分からないHTMLは開かないでください。</li>
-          <li><b>保存できないとき</b>：Tokenの期限・対象リポジトリ・権限、ブランチ名を確認してください。</li>
+          <li><code>☁ GitHub読込</code>：オーナー・リポジトリ・ブランチを入力し、一覧からファイルをクリックして開きます。</li>
+          <li>GitHubからの読み込みは公開情報のみを対象とし、GitHub Token/APIキーは使用しません。GitHubの公開APIの利用回数制限を受ける場合があります。</li>
+          <li>編集後の <code>💾 保存</code> はパソコンへのダウンロードです。GitHubへ直接アップロード・上書きはできません。</li>
+          <li>GitHubへ反映する場合は、ダウンロードしたHTMLをGitHubのリポジトリ画面から手動でアップロードしてください。</li>
+          <li>上部のファイル名を変更して <code>💾 保存</code> すると、別名のHTMLとしてパソコンに保存できます。</li>
         </ul>
         <h3>3. 右側画面の編集とリンク貼り付け</h3>
         <ul>
@@ -744,8 +737,8 @@
         <h3>5. ➕ 便利機能</h3>
         <ul>
           <li><b>🌐 公開ページを開く</b>：GitHub Pagesのページを別タブで開きます。保存の反映には数分かかることがあります。</li>
-          <li><b>🖼 画像を追加</b>：画像（5MBまで）を、ページと同じ場所の <code>images</code> フォルダへアップロードし、ページに貼り付けます。Tokenが必要です。画像は選んだ直後の確認で「OK」を押すとGitHubに上がります（公開リポジトリでは誰でも見られます）。そのあと「GitHub保存」を押してください。反映されるまで右側に画像が出ないことがあります。</li>
-          <li><b>⏪ 前の版に戻す</b>：直近20件の保存履歴から選ぶと、エディタに読み込みます。この時点ではGitHubは変わりません。内容を確かめて「GitHub保存」を押すと確定します。</li>
+          <li><b>🖼 画像を追加</b>：画像をHTML内に埋め込んで貼り付けます。APIキー・Token・外部アップロードは不要ですが、HTMLファイルの容量は大きくなります。</li>
+          <li><b>⏪ 前の版に戻す</b>：公開リポジトリのコミット履歴を読み込み、選んだ版をエディタに復元します。復元内容はローカル編集状態となり、GitHubへは自動反映されません。</li>
           <li><b>部品の挿入</b>：右側で場所をクリックしてから、見出し・ボタン・カード・YouTube・区切り線を選びます。選んでいないときはページの最後に入ります。</li>
         </ul>
       </div>
@@ -1810,7 +1803,7 @@
     }
     // 画面の初期化がすべて終わってから実行
     setTimeout(openFromCatalog, 0);
-    let ghState = { owner: '', repo: '', branch: 'main', path: '', token: '', shaMap: new Map() };
+    let ghState = { owner: '', repo: '', branch: 'main', path: '', shaMap: new Map() };
 
     function guessGhFromLocation() {
       const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
@@ -1829,7 +1822,6 @@
           ghState.owner = cfg.owner || guessed.owner;
           ghState.repo = cfg.repo || guessed.repo;
           ghState.branch = cfg.branch || 'main';
-          ghState.token = cfg.token || ghState.token;
           return;
         }
       } catch (e) {}
@@ -1838,13 +1830,11 @@
     }
 
     function saveGhCfg() {
-      const remember = document.getElementById('ghSaveTokenChk')?.checked;
       try {
         localStorage.setItem(GH_CFG_KEY, JSON.stringify({
           owner: ghState.owner,
           repo: ghState.repo,
           branch: ghState.branch,
-          token: remember ? ghState.token : ''
         }));
       } catch (e) {}
     }
@@ -1853,7 +1843,6 @@
       document.getElementById('ghOwnerInput').value = ghState.owner;
       document.getElementById('ghRepoInput').value = ghState.repo;
       document.getElementById('ghBranchInput').value = ghState.branch;
-      document.getElementById('ghTokenInput').value = ghState.token;
       document.getElementById('ghPathLabel').textContent = 'パス: ' + (ghState.path || '(ルート)');
     }
 
@@ -1861,13 +1850,11 @@
       ghState.owner = document.getElementById('ghOwnerInput').value.trim();
       ghState.repo = document.getElementById('ghRepoInput').value.trim();
       ghState.branch = document.getElementById('ghBranchInput').value.trim() || 'main';
-      ghState.token = document.getElementById('ghTokenInput').value.trim();
       saveGhCfg();
     }
 
     function ghHeaders() {
       const h = { 'Accept': 'application/vnd.github+json' };
-      if (ghState.token) h['Authorization'] = 'Bearer ' + ghState.token;
       return h;
     }
 
@@ -1946,80 +1933,7 @@
     }
 
     function ghRepoKey() { return `${ghState.owner}/${ghState.repo}@${ghState.branch}`; }
-
-    function ghErrorText(status, msg) {
-      if (status === 401) return 'Tokenが間違っているか、期限切れです。';
-      if (status === 403) return 'Tokenに書き込み権限がありません（Contents: Read and write が必要）。';
-      if (status === 404) return 'リポジトリが見つからないか、Tokenの対象外です（権限不足でも出ます）。';
-      if (status === 409 || status === 422) return '保存が競合しました。ブランチ名を確認し、もう一度試してください。';
-      return 'HTTP ' + status + ' ' + (msg || '');
-    }
-
-    async function saveToGh() {
-      readGhInputsToState();
-      const tab = getActiveTab();
-      if (!ghState.owner || !ghState.repo || !ghState.token) {
-        syncGhInputsFromState();
-        openModal('ghModal');
-        document.getElementById('ghStatusMsg').textContent = 'オーナー・リポジトリ・Tokenを入力して閉じ、もう一度「GitHub保存」を押してください。';
-        return;
-      }
-
-      const fileName = filenameInput.value.trim() || tab?.name || 'index.html';
-      const sameRepo = tab?.ghRepo === ghRepoKey() && !!tab?.ghPath;
-      const dir = sameRepo ? tab.ghPath.split('/').slice(0, -1).join('/') : ghState.path;
-      const repoPath = dir ? `${dir}/${fileName}` : fileName;
-      const encPath = repoPath.split('/').map(encodeURIComponent).join('/');
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(ghState.owner)}/${encodeURIComponent(ghState.repo)}/contents/${encPath}`;
-      const content = editor.value;
-      const btn = document.getElementById('ghSaveBtn');
-      btn.disabled = true;
-
-      try {
-        // 保存直前に最新のshaを取得（キャッシュは使わない）
-        const metaRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghState.branch)}`, { headers: ghHeaders(), cache: 'no-store' });
-        let sha = null;
-        if (metaRes.ok) sha = (await metaRes.json()).sha;
-        else if (metaRes.status !== 404) throw new Error(ghErrorText(metaRes.status));
-
-        let question = `${ghState.owner}/${ghState.repo}（${ghState.branch}）の\n「${repoPath}」`;
-        if (!sha) question += 'を新規作成しますか？';
-        else if (sameRepo && tab.ghPath === repoPath && tab.ghSha && tab.ghSha !== sha) question += 'は読込後にGitHub側で変更されています。上書きしますか？';
-        else question += 'を上書き保存しますか？';
-        // 読み込んだファイルをそのまま上書きする場合は確認を省略（1クリック保存）
-        const safeOverwrite = sameRepo && tab.ghPath === repoPath && !!sha && tab.ghSha === sha;
-        if (!safeOverwrite && !confirm(question)) return;
-
-        const bytes = new TextEncoder().encode(content);
-        let bin = '';
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        const payload = { message: `Update ${repoPath} via HTMLエディタ Pro`, content: btoa(bin), branch: ghState.branch };
-        if (sha) payload.sha = sha;
-
-        const putRes = await fetch(apiUrl, {
-          method: 'PUT',
-          headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!putRes.ok) {
-          const err = await putRes.json().catch(() => ({}));
-          throw new Error(ghErrorText(putRes.status, err.message));
-        }
-        const result = await putRes.json();
-        if (tab) {
-          tab.original = content;
-          tab.ghPath = repoPath;
-          tab.ghSha = result.content?.sha;
-          tab.ghRepo = ghRepoKey();
-          saveState();
-        }
-        showToast(`GitHubへ「${repoPath}」を保存しました`);
-      } catch (err) {
-        alert('GitHub保存に失敗しました: ' + err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    }
+    function ghErrorText(status, msg) { return `HTTP ${status} ${msg || ''}`.trim(); }
 
     document.getElementById('ghBrowseBtn').addEventListener('click', () => {
       loadGhCfg();
@@ -2034,7 +1948,6 @@
       parts.pop();
       fetchGhList(parts.join('/'));
     });
-    document.getElementById('ghSaveBtn').addEventListener('click', saveToGh);
     loadGhCfg();
     syncGhInputsFromState();
 
@@ -2079,33 +1992,19 @@
       const file = e.target.files[0];
       e.target.value = '';
       if (!file) return;
-      readGhInputsToState();
-      if (!ghState.owner || !ghState.repo || !ghState.token) { moreMsg('先に「GitHub読込」でTokenを設定してください。'); return; }
       if (file.size > 5 * 1024 * 1024) { moreMsg('画像は5MBまでにしてください。'); return; }
-      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-      const name = `img-${Date.now()}.${ext}`;
-      const dir = currentRepoPath().split('/').slice(0, -1).join('/');
-      const path = (dir ? dir + '/' : '') + 'images/' + name;
-      if (!confirm(`「${file.name}」をGitHubの「${path}」へアップロードしますか？`)) return;
-      const tabId = activeTabId;
-      moreMsg('アップロード中...');
+      if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) { moreMsg('PNG/JPEG/GIF/WebP画像を選択してください。'); return; }
       try {
-        const data = await new Promise((ok, ng) => {
-          const r = new FileReader();
-          r.onload = () => ok(r.result.split(',')[1]); r.onerror = ng;
-          r.readAsDataURL(file);
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
         });
-        const res = await fetch(`${repoApi()}/contents/${encodePath(path)}`, {
-          method: 'PUT',
-          headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: `Add ${path}`, content: data, branch: ghState.branch })
-        });
-        if (!res.ok) throw new Error(ghErrorText(res.status));
-        if (activeTabId !== tabId) { moreMsg(`アップロードしました（${path}）。タブが変わったので貼り付けは省略しました。`); return; }
-        insertPart(`<img src="images/${name}" alt="${escHtml(file.name)}" style="max-width:100%;height:auto;">`);
+        insertPart(`<img src="${dataUrl}" alt="${escHtml(file.name)}" style="max-width:100%;height:auto;">`);
         closeModal('moreModal');
-        showToast('画像を追加しました。「GitHub保存」を押してください');
-      } catch (err) { moreMsg('画像の追加に失敗しました: ' + err.message); }
+        showToast('画像をHTML内に埋め込みました。保存して保管してください');
+      } catch (err) { moreMsg('画像の読み込みに失敗しました: ' + err.message); }
     });
 
     document.getElementById('historyBtn').addEventListener('click', async () => {
@@ -2139,7 +2038,7 @@
               if (tab) tab.ghSha = null; // 保存時に確認画面を出す
               updatePreview();
               closeModal('moreModal');
-              showToast('前の版を読み込みました。確認して「GitHub保存」を押してください');
+              showToast('前の版を読み込みました。💾 保存でPCに保存してください');
             } catch (err) { moreMsg('読込に失敗しました: ' + err.message); }
           });
           row.append(label, btn);
