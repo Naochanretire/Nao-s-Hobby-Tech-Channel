@@ -1,9 +1,40 @@
 <!DOCTYPE html>
 <html lang="ja" class="dark">
 <head>
+<script>
+/* キー不要ブリッジ: Gemini API への通信を「コピー→Gemini(Web版)→貼り付け」に置き換える */
+(()=>{const real=window.fetch.bind(window);let queue=Promise.resolve();
+const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json'}});
+function ask(body){return new Promise(done=>{
+ const texts=p=>(p||[]).map(x=>x.text||'').join('\n');
+ let t=[texts(body.systemInstruction&&body.systemInstruction.parts),...(body.contents||[]).map(c=>texts(c.parts))].filter(Boolean).join('\n\n');
+ if(body.tools)t+='\n\n（最新情報をWeb検索して、出典も示してください）';
+ const file=(body.contents||[]).some(c=>(c.parts||[]).some(p=>p.inlineData||p.inline_data));
+ const d=document.createElement('dialog');
+ d.style.cssText='width:min(720px,94vw);border:2px solid #2563eb;border-radius:12px;padding:20px;background:#fff;color:#111;font:17px/1.7 sans-serif;text-align:left';
+ const ta='width:100%;box-sizing:border-box;font:15px/1.6 sans-serif;padding:8px;border:1px solid #888;border-radius:8px;background:#fff;color:#111';
+ const bt='font-size:17px;padding:8px 16px;margin:6px 6px 6px 0;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;cursor:pointer';
+ d.innerHTML=`<b>① 依頼文をコピーして Gemini に貼り付け</b>${file?'<div style="color:#b91c1c">添付ファイルは Gemini の画面でも添付してください。</div>':''}
+ <textarea readonly rows="6" style="${ta}"></textarea>
+ <button type="button" style="${bt}">コピー</button><button type="button" style="${bt}">Gemini を開く</button><br>
+ <b>② Gemini の回答をここに貼り付け</b><textarea rows="7" style="${ta}"></textarea>
+ <button type="button" style="${bt}">回答を反映</button><button type="button" style="${bt};background:#fff;color:#2563eb">キャンセル</button>`;
+ const [q,a]=d.querySelectorAll('textarea'),[copy,open,ok,no]=d.querySelectorAll('button');q.value=t;
+ const end=r=>{d.close();d.remove();done(r)};
+ copy.onclick=()=>{q.select();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>document.execCommand('copy'));copy.textContent='コピーしました'};
+ open.onclick=()=>window.open('https://gemini.google.com/app','_blank','noopener');
+ ok.onclick=()=>{if(!a.value.trim()){a.focus();return}end(json({candidates:[{content:{parts:[{text:a.value}]}}]}))};
+ no.onclick=()=>end(json({error:{message:'キャンセルしました'}},400));
+ d.oncancel=e=>{e.preventDefault();no.onclick()};
+ document.body.appendChild(d);d.showModal();});}
+window.fetch=(u,o)=>{const url=String(u&&u.url||u);
+ if(!url.includes('generativelanguage.googleapis.com'))return real(u,o);
+ if(!url.includes(':generateContent'))return Promise.resolve(json({models:[]}));
+ const r=queue.then(()=>ask(JSON.parse(o.body)));queue=r;return r;};})();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Google Cloud クレジット管理＆AIスタジオ活用ダッシュボード</title>
+  <title>Google Cloud 予算管理＆AIスタジオ活用ダッシュボード</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans JP -->
@@ -106,7 +137,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
-            Google Cloud クレジット管理ダッシュボード
+            Google Cloud 予算管理ダッシュボード
           </h1>
           <p class="text-xs text-gray-400 hidden sm:block">Google Developer Program 特典・AI Studio (Gemini API) 活用ツール</p>
         </div>
@@ -118,7 +149,7 @@
           <span class="w-2 h-2 mr-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           My Billing Account 連携中（管理用）
         </span>
-        <button id="openSettingsBtn" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition" title="クレジット初期設定を変更">
+        <button id="openSettingsBtn" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition" title="予算初期設定を変更">
           <i class="fa-solid fa-gear"></i>
         </button>
       </div>
@@ -157,7 +188,7 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- TAB 1: クレジット残高＆期限トラッカー      -->
+    <!-- TAB 1: 予算残高＆期限トラッカー      -->
     <!-- ========================================== -->
     <section id="tab-tracker" class="tab-panel fade-in space-y-6">
       <!-- KPI Summary Cards -->
@@ -165,14 +196,14 @@
         <!-- Remaining Balance -->
         <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg relative overflow-hidden">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">現在のクレジット残高</span>
+            <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">現在の予算残高</span>
             <i class="fa-solid fa-coins text-gcp-yellow"></i>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiRemaining" class="text-3xl font-bold text-white">¥1,593.00</span>
+            <span id="kpiRemaining" class="text-3xl font-bold text-white">¥1,000.00</span>
           </div>
           <p class="text-xs text-gray-400 mt-2">
-            初期付与額: <span id="kpiInitial" class="text-gray-200 font-medium">¥1,593.00</span>
+            初期付与額: <span id="kpiInitial" class="text-gray-200 font-medium">¥1,000.00</span>
           </p>
         </div>
 
@@ -202,7 +233,7 @@
             <span class="text-sm text-gray-400">日</span>
           </div>
           <p class="text-xs text-gray-400 mt-2">
-            <span id="kpiStartDate">2026-12-21</span> 〜 <span id="kpiEndDate">2027-12-21</span>
+            <span id="kpiStartDate">----</span> 〜 <span id="kpiEndDate">----</span>
           </p>
         </div>
 
@@ -225,7 +256,7 @@
       <!-- Progress Bar -->
       <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-sm font-semibold text-white">クレジット消化率プログレスバー</h2>
+          <h2 class="text-sm font-semibold text-white">予算消化率プログレスバー</h2>
           <span id="progressStatusBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
             余裕あり
           </span>
@@ -236,7 +267,7 @@
         <div class="flex justify-between text-xs text-gray-400 mt-2">
           <span>¥0</span>
           <span>50% (<span id="halfAmount">¥796.50</span>)</span>
-          <span id="fullAmount">¥1,593.00</span>
+          <span id="fullAmount">¥1,000.00</span>
         </div>
       </div>
 
@@ -328,7 +359,7 @@
           <div class="flex items-center justify-between border-b border-gcp-border pb-4">
             <div>
               <h2 class="text-lg font-bold text-white">用途別コストシミュレーター</h2>
-              <p class="text-xs text-gray-400 mt-0.5">スライダーを動かして、月額クレジット（¥1,593）以内に収まるか試算できます</p>
+              <p class="text-xs text-gray-400 mt-0.5">スライダーを動かして、月額予算（¥1,000）以内に収まるか試算できます</p>
             </div>
             <button id="resetSimBtn" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 px-3 py-1.5 rounded-lg border border-gray-600 transition">
               リセット
@@ -397,7 +428,7 @@
               <p id="simTotalCost" class="text-4xl font-extrabold text-white">¥1,275</p>
               <div id="simStatusBadge" class="inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400">
                 <i class="fa-solid fa-circle-check mr-1.5"></i>
-                クレジット枠内に収まります！
+                予算枠内に収まります！
               </div>
             </div>
 
@@ -420,7 +451,7 @@
                 <span id="simCostRun" class="font-mono">¥150</span>
               </div>
               <div class="border-t border-gray-700 pt-3 flex justify-between font-bold text-white">
-                <span>クレジット残高との差額</span>
+                <span>予算残高との差額</span>
                 <span id="simDiff" class="font-mono text-gcp-green">+¥318</span>
               </div>
             </div>
@@ -443,7 +474,7 @@
         <i class="fa-solid fa-triangle-exclamation text-amber-400 text-xl mt-0.5"></i>
         <div class="text-sm text-amber-100/90 leading-relaxed">
           <strong class="text-amber-300">前払い（Prepay）残高のワンポイント注意：</strong>
-          Google AI Studio で特典クレジットを消化するには、請求方式が Prepay の場合 <strong>前払い残高が $0 を超えている（通常最低 $5 入金）</strong> 必要があります。残高が $0 になると特典クレジットが残っていても API が停止します（消費時は特典クレジットが優先されます）。
+          Google AI Studio で特典予算を消化するには、請求方式が Prepay の場合 <strong>前払い残高が $0 を超えている（通常最低 $5 入金）</strong> 必要があります。残高が $0 になると特典予算が残っていても API が停止します（消費時は特典予算が優先されます）。
         </div>
       </div>
 
@@ -452,7 +483,7 @@
         <div class="bg-gcp-surface border border-gcp-border rounded-2xl p-5 shadow-lg space-y-4 h-fit">
           <h2 class="text-base font-bold text-white flex items-center space-x-2">
             <i class="fa-solid fa-key text-gcp-blue"></i>
-            <span>API 接続設定</span>
+            <span>使い方</span>
           </h2>
 
           <div>
@@ -483,7 +514,7 @@
           <div class="flex items-center justify-between">
             <h3 class="text-base font-bold text-white">テストプロンプト送信</h3>
             <div class="flex space-x-2">
-              <button type="button" class="sample-prompt text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-lg border border-gray-700 transition" data-prompt="Google Cloudクレジット¥1,593を最も有効活用できる個人開発アプリのアイデアを3つ簡潔に教えて。">
+              <button type="button" class="sample-prompt text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-lg border border-gray-700 transition" data-prompt="Google Cloud予算¥1,000を最も有効活用できる個人開発アプリのアイデアを3つ簡潔に教えて。">
                 アイデア提案
               </button>
               <button type="button" class="sample-prompt text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded-lg border border-gray-700 transition" data-prompt="「My Billing Account」に紐づいたGemini APIの疎通テストです。一言でOKと返して、今日の開発への応援メッセージを添えてください。">
@@ -492,7 +523,7 @@
             </div>
           </div>
 
-          <textarea id="promptInput" rows="4" placeholder="Gemini へ送信するテストプロンプトを入力してください..." class="w-full bg-gray-900 border border-gcp-border rounded-xl p-3 text-sm text-white focus:outline-none focus:border-gcp-blue resize-none">Google Cloudクレジット¥1,593を最も有効活用できる個人開発アプリのアイデアを3つ簡潔に教えて。</textarea>
+          <textarea id="promptInput" rows="4" placeholder="Gemini へ送信するテストプロンプトを入力してください..." class="w-full bg-gray-900 border border-gcp-border rounded-xl p-3 text-sm text-white focus:outline-none focus:border-gcp-blue resize-none">Google Cloud予算¥1,000を最も有効活用できる個人開発アプリのアイデアを3つ簡潔に教えて。</textarea>
 
           <div class="flex items-center justify-between">
             <span id="apiStatusText" class="text-xs text-gray-400">準備完了</span>
@@ -544,7 +575,7 @@
                 <i class="fa-solid fa-file-invoice-dollar text-gcp-blue text-xl"></i>
                 <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
               </div>
-              <h3 class="text-sm font-bold text-white">お支払い・クレジット管理</h3>
+              <h3 class="text-sm font-bold text-white">お支払い・予算管理</h3>
               <p class="text-xs text-gray-400 mt-1">残高・有効期限・請求先確認</p>
             </a>
 
@@ -554,7 +585,7 @@
                 <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
               </div>
               <h3 class="text-sm font-bold text-white">予算アラート設定</h3>
-              <p class="text-xs text-gray-400 mt-1">¥1,593超過の通知ルール作成</p>
+              <p class="text-xs text-gray-400 mt-1">¥1,000超過の通知ルール作成</p>
             </a>
 
             <a href="https://aistudio.google.com/billing" target="_blank" rel="noopener noreferrer" class="group bg-gray-900 hover:bg-gray-800 border border-gray-700 hover:border-purple-400 rounded-xl p-4 transition flex flex-col justify-between">
@@ -572,7 +603,7 @@
                 <i class="fa-solid fa-external-link-alt text-xs text-gray-500 group-hover:text-white"></i>
               </div>
               <h3 class="text-sm font-bold text-white">Developer Program 特典</h3>
-              <p class="text-xs text-gray-400 mt-1">月次クレジット自動適用の確認</p>
+              <p class="text-xs text-gray-400 mt-1">月次予算自動適用の確認</p>
             </a>
           </div>
         </div>
@@ -585,14 +616,14 @@
   <div id="settingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-gcp-surface border border-gcp-border rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-white">クレジット初期設定</h3>
+        <h3 class="text-lg font-bold text-white">予算初期設定</h3>
         <button id="closeSettingsBtn" class="text-gray-400 hover:text-white">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
       <form id="settingsForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1">初期クレジット額 (円)</label>
+          <label class="block text-xs font-medium text-gray-300 mb-1">初期予算額 (円)</label>
           <input id="setInitial" type="number" step="0.01" required class="w-full bg-gray-900 border border-gcp-border rounded-xl px-3 py-2.5 text-sm text-white">
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -616,22 +647,22 @@
   <!-- Application Script -->
   <script>
     // --- Default State & Storage Keys ---
-    const STORAGE_KEY_SETTINGS = 'gcp_credit_settings_v1';
-    const STORAGE_KEY_LOGS = 'gcp_credit_logs_v1';
-    const STORAGE_KEY_CHECKS = 'gcp_credit_checks_v1';
+    const STORAGE_KEY_SETTINGS = 'public_budget_settings_v1';
+    const STORAGE_KEY_LOGS = 'public_budget_logs_v1';
+    const STORAGE_KEY_CHECKS = 'public_budget_checks_v1';
 
     const DEFAULT_SETTINGS = {
-      initialAmount: 1593.00,
-      startDate: '2026-12-21',
-      endDate: '2027-12-21'
+      initialAmount: 1000,
+      startDate: new Date().toISOString().slice(0,10),
+      endDate: new Date(Date.now()+31536e6).toISOString().slice(0,10)
     };
 
     const DEFAULT_CHECKLIST = [
       { id: 'c1', text: 'Google Developer Program の特典ページで自動適用 (Auto-apply) を確認', done: true },
       { id: 'c2', text: '利用するプロジェクトの請求先を「My Billing Account」に紐づけ', done: false },
-      { id: 'c3', text: '超過課金を防ぐため、¥1,593付近の予算アラート通知を設定', done: false },
+      { id: 'c3', text: '超過課金を防ぐため、¥1,000付近の予算アラート通知を設定', done: false },
       { id: 'c4', text: 'AI Studio 利用時、前払い (Prepay) 残高が $0 を超えていることを確認', done: false },
-      { id: 'c5', text: '翌月（2027年1月下旬ごろ）にクレジットが自動追加されたか確認', done: false }
+      { id: 'c5', text: '翌月（2027年1月下旬ごろ）に予算が自動追加されたか確認', done: false }
     ];
 
     let settings = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS)) || { ...DEFAULT_SETTINGS };
@@ -813,7 +844,7 @@
     document.getElementById('cancelSettingsBtn').addEventListener('click', closeModal);
     document.getElementById('settingsForm').addEventListener('submit', e => {
       e.preventDefault();
-      settings.initialAmount = parseFloat(document.getElementById('setInitial').value) || 1593;
+      settings.initialAmount = parseFloat(document.getElementById('setInitial').value) || 1000;
       settings.startDate = document.getElementById('setStart').value;
       settings.endDate = document.getElementById('setEnd').value;
       localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
@@ -860,7 +891,7 @@
 
       if (diff >= 0) {
         badge.className = 'inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400';
-        badge.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i>クレジット枠内に収まります！';
+        badge.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i>予算枠内に収まります！';
         diffEl.className = 'font-mono text-gcp-green';
         diffEl.textContent = `+¥${diff.toLocaleString()}`;
       } else {
@@ -1012,5 +1043,7 @@
     updateSimulator();
     renderChecklist();
   </script>
-</body>
+<style>#apiKeyInput,#modelSelect{display:none!important}</style><script>document.getElementById('apiKeyInput').value='keyless';
+for(const id of ['apiKeyInput','modelSelect']){const e=document.getElementById(id),b=e.closest('div');b.querySelectorAll('label,a').forEach(x=>x.style.display='none');if(b.previousElementSibling&&b.previousElementSibling.tagName==='LABEL')b.previousElementSibling.style.display='none';}
+document.getElementById('apiKeyInput').parentElement.insertAdjacentHTML('beforeend','<p style="color:#d1d5db">キー不要です。送信ボタンを押すと、Gemini に貼り付ける依頼文が出ます。</p>');</script></body>
 </html>

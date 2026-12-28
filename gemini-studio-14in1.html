@@ -1,6 +1,37 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script>
+/* キー不要ブリッジ: Gemini API への通信を「コピー→Gemini(Web版)→貼り付け」に置き換える */
+(()=>{const real=window.fetch.bind(window);let queue=Promise.resolve();
+const json=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'Content-Type':'application/json'}});
+function ask(body){return new Promise(done=>{
+ const texts=p=>(p||[]).map(x=>x.text||'').join('\n');
+ let t=[texts(body.systemInstruction&&body.systemInstruction.parts),...(body.contents||[]).map(c=>texts(c.parts))].filter(Boolean).join('\n\n');
+ if(body.tools)t+='\n\n（最新情報をWeb検索して、出典も示してください）';
+ const file=(body.contents||[]).some(c=>(c.parts||[]).some(p=>p.inlineData||p.inline_data));
+ const d=document.createElement('dialog');
+ d.style.cssText='width:min(720px,94vw);border:2px solid #2563eb;border-radius:12px;padding:20px;background:#fff;color:#111;font:17px/1.7 sans-serif;text-align:left';
+ const ta='width:100%;box-sizing:border-box;font:15px/1.6 sans-serif;padding:8px;border:1px solid #888;border-radius:8px;background:#fff;color:#111';
+ const bt='font-size:17px;padding:8px 16px;margin:6px 6px 6px 0;border-radius:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;cursor:pointer';
+ d.innerHTML=`<b>① 依頼文をコピーして Gemini に貼り付け</b>${file?'<div style="color:#b91c1c">添付ファイルは Gemini の画面でも添付してください。</div>':''}
+ <textarea readonly rows="6" style="${ta}"></textarea>
+ <button type="button" style="${bt}">コピー</button><button type="button" style="${bt}">Gemini を開く</button><br>
+ <b>② Gemini の回答をここに貼り付け</b><textarea rows="7" style="${ta}"></textarea>
+ <button type="button" style="${bt}">回答を反映</button><button type="button" style="${bt};background:#fff;color:#2563eb">キャンセル</button>`;
+ const [q,a]=d.querySelectorAll('textarea'),[copy,open,ok,no]=d.querySelectorAll('button');q.value=t;
+ const end=r=>{d.close();d.remove();done(r)};
+ copy.onclick=()=>{q.select();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>document.execCommand('copy'));copy.textContent='コピーしました'};
+ open.onclick=()=>window.open('https://gemini.google.com/app','_blank','noopener');
+ ok.onclick=()=>{if(!a.value.trim()){a.focus();return}end(json({candidates:[{content:{parts:[{text:a.value}]}}]}))};
+ no.onclick=()=>end(json({error:{message:'キャンセルしました'}},400));
+ d.oncancel=e=>{e.preventDefault();no.onclick()};
+ document.body.appendChild(d);d.showModal();});}
+window.fetch=(u,o)=>{const url=String(u&&u.url||u);
+ if(!url.includes('generativelanguage.googleapis.com'))return real(u,o);
+ if(!url.includes(':generateContent'))return Promise.resolve(json({models:[]}));
+ const r=queue.then(()=>ask(JSON.parse(o.body)));queue=r;return r;};})();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gemini Studio 14-in-1 — 全機能統合HTML（v2.2）</title>
@@ -423,8 +454,8 @@
         return restored;
       }
 
-      const getApiKey = () => (localStorage.getItem(STORAGE_KEYS.apiKey) || "").trim();
-      const setApiKey = (k) => localStorage.setItem(STORAGE_KEYS.apiKey, (k || "").trim());
+      const getApiKey = () => "keyless";
+      const setApiKey = () => {};
       const getModel = () => localStorage.getItem(STORAGE_KEYS.model) || DEFAULT_MODEL;
       const setModel = (m) => localStorage.setItem(STORAGE_KEYS.model, (m || DEFAULT_MODEL).trim());
       function loadCachedModels() {
@@ -911,5 +942,5 @@
     selectStudio(STUDIOS[0]); refreshStats(); window.addEventListener("gemini:usage", refreshStats);
     if (bootKey) syncModelsFromApi(bootKey, true);
   </script>
-</body>
+<style>#apiKeyInput,#saveKeyBtn,#copyKeyBtn,#testKeyBtn,#loadKeyFileBtn,#modelSelect,#refreshModelsBtn,#creditBtn,#creditBadge,.key-link,label:has(#includeApiKeyCheckbox),label:has(#keepCurrentApiKeyCheckbox),.meter{display:none!important}</style><script>document.getElementById('includeApiKeyCheckbox').checked=false;document.getElementById('apiKeyInput').value='';</script></body>
 </html>
