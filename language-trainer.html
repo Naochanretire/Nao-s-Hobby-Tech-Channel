@@ -479,6 +479,7 @@
       <label>ソース:
         <select id="sourceSelect" onchange="localStorage.setItem('news_source', this.value)"></select>
         <button type="button" class="secondary" id="testBtn" onclick="testSources()">配信元テスト</button>
+        <button type="button" class="secondary" onclick="editFetchSettings()">⚙ 取得設定</button>
       </label>
       <div class="lang-checks" id="langChecks"></div>
       <label>件数:
@@ -881,6 +882,13 @@
           <li><strong>音声読み上げのハイライト強化：</strong>読み上げ中の文・段落が青い枠（ハイライト）で自動追従し、ボタン表示も<strong>「🔊 再生中...」</strong>に切り替わります。</li>
         </ul>
 
+        <h3>ニュースが取得できないとき</h3>
+        <p>無料の中継サービスは停止や回数制限があります。「配信元テスト」は大量に通信するため、続けて押さないでください。安定させるには、無料のCloudflare Workerで自分専用の中継を作ります。</p>
+        <ol>
+          <li>dash.cloudflare.com に登録し、「Workers &amp; Pages」で Worker を作成します。</li>
+          <li>「コードを編集」で、付属の worker.js を貼り付け、「合言葉」を自分の英数字に変えて「デプロイ」します。</li>
+          <li>このアプリの「⚙ 取得設定」に <code>https://（Workerのアドレス）/?key=合言葉</code> を入力します。</li>
+        </ol>
         <h3>2. 基本の使い方</h3>
         <ol>
           <li>上部バーの<strong>「ソース」</strong>から配信元を選びます（言語ごとに分類）。<strong>「配信元テスト」</strong>を押すと、一覧に <strong>○（取得できた）/ ×（取得できない）</strong>が付きます。数分かかることがあり、×は一時的な混雑の場合もあります。</li>
@@ -1293,17 +1301,35 @@ function withTimestamp(url) {
   return `${url}${sep}t=${Date.now()}`;
 }
 
+function workerUrl(target) {
+  const base = (localStorage.getItem("news_worker") || "").trim();
+  if (!base) return "";
+  return `${base}${base.includes("?") ? "&" : "?"}url=${encodeURIComponent(target)}`;
+}
+
+function rssKey() {
+  const key = (localStorage.getItem("news_rss2json_key") || "").trim();
+  return key ? `&api_key=${encodeURIComponent(key)}` : "";
+}
+
+function editFetchSettings() {
+  const w = prompt("① 自分専用の中継URL（推奨・空欄可）\n例: https://xxxx.workers.dev/?key=合言葉", localStorage.getItem("news_worker") || "");
+  if (w !== null) localStorage.setItem("news_worker", w.trim());
+  const k = prompt("② rss2jsonのAPIキー（空欄可）", localStorage.getItem("news_rss2json_key") || "");
+  if (k !== null) localStorage.setItem("news_rss2json_key", k.trim());
+}
+
 async function fetchViaProxy(targetUrl, timeoutMs = 5500) {
   const enc = encodeURIComponent(targetUrl);
   const cb = Date.now();
+  const worker = workerUrl(targetUrl);
+  if (worker) {
+    try {
+      const res = await fetchWithTimeout(worker, 12000);
+      if (res.ok) return await res.text();
+    } catch (_) {}
+  }
   const tasks = [
-    async () => {
-      const res = await fetchWithTimeout(`https://api.cors.lol/?url=${enc}`, timeoutMs);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      if (!text || text.length < 50) throw new Error("empty");
-      return text;
-    },
     async () => {
       const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}&_cb=${cb}`, timeoutMs);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1458,29 +1484,22 @@ async function fetchRssItems(source, count) {
   const enc = encodeURIComponent(source.url);
   const cb = Date.now();
   const xmlProxies = [
-    { name: "cors.lol", run: async () => {
-      const res = await fetchWithTimeout(`https://api.cors.lol/?url=${enc}`, 5500);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const items = parseRssXml(await res.text(), count);
-      if (!items) throw new Error("XML parse failed");
-      return { items, via: "cors.lol", errors };
-    }},
     { name: "allorigins-raw", run: async () => {
-      const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}&_cb=${cb}`, 5500);
+      const res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}&_cb=${cb}`, 9000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const items = parseRssXml(await res.text(), count);
       if (!items) throw new Error("XML parse failed");
       return { items, via: "allorigins-raw", errors };
     }},
     { name: "codetabs", run: async () => {
-      const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, 5500);
+      const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${enc}`, 9000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const items = parseRssXml(await res.text(), count);
       if (!items) throw new Error("XML parse failed");
       return { items, via: "codetabs", errors };
     }},
     { name: "allorigins-get", run: async () => {
-      const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${enc}&_cb=${cb}`, 5500);
+      const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${enc}&_cb=${cb}`, 9000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const items = parseRssXml(data.contents, count);
@@ -1489,28 +1508,29 @@ async function fetchRssItems(source, count) {
     }}
   ];
 
+  const worker = workerUrl(source.url);
+  if (worker) {
+    try {
+      const res = await fetchWithTimeout(worker, 12000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = parseRssXml(await res.text(), count);
+      if (!items) throw new Error("XML parse failed");
+      return { items, via: "自分専用の中継", errors };
+    } catch (e) { errors.push(`自分専用の中継: ${e.message}`); }
+  }
+
   try {
     return await Promise.any(xmlProxies.map(p => p.run().catch(e => { errors.push(`${p.name}: ${e.message}`); throw e; })));
   } catch (_) {}
 
   try {
-    const bustedEnc = encodeURIComponent(withTimestamp(source.url));
-    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${bustedEnc}`, 6000);
+    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${enc}${rssKey()}`, 9000);
     const data = await res.json();
     if (data.status === "ok" && data.items?.length) {
-      return { items: mapRss2JsonItems(data.items, count), via: "rss2json (最新取得)", errors };
+      return { items: mapRss2JsonItems(data.items, count), via: "rss2json", errors };
     }
-    errors.push(`rss2json(fresh): ${data.message || data.status}`);
-  } catch (e) { errors.push(`rss2json(fresh): ${e.message}`); }
-
-  try {
-    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${enc}`, 6000);
-    const data = await res.json();
-    if (data.status === "ok" && data.items?.length) {
-      return { items: mapRss2JsonItems(data.items, count), via: "rss2json (キャッシュ)", errors };
-    }
-    errors.push(`rss2json(cache): ${data.message || data.status}`);
-  } catch (e) { errors.push(`rss2json(cache): ${e.message}`); }
+    errors.push(`rss2json: ${data.message || data.status}`);
+  } catch (e) { errors.push(`rss2json: ${e.message}`); }
 
   throw new Error(`全経路で取得失敗 (${errors.join(" / ")})`);
 }
@@ -1762,7 +1782,9 @@ async function loadNews() {
   } catch (e) {
     if (loadToken === currentLoadToken) {
       status.textContent = "取得エラー";
-      container.innerHTML = `<p style="color:#f87171;">取得に失敗しました: ${escapeHtml(e.message)}</p>`;
+      await restoreCachedNews();
+      status.textContent = "取得エラー（前回のニュースがあれば下に表示）";
+      container.insertAdjacentHTML("afterbegin", `<div style="color:#f87171;"><p>ニュースを取得できませんでした。数分待って再試行するか、「⚙ 取得設定」をしてください（取扱説明書を参照）。</p><details><summary>詳しいエラー</summary>${escapeHtml(e.message)}</details></div>`);
     }
   } finally {
     if (loadToken === currentLoadToken) btn.disabled = false;
