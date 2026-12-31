@@ -95,7 +95,7 @@
 
   <!-- ==================== 1. 極薄ヘッダー (h-11) ==================== -->
   <header class="h-11 bg-[#09090b] border-b border-zinc-800 px-2.5 flex items-center justify-between gap-2 shrink-0 z-30">
-    <!-- 左：ロゴ＆読み込み中ファイル情報 -->
+    <!-- 左：ロゴ＆タイトル欄（短い説明文付き）＆読み込み中ファイル情報 -->
     <div class="flex items-center gap-2 min-w-0">
       <button onclick="toggleLeftPane()" class="lg:hidden p-1.5 rounded bg-zinc-900 text-zinc-300 hover:bg-zinc-800" title="操作メニュー開閉">
         <i class="fa-solid fa-sliders"></i>
@@ -103,7 +103,10 @@
       <div class="w-6 h-6 rounded-md bg-blue-600 text-white flex items-center justify-center shrink-0">
         <i class="fa-solid fa-file-pdf text-xs"></i>
       </div>
-      <h1 class="font-bold text-sm tracking-tight text-white shrink-0">DocuFlow Studio</h1>
+      <div class="flex flex-col leading-tight shrink-0">
+        <h1 class="font-bold text-sm tracking-tight text-white">DocuFlow Studio</h1>
+        <span class="text-[10px] text-zinc-400 hidden sm:inline">完全ローカル・多機能PDF編集＆変換ツール</span>
+      </div>
 
       <!-- ファイル情報バッジ -->
       <div id="activeFileBadge" class="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300 max-w-[260px] truncate ml-1">
