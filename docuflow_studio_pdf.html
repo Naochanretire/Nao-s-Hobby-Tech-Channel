@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuFlow Studio - オールインワンPDF＆ドキュメント処理</title>
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', '"Yu Gothic"', '"Meiryo"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- PDF & Document Libraries (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+
+  <style>
+    /* ダークテーマ専用スクロールバーとユーティリティ */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .drop-active { border-color: #6366f1 !important; background-color: rgba(99, 102, 241, 0.12) !important; }
+    .overlay-cursor { cursor: crosshair !important; }
+  </style>
+</head>
+<body class="bg-black text-zinc-100 antialiased h-screen flex flex-col overflow-hidden">
+
+  <!-- ==================== トップヘッダーバー ==================== -->
+  <header class="h-14 bg-[#09090b] border-b border-zinc-800 px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- 左：ロゴ＆モバイルメニュー開閉 -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button onclick="toggleLeftPane()" class="lg:hidden p-2 rounded-lg text-zinc-300 hover:bg-zinc-800" title="操作メニュー切替">
+        <i class="fa-solid fa-sliders"></i>
+      </button>
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
+        <i class="fa-solid fa-file-pdf text-base"></i>
+      </div>
+      <div class="truncate">
+        <h1 class="font-bold text-sm sm:text-base tracking-tight leading-none text-white">DocuFlow Studio</h1>
+        <p class="text-[10px] text-zinc-400 hidden sm:block mt-0.5">All-in-One Local PDF Workbench</p>
+      </div>
+    </div>
+
+    <!-- 中央：読み込み中ファイル情報 -->
+    <div id="activeFileBadge" class="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 max-w-xs truncate">
+      <i class="fa-regular fa-file-pdf text-indigo-400"></i>
+      <span id="headerFileName" class="truncate font-medium">未読み込み</span>
+      <span id="headerFileMeta" class="text-zinc-500 shrink-0"></span>
+    </div>
+
+    <!-- 右：メインアクションボタン -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button onclick="document.getElementById('mainPdfInput').click()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+        <i class="fa-solid fa-folder-open"></i>
+        <span>PDF読み込み</span>
+      </button>
+      <input type="file" id="mainPdfInput" accept="application/pdf" class="hidden">
+
+      <button onclick="generateAndLoadSamplePdf()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-violet-300 border border-violet-500/40 transition-colors">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span class="hidden sm:inline">サンプルPDF生成</span>
+        <span class="sm:hidden">サンプル</span>
+      </button>
+
+      <button onclick="openManualModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition-colors">
+        <span>📖</span>
+        <span>取説</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== メイン2ペインワークスペース ==================== -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- モバイル用オーバーレイ -->
+    <div id="leftPaneBackdrop" class="fixed inset-0 bg-black/70 z-20 hidden lg:hidden" onclick="toggleLeftPane(false)"></div>
+
+    <!-- ==================== 左ペイン：操作メニュー ==================== -->
+    <aside id="leftPane" class="fixed lg:static inset-y-0 left-0 z-20 w-[90vw] max-w-[400px] lg:w-[400px] bg-[#111114] border-r border-zinc-800 flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 pt-14 lg:pt-0">
+
+      <!-- ツール切替グリッド -->
+      <div class="p-3 border-b border-zinc-800 bg-[#0d0d10]">
+        <div class="grid grid-cols-4 gap-1.5" id="toolTabs">
+          <button data-tool="edit" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+            <span>テキスト編集</span>
+          </button>
+          <button data-tool="ocr" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors">
+            <i class="fa-solid fa-eye text-sm"></i>
+            <span>OCR認識</span>
+          </button>
+          <button data-tool="compress" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors">
+            <i class="fa-solid fa-compress text-sm"></i>
+            <span>圧縮</span>
+          </button>
+          <button data-tool="mergesplit" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors">
+            <i class="fa-solid fa-scissors text-sm"></i>
+            <span>結合・分割</span>
+          </button>
+          <button data-tool="protect" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors">
+            <i class="fa-solid fa-lock text-sm"></i>
+            <span>パスワード</span>
+          </button>
+          <button data-tool="convert" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors">
+            <i class="fa-solid fa-file-export text-sm"></i>
+            <span>Excel/Word</span>
+          </button>
+          <button data-tool="batch" class="tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium transition-colors col-span-2">
+            <i class="fa-solid fa-layer-group text-sm"></i>
+            <span>一括処理 (Batch)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ツール詳細操作エリア（スクロール可能） -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+        <!-- 1. テキスト編集 (Both) -->
+        <div id="panel-edit" class="tool-panel space-y-4">
+          <div class="flex gap-1 bg-zinc-900 p-1 rounded-lg border border-zinc-800">
+            <button id="editModeOverlayBtn" onclick="setEditMode('overlay')" class="flex-1 py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white transition-colors">オーバーレイ編集</button>
+            <button id="editModeExtractBtn" onclick="setEditMode('extract')" class="flex-1 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors">抽出テキスト編集</button>
+          </div>
+
+          <!-- Mode A: オーバーレイ編集 -->
+          <div id="editOverlayControls" class="space-y-3">
+            <div class="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-xs text-indigo-200 leading-relaxed">
+              <i class="fa-solid fa-circle-info mr-1 text-indigo-400"></i>
+              右側のPDFプレビュー上の<strong>任意の場所をクリック</strong>すると、下の設定でテキストを配置できます。
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">配置するテキスト</label>
+              <input type="text" id="overlayTextInput" value="修正済みテキスト" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-sm focus:border-indigo-500 outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1">フォントサイズ (px)</label>
+                <input type="number" id="overlayFontSize" value="20" min="8" max="72" class="w-full px-3 py-1.5 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-zinc-400 mb-1">文字色</label>
+                <div class="flex items-center gap-2">
+                  <input type="color" id="overlayColor" value="#dc2626" class="h-9 w-12 rounded bg-zinc-950 border border-zinc-700 cursor-pointer">
+                  <span class="text-xs text-zinc-400">選択色</span>
+                </div>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer select-none p-2.5 rounded-lg bg-zinc-900 border border-zinc-800">
+              <input type="checkbox" id="overlayWhiteMask" checked class="rounded accent-indigo-500">
+              <span>白塗りマスク付き（元の文字を隠して上書き）</span>
+            </label>
+
+            <!-- 配置済みアノテーション一覧 -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-zinc-400">現在のページの配置一覧</span>
+                <button onclick="clearCurrentPageAnnotations()" class="text-[11px] text-rose-400 hover:text-rose-300">すべてクリア</button>
+              </div>
+              <div id="overlayAnnotationList" class="space-y-1.5 max-h-40 overflow-y-auto">
+                <p class="text-xs text-zinc-500 text-center py-3">右のPDFをクリックして配置してください</p>
+              </div>
+            </div>
+
+            <button onclick="saveOverlayEditedPdf()" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              <i class="fa-solid fa-download mr-1.5"></i>編集済みPDFを保存
+            </button>
+          </div>
+
+          <!-- Mode B: 抽出テキスト編集 -->
+          <div id="editExtractControls" class="hidden space-y-3">
+            <p class="text-xs text-zinc-400">読み込み中のPDFから全ページのテキストを抽出し、編集後にPDF・Word・TXTとして出力します。</p>
+            <button onclick="extractAllTextFromActivePdf()" class="w-full py-2 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 transition-colors">
+              <i class="fa-solid fa-file-import mr-1.5"></i>PDFからテキストを抽出
+            </button>
+            <textarea id="leftExtractedText" rows="8" placeholder="ここにテキストが抽出されます（右ペインの「テキスト / 表データ」タブでも大きく編集できます）" class="w-full p-3 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs font-mono leading-relaxed focus:border-indigo-500 outline-none"></textarea>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="downloadTextFile(document.getElementById('leftExtractedText').value, 'edited.txt')" class="py-2 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">TXT保存</button>
+              <button onclick="exportWordFromText(document.getElementById('leftExtractedText').value, 'edited.docx')" class="py-2 rounded-lg text-xs font-medium bg-violet-600 hover:bg-violet-500 text-white">Word出力</button>
+              <button onclick="exportPdfFromText(document.getElementById('leftExtractedText').value, 'edited.pdf')" class="py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">PDF出力</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. OCR・文字認識 -->
+        <div id="panel-ocr" class="tool-panel hidden space-y-4">
+          <p class="text-xs text-zinc-400">Tesseract.jsにより、読み込み中のPDFページまたはアップロード画像から高精度に文字認識します。</p>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">認識言語</label>
+              <select id="ocrLang" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+                <option value="jpn+eng">日本語 + 英語 (日英混在・推奨)</option>
+                <option value="jpn">日本語のみ (jpn)</option>
+                <option value="eng">英語のみ (eng)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">認識対象</label>
+              <select id="ocrTarget" onchange="toggleOcrImageUpload()" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+                <option value="current">表示中のPDFページのみ</option>
+                <option value="all">読み込み中PDFの全ページ</option>
+                <option value="image">画像ファイルをアップロード</option>
+              </select>
+            </div>
+
+            <div id="ocrImageUploadBox" class="hidden">
+              <input type="file" id="ocrImageInput" accept="image/*" class="w-full text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-zinc-200 hover:file:bg-zinc-700">
+            </div>
+
+            <button onclick="runOcr()" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              <i class="fa-solid fa-play mr-1.5"></i>OCR文字認識を実行
+            </button>
+          </div>
+
+          <!-- OCR進捗 -->
+          <div id="ocrProgressArea" class="hidden space-y-1.5 p-3 rounded-lg bg-zinc-900 border border-zinc-800">
+            <div class="flex justify-between text-[11px] text-zinc-300">
+              <span id="ocrStatusLabel">初期化中...</span>
+              <span id="ocrPercentLabel" class="text-indigo-400 font-semibold">0%</span>
+            </div>
+            <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+              <div id="ocrProgressBar" class="bg-indigo-500 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- OCR結果 -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-zinc-400">認識結果</label>
+            <textarea id="ocrResultOutput" rows="7" placeholder="OCR結果がここに表示されます..." class="w-full p-3 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs font-mono focus:border-indigo-500 outline-none"></textarea>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="copyOcrResult()" class="py-1.5 rounded-lg text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700"><i class="fa-regular fa-copy mr-1"></i>コピー</button>
+              <button onclick="sendOcrToTextEditor()" class="py-1.5 rounded-lg text-xs bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 border border-violet-500/40"><i class="fa-solid fa-pen mr-1"></i>編集へ送る</button>
+              <button onclick="downloadTextFile(document.getElementById('ocrResultOutput').value, 'ocr_result.txt')" class="py-1.5 rounded-lg text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700"><i class="fa-solid fa-download mr-1"></i>TXT保存</button>
+              <button onclick="exportPdfFromText(document.getElementById('ocrResultOutput').value, 'ocr_result.pdf')" class="py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white"><i class="fa-solid fa-file-pdf mr-1"></i>PDF作成</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 圧縮 (Both) -->
+        <div id="panel-compress" class="tool-panel hidden space-y-4">
+          <p class="text-xs text-zinc-400">読み込み中のPDFを「軽量最適化」または「画像再圧縮」でサイズ削減します。</p>
+
+          <div class="space-y-2.5">
+            <label class="block p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+              <div class="flex items-center gap-2 text-xs font-semibold text-zinc-100">
+                <input type="radio" name="compressMode" value="light" checked onchange="toggleCompressSliders()" class="accent-indigo-500">
+                軽量最適化（可逆寄り）
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-1">pdf-libでオブジェクトストリーム最適化とメタデータ整理を行います。</p>
+            </label>
+
+            <label class="block p-3 rounded-xl border border-zinc-800 bg-zinc-900/70 cursor-pointer has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10">
+              <div class="flex items-center gap-2 text-xs font-semibold text-zinc-100">
+                <input type="radio" name="compressMode" value="image" onchange="toggleCompressSliders()" class="accent-indigo-500">
+                画像再圧縮（高圧縮）
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-1">各ページを指定解像度・JPEG画質で再構築し、大幅に軽量化します。</p>
+            </label>
+          </div>
+
+          <div id="compressSliders" class="hidden space-y-3 p-3 rounded-xl bg-zinc-900 border border-zinc-800">
+            <div>
+              <div class="flex justify-between text-xs text-zinc-300 mb-1">
+                <span>JPEG画質</span>
+                <span id="compQualityVal" class="text-indigo-400 font-semibold">65%</span>
+              </div>
+              <input type="range" id="compQuality" min="15" max="95" value="65" oninput="document.getElementById('compQualityVal').textContent=this.value+'%'" class="w-full accent-indigo-500">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-zinc-300 mb-1">
+                <span>解像度スケール</span>
+                <span id="compScaleVal" class="text-indigo-400 font-semibold">1.2x</span>
+              </div>
+              <input type="range" id="compScale" min="0.6" max="2.0" step="0.1" value="1.2" oninput="document.getElementById('compScaleVal').textContent=this.value+'x'" class="w-full accent-indigo-500">
+            </div>
+          </div>
+
+          <!-- 圧縮結果 -->
+          <div id="compressStats" class="hidden grid grid-cols-3 gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center">
+            <div>
+              <div class="text-[10px] text-zinc-400">圧縮前</div>
+              <div id="statBefore" class="text-xs font-bold text-zinc-100">-</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-zinc-400">圧縮後</div>
+              <div id="statAfter" class="text-xs font-bold text-emerald-400">-</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-zinc-400">削減率</div>
+              <div id="statRatio" class="text-xs font-bold text-indigo-400">-</div>
+            </div>
+          </div>
+
+          <button onclick="executeCompress()" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+            <i class="fa-solid fa-compress mr-1.5"></i>圧縮してダウンロード
+          </button>
+        </div>
+
+        <!-- 4. 結合・分割 -->
+        <div id="panel-mergesplit" class="tool-panel hidden space-y-5">
+          <!-- 結合セクション -->
+          <div class="space-y-2.5 pb-4 border-b border-zinc-800">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-object-group"></i> PDF結合 (Merge)
+            </h3>
+            <p class="text-[11px] text-zinc-400">追加のPDFを登録し、表示中のPDFとまとめて1つに結合します。</p>
+            <div class="flex gap-2">
+              <button onclick="document.getElementById('mergeAddInput').click()" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">
+                <i class="fa-solid fa-plus mr-1"></i>PDFを追加
+              </button>
+              <button onclick="addActivePdfToMerge()" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-indigo-300 border border-zinc-700">
+                表示中PDFを追加
+              </button>
+              <input type="file" id="mergeAddInput" accept="application/pdf" multiple class="hidden">
+            </div>
+            <div id="mergeQueueList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+            <button onclick="executeMerge()" class="w-full py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              結合してダウンロード
+            </button>
+          </div>
+
+          <!-- 分割セクション -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-scissors"></i> PDF分割 (Split)
+            </h3>
+            <p class="text-[11px] text-zinc-400">読み込み中のPDFから指定範囲を抽出、または1ページずつZIP分割します。</p>
+            <div class="flex gap-3 text-xs text-zinc-300">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="splitMode" value="range" checked onchange="toggleSplitRange()" class="accent-indigo-500"> 範囲抽出
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="splitMode" value="each" onchange="toggleSplitRange()" class="accent-indigo-500"> 1ページずつZIP
+              </label>
+            </div>
+            <div id="splitRangeWrapper">
+              <input type="text" id="splitRangeInput" placeholder="例: 1-2, 4" value="1" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+            </div>
+            <button onclick="executeSplit()" class="w-full py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+              分割を実行してダウンロード
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. パスワード設定 -->
+        <div id="panel-protect" class="tool-panel hidden space-y-4">
+          <p class="text-xs text-zinc-400">読み込み中のPDFに閲覧パスワードや印刷・コピー制限を設定して暗号化します。</p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">ユーザーパスワード（開くときに必要）</label>
+              <input type="password" id="protectUserPw" placeholder="例: 1234" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1">オーナーパスワード（任意）</label>
+              <input type="password" id="protectOwnerPw" placeholder="未入力時は自動設定" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 space-y-2">
+              <div class="text-[11px] font-semibold text-zinc-400">許可する権限</div>
+              <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer"><input type="checkbox" id="permPrint" checked class="accent-indigo-500"> 印刷を許可</label>
+              <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer"><input type="checkbox" id="permCopy" class="accent-indigo-500"> コピーを許可</label>
+              <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer"><input type="checkbox" id="permModify" class="accent-indigo-500"> 編集を許可</label>
+            </div>
+            <button onclick="executeProtect()" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              <i class="fa-solid fa-lock mr-1.5"></i>暗号化PDFを保存
+            </button>
+          </div>
+        </div>
+
+        <!-- 6. Excel / Word変換 -->
+        <div id="panel-convert" class="tool-panel hidden space-y-5">
+          <!-- Excel -->
+          <div class="space-y-2.5 pb-4 border-b border-zinc-800">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel"></i> Excel変換 (.xlsx)
+            </h3>
+            <p class="text-[11px] text-zinc-400">PDFから行・列データを抽出し、右側の「テキスト / 表データ」画面で編集してからExcel出力できます。</p>
+            <div class="flex gap-2">
+              <button onclick="extractExcelDataFromActivePdf()" class="flex-1 py-2 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">
+                表データを解析
+              </button>
+              <button onclick="exportExcelFile()" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+                .xlsx 保存
+              </button>
+            </div>
+          </div>
+
+          <!-- Word -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-file-word"></i> Word変換 (.docx)
+            </h3>
+            <p class="text-[11px] text-zinc-400">読み込み中のPDFから文章を抽出し、Microsoft Word形式 (.docx) を生成します。</p>
+            <input type="text" id="wordTitleInput" value="変換ドキュメント" placeholder="ドキュメントタイトル" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+            <button onclick="exportWordFromActivePdf()" class="w-full py-2.5 rounded-lg text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white transition-colors">
+              <i class="fa-solid fa-file-word mr-1.5"></i>Word (.docx) を生成して保存
+            </button>
+          </div>
+        </div>
+
+        <!-- 7. 一括処理 (Batch) -->
+        <div id="panel-batch" class="tool-panel hidden space-y-4">
+          <p class="text-xs text-zinc-400">複数のPDFをキューに追加し、選択した処理をまとめて実行してZIPでダウンロードします。</p>
+
+          <div id="batchDropZone" onclick="document.getElementById('batchFileInput').click()" class="border-2 border-dashed border-zinc-700 bg-zinc-950/60 rounded-xl p-4 text-center hover:border-indigo-500 cursor-pointer transition-colors">
+            <i class="fa-solid fa-cloud-arrow-up text-xl text-indigo-400 mb-1"></i>
+            <p class="text-xs text-zinc-300">複数PDFをドロップ、またはクリック</p>
+            <input type="file" id="batchFileInput" accept="application/pdf" multiple class="hidden">
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">一括処理の内容</label>
+            <select id="batchActionSelect" onchange="toggleBatchPw()" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs focus:border-indigo-500 outline-none">
+              <option value="compress">一括圧縮（画像再圧縮）</option>
+              <option value="merge">一括結合（1つのPDFにまとめる）</option>
+              <option value="text">一括テキスト抽出 (TXT)</option>
+              <option value="protect">一括パスワード設定</option>
+            </select>
+          </div>
+
+          <div id="batchPwArea" class="hidden">
+            <label class="block text-xs font-medium text-zinc-400 mb-1">共通パスワード</label>
+            <input type="password" id="batchPasswordInput" value="1234" class="w-full px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-xs">
+          </div>
+
+          <div id="batchQueueList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+
+          <div id="batchProgressArea" class="hidden space-y-1">
+            <div class="flex justify-between text-[11px] text-zinc-300">
+              <span id="batchStatusLabel">処理中...</span>
+              <span id="batchPercentLabel" class="text-indigo-400">0%</span>
+            </div>
+            <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+              <div id="batchProgressBar" class="bg-indigo-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="clearBatchQueue()" class="px-3 py-2 rounded-lg text-xs text-zinc-400 hover:text-white bg-zinc-900 border border-zinc-800">クリア</button>
+            <button onclick="executeBatch()" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+              <i class="fa-solid fa-play mr-1"></i>一括実行
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 左ペインフッター -->
+      <div class="px-4 py-2.5 border-t border-zinc-800 bg-[#0d0d10] text-[11px] text-zinc-500 flex items-center justify-between">
+        <span class="text-emerald-400/90"><i class="fa-solid fa-shield-halved mr-1"></i>完全ローカル処理</span>
+        <span>外部送信なし</span>
+      </div>
+    </aside>
+
+    <!-- ==================== 右ペイン：大型PDFビューア＆プレビュー ==================== -->
+    <main class="flex-1 flex flex-col min-w-0 bg-black overflow-hidden">
+
+      <!-- ビューアツールバー -->
+      <div class="h-12 bg-[#09090b] border-b border-zinc-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
+        <!-- 表示モード切替 -->
+        <div class="flex items-center gap-1 bg-zinc-900 p-1 rounded-lg border border-zinc-800 shrink-0">
+          <button id="viewTabPreview" onclick="switchRightView('preview')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 text-white transition-colors">PDFプレビュー</button>
+          <button id="viewTabThumbs" onclick="switchRightView('thumbs')" class="px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors">サムネイル一覧</button>
+          <button id="viewTabData" onclick="switchRightView('data')" class="px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors">テキスト / 表データ</button>
+        </div>
+
+        <!-- ページ移動＆ズームコントロール -->
+        <div id="viewerControls" class="flex items-center gap-2 sm:gap-4 shrink-0">
+          <!-- ページナビゲーション -->
+          <div class="flex items-center gap-1.5">
+            <button onclick="changePage(-1)" class="w-7 h-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center justify-center text-xs" title="前のページ">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="flex items-center gap-1 text-xs text-zinc-300">
+              <input type="number" id="pageNumInput" value="1" min="1" onchange="jumpToPage(this.value)" class="w-11 px-1.5 py-1 text-center rounded bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs">
+              <span class="text-zinc-500">/</span>
+              <span id="totalPagesLabel" class="text-zinc-400 font-medium">0</span>
+            </div>
+            <button onclick="changePage(1)" class="w-7 h-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center justify-center text-xs" title="次のページ">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+
+          <!-- ズーム操作 -->
+          <div class="flex items-center gap-1 border-l border-zinc-800 pl-3">
+            <button onclick="changeZoom(-0.15)" class="w-7 h-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center justify-center text-xs" title="縮小">
+              <i class="fa-solid fa-minus"></i>
+            </button>
+            <span id="zoomLabel" class="text-xs font-medium text-zinc-300 w-11 text-center">100%</span>
+            <button onclick="changeZoom(0.15)" class="w-7 h-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center justify-center text-xs" title="拡大">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <button onclick="fitZoomToWidth()" class="px-2 h-7 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-[11px] ml-1" title="幅に合わせる">
+              幅に合わせる
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ビューア本体エリア -->
+      <div id="rightViewerContainer" class="flex-1 overflow-auto bg-[#050507] relative flex flex-col">
+
+        <!-- 未読み込み時：大型ドロップゾーン -->
+        <div id="emptyDropState" class="flex-1 flex items-center justify-center p-6">
+          <div id="mainDropZone" onclick="document.getElementById('mainPdfInput').click()" class="w-full max-w-xl border-2 border-dashed border-zinc-800 hover:border-indigo-500 bg-[#0d0d10] rounded-2xl p-10 sm:p-14 text-center cursor-pointer transition-all">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mx-auto mb-5 border border-indigo-500/30">
+              <i class="fa-solid fa-file-arrow-up text-3xl"></i>
+            </div>
+            <h2 class="text-base sm:text-lg font-bold text-zinc-100 mb-2">ここにPDFファイルをドラッグ＆ドロップ</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 mb-6">またはクリックしてPCからPDFを選択してください。<br>読み込んだPDFは左側の操作メニューから編集・OCR・圧縮・変換できます。</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <span class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white">ファイルを選択</span>
+              <button type="button" onclick="event.stopPropagation(); generateAndLoadSamplePdf();" class="px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-violet-300 border border-violet-500/40">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>サンプルPDFで試す
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ビュー1：PDFプレビュー -->
+        <div id="rightViewPreview" class="hidden flex-1 flex flex-col items-center p-4 sm:p-8">
+          <!-- オーバーレイ編集時のヒントバナー -->
+          <div id="overlayHintBanner" class="hidden mb-3 px-4 py-1.5 rounded-full bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 text-xs flex items-center gap-2">
+            <i class="fa-solid fa-crosshairs"></i>
+            <span>オーバーレイ編集モード：PDF上のクリック位置に「<strong id="overlayHintText">修正済みテキスト</strong>」を配置します</span>
+          </div>
+
+          <div class="relative inline-block shadow-2xl shadow-black ring-1 ring-white/15 bg-white">
+            <canvas id="mainPdfCanvas" class="block"></canvas>
+          </div>
+        </div>
+
+        <!-- ビュー2：サムネイル一覧 -->
+        <div id="rightViewThumbs" class="hidden p-6">
+          <div id="thumbnailGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+        </div>
+
+        <!-- ビュー3：テキスト / 表データ編集エリア -->
+        <div id="rightViewData" class="hidden p-6 space-y-6 max-w-5xl w-full mx-auto">
+          <!-- 抽出テキスト大画面エディタ -->
+          <div class="bg-[#111114] border border-zinc-800 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-zinc-200"><i class="fa-solid fa-align-left mr-2 text-indigo-400"></i>抽出テキストエディタ</h3>
+              <button onclick="extractAllTextFromActivePdf()" class="px-3 py-1 rounded-lg text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">再抽出</button>
+            </div>
+            <textarea id="rightExtractedText" rows="10" oninput="document.getElementById('leftExtractedText').value=this.value" placeholder="左メニューの「テキスト編集 > 抽出テキスト編集」から抽出すると、ここでも広く編集できます。" class="w-full p-3.5 rounded-lg border border-zinc-700 bg-zinc-950 text-zinc-100 text-sm font-mono leading-relaxed focus:border-indigo-500 outline-none"></textarea>
+          </div>
+
+          <!-- Excel表データ編集テーブル -->
+          <div class="bg-[#111114] border border-zinc-800 rounded-xl overflow-hidden">
+            <div class="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-zinc-200"><i class="fa-solid fa-table mr-2 text-emerald-400"></i>Excel変換用 テーブル編集</h3>
+              <div class="flex gap-2">
+                <button onclick="addExcelRow()" class="px-2.5 py-1 rounded text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200">+ 行追加</button>
+                <button onclick="exportExcelFile()" class="px-3 py-1 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">.xlsx保存</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-xs text-left border-collapse">
+                <tbody id="excelTableBody" class="divide-y divide-zinc-800">
+                  <tr><td class="p-4 text-center text-zinc-500">左メニューの「Excel/Word」から「表データを解析」を実行するとここに表示されます</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 取扱説明書 (取説) モーダル ==================== -->
+  <div id="manualModal" class="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) closeManualModal()">
+    <div class="bg-[#111114] border border-zinc-800 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- モーダルヘッダー -->
+      <div class="px-6 py-4 border-b border-zinc-800 bg-[#09090b] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">📖</span>
+          <h2 class="text-base sm:text-lg font-bold text-white">DocuFlow Studio 取扱説明書</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="downloadManualTxt()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+            <i class="fa-solid fa-download mr-1"></i>取説をテキスト保存 (.txt)
+          </button>
+          <button onclick="closeManualModal()" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- モーダル本文 -->
+      <div id="manualContent" class="flex-1 overflow-y-auto p-6 space-y-6 text-sm text-zinc-300 leading-relaxed">
+        <section class="space-y-2">
+          <h3 class="text-base font-bold text-indigo-400 border-b border-zinc-800 pb-1">1. はじめに（画面構成と安全性）</h3>
+          <p><strong>DocuFlow Studio</strong> は、右側の大きなPDFビューアでファイルを確認しながら、左側の操作メニューで編集・OCR・圧縮・結合/分割・パスワード設定・Excel/Word変換・一括処理を行えるオールインワンツールです。</p>
+          <p class="text-emerald-400 text-xs bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-lg">
+            <i class="fa-solid fa-shield-halved mr-1"></i> すべての処理はお使いのブラウザ内（完全クライアントサイド）で完結します。PDFファイルやパスワードが外部サーバーへ送信されることは一切ありません。
+          </p>
+        </section>
+
+        <section class="space-y-2">
+          <h3 class="text-base font-bold text-indigo-400 border-b border-zinc-800 pb-1">2. 基本的な使い方</h3>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-zinc-300">
+            <li><strong>PDF読み込み</strong>：上部の「PDF読み込み」ボタン、または右側エリアへのドラッグ＆ドロップでPDFを開きます。</li>
+            <li><strong>サンプルPDF生成</strong>：手元にファイルがない場合は、上部の「サンプルPDF生成」を押すと日本語の2ページ構成テストPDFが自動生成され、すぐに全機能を試せます。</li>
+            <li><strong>ページ切替・ズーム</strong>：右ペイン上部のツールバーでページ移動、拡大/縮小、「幅に合わせる」、および「サムネイル一覧」「テキスト / 表データ」表示への切替が可能です。</li>
+          </ul>
+        </section>
+
+        <section class="space-y-2">
+          <h3 class="text-base font-bold text-indigo-400 border-b border-zinc-800 pb-1">3. 各機能の詳細ガイド</h3>
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">① テキスト編集（オーバーレイ編集 / 抽出テキスト編集）</strong>
+              <p class="text-zinc-400 mt-1">「オーバーレイ編集」では、右のPDFプレビュー上をクリックして文字を追加・上書きできます。「白塗りマスク付き」をONにすると元の文字を白く隠して綺麗に修正できます。「抽出テキスト編集」では全ページの文字を抽出して自由に編集し、PDF/Word/TXTとして保存できます。</p>
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">② OCR・文字認識</strong>
+              <p class="text-zinc-400 mt-1">Tesseract.jsを使用して、画像化されているPDFやアップロード画像から文字を読み取ります。日本語・英語・日英混在に対応し、認識結果はコピー・編集画面への連携・TXT/PDF保存が可能です。</p>
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">③ 圧縮（軽量最適化 / 画像再圧縮）</strong>
+              <p class="text-zinc-400 mt-1">画質を維持したまま構造を最適化する「軽量最適化」と、解像度・JPEG画質をスライダーで調整して大幅にサイズ削減する「画像再圧縮」の2方式を選べます。</p>
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">④ 結合・分割</strong>
+              <p class="text-zinc-400 mt-1">複数のPDFを順番に並べて1つに結合したり、表示中のPDFから指定ページ範囲（例: 1-2, 4）を抽出、または1ページずつ個別PDFにしてZIP一括保存できます。</p>
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">⑤ パスワード設定</strong>
+              <p class="text-zinc-400 mt-1">閲覧用（ユーザー）パスワード・オーナーパスワードおよび印刷/コピー/編集の権限を設定し、実際に暗号化されたPDFを生成します。</p>
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">⑥ Excel / Word変換</strong>
+              <p class="text-zinc-400 mt-1">PDFから表データを解析して右側のテーブルで直接セル編集した後に .xlsx 出力したり、文章を抽出して .docx ファイルを生成できます。</p>
+            </div>
+            <div class="p-3 rounded-lg bg-zinc-900/70 border border-zinc-800">
+              <strong class="text-white">⑦ 一括処理 (Batch)</strong>
+              <p class="text-zinc-400 mt-1">複数のPDFをまとめて登録し、一括圧縮・一括結合・一括テキスト抽出・一括パスワード設定を実行してZIPファイルでダウンロードできます。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <h3 class="text-base font-bold text-indigo-400 border-b border-zinc-800 pb-1">4. ヒント・注意点</h3>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-zinc-400">
+            <li>日本語テキストを含むPDF出力（オーバーレイ編集・新規PDF・暗号化PDF等）は、文字化けを防ぐため高解像度Canvas経由で日本語フォントを綺麗に描画して埋め込んでいます。</li>
+            <li>OCR初回実行時は、選択した言語の辞書データ（数MB〜十数MB）がブラウザにキャッシュされるため、少し時間がかかる場合があります。</li>
+            <li>モーダルは右上の「×」ボタン、背景クリック、またはキーボードの <code>ESC</code> キーで閉じることができます。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ローディングオーバーレイ -->
+  <div id="globalLoader" class="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 hidden flex items-center justify-center">
+    <div class="bg-[#18181b] border border-zinc-800 rounded-2xl p-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs w-full mx-4">
+      <div class="w-9 h-9 border-4 border-zinc-700 border-t-indigo-500 rounded-full animate-spin"></div>
+      <p id="loaderMsg" class="text-xs sm:text-sm font-semibold text-zinc-100 text-center">処理中です...</p>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 初期設定 & グローバル状態
+    // =========================================================================
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const State = {
+      activeFile: null,
+      activePdfDoc: null,      // PDF.js document
+      currentPage: 1,
+      totalPages: 0,
+      zoom: 1.0,
+      activeTool: 'edit',      // edit | ocr | compress | mergesplit | protect | convert | batch
+      editMode: 'overlay',     // overlay | extract
+      rightView: 'preview',    // preview | thumbs | data
+      annotations: {},         // { pageNum: [ { id, x, y, text, size, color, whiteMask } ] }
+      mergeQueue: [],          // [ { file, pageCount } ]
+      batchQueue: [],          // [ { file, status } ]
+    };
+
+    // =========================================================================
+    // 共通UIユーティリティ
+    // =========================================================================
+    function showLoader(msg = '処理中です...') {
+      document.getElementById('loaderMsg').textContent = msg;
+      document.getElementById('globalLoader').classList.remove('hidden');
+    }
+    function hideLoader() {
+      document.getElementById('globalLoader').classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'info') {
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-zinc-800 text-zinc-100 border border-zinc-700',
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium transition-opacity duration-300 ${styles[type]}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${msg}</span>`;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadTextFile(text, filename) {
+      if (!text || !text.trim()) return showToast('保存するテキストがありません', 'warning');
+      downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), filename);
+      showToast(`${filename} を保存しました`, 'success');
+    }
+
+    function toggleLeftPane(force) {
+      const pane = document.getElementById('leftPane');
+      const backdrop = document.getElementById('leftPaneBackdrop');
+      const isOpen = !pane.classList.contains('-translate-x-full');
+      const next = typeof force === 'boolean' ? force : !isOpen;
+      pane.classList.toggle('-translate-x-full', !next);
+      backdrop.classList.toggle('hidden', !next);
+    }
+
+    // =========================================================================
+    // 取説モーダル
+    // =========================================================================
+    function openManualModal() {
+      document.getElementById('manualModal').classList.remove('hidden');
+    }
+    function closeManualModal() {
+      document.getElementById('manualModal').classList.add('hidden');
+    }
+    function downloadManualTxt() {
+      const text = document.getElementById('manualContent').innerText.trim();
+      downloadTextFile(`DocuFlow Studio 取扱説明書\n========================================\n\n${text}`, 'DocuFlow_Studio_取説.txt');
+    }
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeManualModal();
+    });
+
+    // =========================================================================
+    // ツール切替 & 右ペイン表示切替
+    // =========================================================================
+    function switchTool(toolId) {
+      State.activeTool = toolId;
+      document.querySelectorAll('.tool-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${toolId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tool-tab-btn').forEach(btn => {
+        const active = btn.dataset.tool === toolId;
+        btn.className = active
+          ? `tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-semibold bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 transition-colors ${btn.dataset.tool==='batch'?'col-span-2':''}`
+          : `tool-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/70 border border-transparent transition-colors ${btn.dataset.tool==='batch'?'col-span-2':''}`;
+      });
+      updateOverlayInteractionUI();
+    }
+
+    function setEditMode(mode) {
+      State.editMode = mode;
+      const isOverlay = mode === 'overlay';
+      document.getElementById('editOverlayControls').classList.toggle('hidden', !isOverlay);
+      document.getElementById('editExtractControls').classList.toggle('hidden', isOverlay);
+      document.getElementById('editModeOverlayBtn').className = isOverlay
+        ? 'flex-1 py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white transition-colors'
+        : 'flex-1 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors';
+      document.getElementById('editModeExtractBtn').className = !isOverlay
+        ? 'flex-1 py-1.5 rounded-md text-xs font-semibold bg-indigo-600 text-white transition-colors'
+        : 'flex-1 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors';
+      updateOverlayInteractionUI();
+    }
+
+    function updateOverlayInteractionUI() {
+      const isOverlayActive = State.activeTool === 'edit' && State.editMode === 'overlay' && State.activePdfDoc;
+      const canvas = document.getElementById('mainPdfCanvas');
+      const banner = document.getElementById('overlayHintBanner');
+      canvas.classList.toggle('overlay-cursor', Boolean(isOverlayActive));
+      banner.classList.toggle('hidden', !isOverlayActive);
+      document.getElementById('overlayHintText').textContent = document.getElementById('overlayTextInput').value || '（未入力）';
+    }
+
+    function switchRightView(view) {
+      State.rightView = view;
+      ['preview', 'thumbs', 'data'].forEach(v => {
+        const btn = document.getElementById(`viewTab${v.charAt(0).toUpperCase() + v.slice(1)}`);
+        btn.className = v === view
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 text-white transition-colors'
+          : 'px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors';
+      });
+      if (!State.activePdfDoc && view !== 'data') return;
+      document.getElementById('emptyDropState').classList.toggle('hidden', Boolean(State.activePdfDoc) || view === 'data');
+      document.getElementById('rightViewPreview').classList.toggle('hidden', view !== 'preview' || !State.activePdfDoc);
+      document.getElementById('rightViewThumbs').classList.toggle('hidden', view !== 'thumbs' || !State.activePdfDoc);
+      document.getElementById('rightViewData').classList.toggle('hidden', view !== 'data');
+
+      if (view === 'thumbs' && State.activePdfDoc) renderThumbnails();
+    }
+
+    // =========================================================================
+    // メインPDF読み込み & 右ビューア描画
+    // =========================================================================
+    async function loadMainPdf(file) {
+      if (!file || file.type !== 'application/pdf') {
+        return showToast('PDFファイルを選択してください', 'warning');
+      }
+      try {
+        showLoader('PDFを読み込み中...');
+        const buf = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        State.activeFile = file;
+        State.activePdfDoc = pdfDoc;
+        State.totalPages = pdfDoc.numPages;
+        State.currentPage = 1;
+        State.annotations = {};
+
+        // ヘッダー情報更新
+        document.getElementById('activeFileBadge').classList.remove('hidden');
+        document.getElementById('headerFileName').textContent = file.name;
+        document.getElementById('headerFileMeta').textContent = `(${pdfDoc.numPages}P / ${formatBytes(file.size)})`;
+        document.getElementById('totalPagesLabel').textContent = pdfDoc.numPages;
+        document.getElementById('pageNumInput').max = pdfDoc.numPages;
+        document.getElementById('splitRangeInput').value = `1-${pdfDoc.numPages}`;
+        document.getElementById('wordTitleInput').value = file.name.replace(/\.pdf$/i, '');
+
+        // 表示切替
+        document.getElementById('emptyDropState').classList.add('hidden');
+        switchRightView('preview');
+        await fitZoomToWidth();
+        renderAnnotationList();
+        updateOverlayInteractionUI();
+        showToast(`${file.name} を読み込みました`, 'success');
+      } catch (err) {
+        showToast('PDF読み込みエラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function renderCurrentPage() {
+      if (!State.activePdfDoc) return;
+      const page = await State.activePdfDoc.getPage(State.currentPage);
+      const viewport = page.getViewport({ scale: State.zoom });
+      const canvas = document.getElementById('mainPdfCanvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      // 配置済みオーバーレイアノテーションを描画（ズーム倍率に合わせて座標変換）
+      const list = State.annotations[State.currentPage] || [];
+      list.forEach(ann => drawAnnotation(ctx, ann, State.zoom));
+
+      document.getElementById('pageNumInput').value = State.currentPage;
+      document.getElementById('zoomLabel').textContent = Math.round(State.zoom * 100) + '%';
+    }
+
+    function drawAnnotation(ctx, ann, scale) {
+      const x = ann.x * scale;
+      const y = ann.y * scale;
+      const fontSize = ann.size * scale;
+      ctx.font = `bold ${fontSize}px "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif`;
+      const metrics = ctx.measureText(ann.text);
+      const pad = 5 * scale;
+      if (ann.whiteMask) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x - pad, y - fontSize - pad * 0.4, metrics.width + pad * 2, fontSize + pad * 1.6);
+      }
+      ctx.fillStyle = ann.color;
+      ctx.fillText(ann.text, x, y);
+    }
+
+    function changePage(delta) {
+      if (!State.activePdfDoc) return;
+      const next = State.currentPage + delta;
+      if (next >= 1 && next <= State.totalPages) {
+        State.currentPage = next;
+        renderCurrentPage();
+        renderAnnotationList();
+      }
+    }
+
+    function jumpToPage(val) {
+      if (!State.activePdfDoc) return;
+      const n = Math.max(1, Math.min(State.totalPages, Number(val) || 1));
+      State.currentPage = n;
+      renderCurrentPage();
+      renderAnnotationList();
+    }
+
+    function changeZoom(delta) {
+      if (!State.activePdfDoc) return;
+      State.zoom = Math.max(0.4, Math.min(2.5, Number((State.zoom + delta).toFixed(2))));
+      renderCurrentPage();
+    }
+
+    async function fitZoomToWidth() {
+      if (!State.activePdfDoc) return;
+      const page = await State.activePdfDoc.getPage(State.currentPage);
+      const baseViewport = page.getViewport({ scale: 1.0 });
+      const containerWidth = document.getElementById('rightViewerContainer').clientWidth - 64;
+      State.zoom = Math.max(0.5, Math.min(1.8, Number((containerWidth / baseViewport.width).toFixed(2))));
+      await renderCurrentPage();
+    }
+
+    async function renderThumbnails() {
+      const grid = document.getElementById('thumbnailGrid');
+      grid.innerHTML = '';
+      const limit = Math.min(State.totalPages, 30);
+      for (let p = 1; p <= limit; p++) {
+        const page = await State.activePdfDoc.getPage(p);
+        const vp = page.getViewport({ scale: 0.35 });
+        const canvas = document.createElement('canvas');
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl bg-[#111114] border cursor-pointer transition-all hover:border-indigo-500 ${p === State.currentPage ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-zinc-800'}`;
+        card.onclick = () => { State.currentPage = p; switchRightView('preview'); renderCurrentPage(); renderAnnotationList(); };
+        canvas.className = 'w-full h-auto rounded bg-white mb-2';
+        card.appendChild(canvas);
+        card.innerHTML += `<div class="text-center text-xs font-medium text-zinc-400">Page ${p}</div>`;
+        grid.appendChild(card);
+      }
+    }
+
+    // =========================================================================
+    // サンプルPDF生成（日本語Canvas描画で文字化けゼロ）
+    // =========================================================================
+    async function generateAndLoadSamplePdf() {
+      try {
+        showLoader('日本語サンプルPDFを生成中...');
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+        const makePageImg = (title, lines) => {
+          const c = document.createElement('canvas');
+          c.width = 1190; c.height = 1684;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+
+          ctx.fillStyle = '#1e1b4b';
+          ctx.fillRect(0, 0, c.width, 130);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 42px "Noto Sans JP", "Yu Gothic", sans-serif';
+          ctx.fillText(title, 70, 82);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '26px "Noto Sans JP", "Yu Gothic", sans-serif';
+          lines.forEach((line, i) => ctx.fillText(line, 70, 220 + i * 54));
+
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(60, 165, 1070, 1420);
+          return c.toDataURL('image/jpeg', 0.92);
+        };
+
+        const img1 = makePageImg('DocuFlow サンプル請求書 (Page 1)', [
+          '発行日: 2026年12月31日   請求番号: INV-2026-001',
+          '株式会社サンプル商事 御中',
+          '--------------------------------------------------',
+          '品目名              数量      単価         金額',
+          'クラウドPDF利用料     1式    50,000円    50,000円',
+          'OCR文字認識オプション  1式    20,000円    20,000円',
+          '導入サポート費用      2回    15,000円    30,000円',
+          '--------------------------------------------------',
+          '小計: 100,000円  /  消費税(10%): 10,000円',
+          'ご請求合計金額: 110,000円（税込）',
+        ]);
+        doc.addImage(img1, 'JPEG', 0, 0, 595, 842);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(1);
+        doc.text('Invoice INV-2026-001 | Cloud PDF Plan | 1 | 50000 | 50000', 10, 10);
+        doc.text('OCR Option | 1 | 20000 | 20000', 10, 15);
+        doc.text('Support Fee | 2 | 15000 | 30000', 10, 20);
+
+        doc.addPage();
+        const img2 = makePageImg('DocuFlow 業務レポート (Page 2)', [
+          '1. プロジェクト概要',
+          '本ドキュメントはテスト用に生成された2ページ目のサンプルです。',
+          '右側の大きなビューアで確認しながら、左側のメニューで',
+          'オーバーレイ編集・OCR・圧縮・暗号化・変換をお試しいただけます。',
+          '',
+          '2. おすすめテスト手順',
+          '・オーバーレイ編集で文字の上をクリックして白塗り修正する',
+          '・OCR機能でこのページの日本語テキストを認識してみる',
+          '・圧縮やパスワード設定で新しいPDFを保存してみる',
+        ]);
+        doc.addImage(img2, 'JPEG', 0, 0, 595, 842);
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(1);
+        doc.text('Page 2 Business Report - DocuFlow Studio Sample Document', 10, 10);
+
+        const file = new File([doc.output('blob')], 'sample_docuflow.pdf', { type: 'application/pdf' });
+        await loadMainPdf(file);
+      } catch (err) {
+        showToast('サンプル生成エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 1. テキスト編集（オーバーレイ編集 & 抽出テキスト編集）
+    // =========================================================================
+    document.getElementById('mainPdfCanvas').addEventListener('click', e => {
+      if (State.activeTool !== 'edit' || State.editMode !== 'overlay' || !State.activePdfDoc) return;
+      const text = document.getElementById('overlayTextInput').value.trim();
+      if (!text) return showToast('配置するテキストを入力してください', 'warning');
+
+      const canvas = e.target;
+      const rect = canvas.getBoundingClientRect();
+      // ズーム倍率1.0基準の正規化座標で保存
+      const x = ((e.clientX - rect.left) * (canvas.width / rect.width)) / State.zoom;
+      const y = ((e.clientY - rect.top) * (canvas.height / rect.height)) / State.zoom;
+
+      if (!State.annotations[State.currentPage]) State.annotations[State.currentPage] = [];
+      State.annotations[State.currentPage].push({
+        id: Date.now(),
+        x, y, text,
+        size: Number(document.getElementById('overlayFontSize').value) || 20,
+        color: document.getElementById('overlayColor').value,
+        whiteMask: document.getElementById('overlayWhiteMask').checked,
+      });
+      renderCurrentPage();
+      renderAnnotationList();
+    });
+
+    function renderAnnotationList() {
+      const container = document.getElementById('overlayAnnotationList');
+      const list = State.annotations[State.currentPage] || [];
+      if (!list.length) {
+        container.innerHTML = '<p class="text-xs text-zinc-500 text-center py-3">右のPDFをクリックして配置してください</p>';
+        return;
+      }
+      container.innerHTML = '';
+      list.forEach((ann, idx) => {
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs';
+        item.innerHTML = `
+          <span class="truncate text-zinc-200"><span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:${ann.color}"></span>${ann.text}</span>
+          <button onclick="removeAnnotation(${idx})" class="text-rose-400 hover:text-rose-300 ml-2"><i class="fa-solid fa-trash"></i></button>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function removeAnnotation(idx) {
+      State.annotations[State.currentPage].splice(idx, 1);
+      renderCurrentPage();
+      renderAnnotationList();
+    }
+
+    function clearCurrentPageAnnotations() {
+      State.annotations[State.currentPage] = [];
+      renderCurrentPage();
+      renderAnnotationList();
+    }
+
+    async function saveOverlayEditedPdf() {
+      if (!State.activePdfDoc) return showToast('まずPDFを読み込んでください', 'warning');
+      try {
+        showLoader('編集内容を適用してPDFを保存中...');
+        const { jsPDF } = window.jspdf;
+        let outPdf = null;
+        const exportScale = 1.6;
+
+        for (let p = 1; p <= State.totalPages; p++) {
+          const page = await State.activePdfDoc.getPage(p);
+          const vp = page.getViewport({ scale: exportScale });
+          const c = document.createElement('canvas');
+          c.width = vp.width; c.height = vp.height;
+          const ctx = c.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          (State.annotations[p] || []).forEach(ann => drawAnnotation(ctx, ann, exportScale));
+
+          const w = c.width * 0.75, h = c.height * 0.75;
+          const orient = w > h ? 'l' : 'p';
+          if (!outPdf) outPdf = new jsPDF({ orientation: orient, unit: 'pt', format: [w, h] });
+          else outPdf.addPage([w, h], orient);
+          outPdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, w, h);
+        }
+        outPdf.save(`edited_${State.activeFile.name}`);
+        showToast('編集済みPDFを保存しました', 'success');
+      } catch (err) {
+        showToast('保存エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function extractTextLinesFromPdfDoc(pdfDoc) {
+      const lines = [];
+      for (let p = 1; p <= pdfDoc.numPages; p++) {
+        const page = await pdfDoc.getPage(p);
+        const content = await page.getTextContent();
+        const map = {};
+        content.items.forEach(item => {
+          const y = Math.round(item.transform[5] / 5) * 5;
+          if (!map[y]) map[y] = [];
+          map[y].push(item.str);
+        });
+        Object.keys(map).map(Number).sort((a, b) => b - a).forEach(y => {
+          const t = map[y].join(' ').trim();
+          if (t) lines.push(t);
+        });
+      }
+      return lines;
+    }
+
+    async function extractAllTextFromActivePdf() {
+      if (!State.activePdfDoc) return showToast('まずPDFを読み込んでください', 'warning');
+      try {
+        showLoader('テキストを抽出中...');
+        const lines = await extractTextLinesFromPdfDoc(State.activePdfDoc);
+        const text = lines.join('\n');
+        document.getElementById('leftExtractedText').value = text;
+        document.getElementById('rightExtractedText').value = text;
+        switchRightView('data');
+        showToast('テキストを抽出しました', 'success');
+      } catch (err) {
+        showToast('抽出エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function exportPdfFromText(text, filename) {
+      if (!text || !text.trim()) return showToast('テキストが空です', 'warning');
+      try {
+        showLoader('新規PDFを生成中...');
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const lines = text.split('\n');
+        const perPage = 38;
+        for (let i = 0; i < Math.ceil(lines.length / perPage); i++) {
+          if (i > 0) doc.addPage();
+          const c = document.createElement('canvas');
+          c.width = 1190; c.height = 1684;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.fillStyle = '#0f172a'; ctx.font = '24px "Noto Sans JP", "Yu Gothic", sans-serif';
+          lines.slice(i * perPage, (i + 1) * perPage).forEach((l, idx) => ctx.fillText(l, 70, 90 + idx * 40, 1050));
+          doc.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 595, 842);
+        }
+        doc.save(filename);
+        showToast(`${filename} を出力しました`, 'success');
+      } catch (err) {
+        showToast('PDF出力エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 2. OCR・文字認識 (Tesseract.js)
+    // =========================================================================
+    function toggleOcrImageUpload() {
+      const target = document.getElementById('ocrTarget').value;
+      document.getElementById('ocrImageUploadBox').classList.toggle('hidden', target !== 'image');
+    }
+
+    async function runOcr() {
+      const target = document.getElementById('ocrTarget').value;
+      const lang = document.getElementById('ocrLang').value;
+      const imgFile = document.getElementById('ocrImageInput').files[0];
+
+      if (target !== 'image' && !State.activePdfDoc) return showToast('まずPDFを読み込んでください', 'warning');
+      if (target === 'image' && !imgFile) return showToast('画像ファイルを選択してください', 'warning');
+
+      const area = document.getElementById('ocrProgressArea');
+      const bar = document.getElementById('ocrProgressBar');
+      const status = document.getElementById('ocrStatusLabel');
+      const pct = document.getElementById('ocrPercentLabel');
+      area.classList.remove('hidden');
+
+      try {
+        status.textContent = 'OCRエンジンを初期化中...';
+        const worker = await Tesseract.createWorker(lang, 1, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const v = Math.round(m.progress * 100);
+              bar.style.width = v + '%';
+              pct.textContent = v + '%';
+            }
+          }
+        });
+
+        let result = '';
+        if (target === 'image') {
+          status.textContent = '画像を認識中...';
+          const { data: { text } } = await worker.recognize(imgFile);
+          result = text;
+        } else {
+          const pages = target === 'current' ? [State.currentPage] : Array.from({ length: State.totalPages }, (_, i) => i + 1);
+          for (const p of pages) {
+            status.textContent = `Page ${p} / ${State.totalPages} を認識中...`;
+            const page = await State.activePdfDoc.getPage(p);
+            const vp = page.getViewport({ scale: 2.0 });
+            const c = document.createElement('canvas');
+            c.width = vp.width; c.height = vp.height;
+            await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+            const { data: { text } } = await worker.recognize(c);
+            result += `--- Page ${p} ---\n${text}\n\n`;
+          }
+        }
+        await worker.terminate();
+        document.getElementById('ocrResultOutput').value = result.trim();
+        status.textContent = '認識完了！';
+        bar.style.width = '100%'; pct.textContent = '100%';
+        showToast('OCR文字認識が完了しました', 'success');
+      } catch (err) {
+        status.textContent = 'エラーが発生しました';
+        showToast('OCRエラー: ' + err.message, 'error');
+      }
+    }
+
+    function copyOcrResult() {
+      const ta = document.getElementById('ocrResultOutput');
+      if (!ta.value) return showToast('コピーするテキストがありません', 'warning');
+      ta.select();
+      document.execCommand('copy');
+      showToast('クリップボードにコピーしました', 'success');
+    }
+
+    function sendOcrToTextEditor() {
+      const text = document.getElementById('ocrResultOutput').value;
+      if (!text) return showToast('送るテキストがありません', 'warning');
+      document.getElementById('leftExtractedText').value = text;
+      document.getElementById('rightExtractedText').value = text;
+      switchTool('edit');
+      setEditMode('extract');
+      switchRightView('data');
+      showToast('テキスト編集画面へ連携しました', 'info');
+    }
+
+    // =========================================================================
+    // 3. 圧縮 (Both)
+    // =========================================================================
+    function toggleCompressSliders() {
+      const mode = document.querySelector('input[name="compressMode"]:checked').value;
+      document.getElementById('compressSliders').classList.toggle('hidden', mode !== 'image');
+    }
+
+    async function compressFile(file, mode, quality = 0.65, scale = 1.2) {
+      const buf = await file.arrayBuffer();
+      if (mode === 'light') {
+        const pdfDoc = await PDFLib.PDFDocument.load(buf);
+        pdfDoc.setTitle(''); pdfDoc.setAuthor(''); pdfDoc.setProducer('DocuFlow Studio');
+        return new Blob([await pdfDoc.save({ useObjectStreams: true })], { type: 'application/pdf' });
+      } else {
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const { jsPDF } = window.jspdf;
+        let out = null;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale });
+          const c = document.createElement('canvas');
+          c.width = vp.width; c.height = vp.height;
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          const w = c.width * 0.75, h = c.height * 0.75, orient = w > h ? 'l' : 'p';
+          if (!out) out = new jsPDF({ orientation: orient, unit: 'pt', format: [w, h] });
+          else out.addPage([w, h], orient);
+          out.addImage(c.toDataURL('image/jpeg', quality), 'JPEG', 0, 0, w, h, undefined, 'FAST');
+        }
+        return out.output('blob');
+      }
+    }
+
+    async function executeCompress() {
+      if (!State.activeFile) return showToast('まずPDFを読み込んでください', 'warning');
+      try {
+        showLoader('PDFを圧縮中...');
+        const mode = document.querySelector('input[name="compressMode"]:checked').value;
+        const q = Number(document.getElementById('compQuality').value) / 100;
+        const s = Number(document.getElementById('compScale').value);
+        const blob = await compressFile(State.activeFile, mode, q, s);
+
+        const before = State.activeFile.size, after = blob.size;
+        const ratio = ((before - after) / before * 100).toFixed(1);
+        document.getElementById('statBefore').textContent = formatBytes(before);
+        document.getElementById('statAfter').textContent = formatBytes(after);
+        document.getElementById('statRatio').textContent = ratio > 0 ? `-${ratio}%` : `+${Math.abs(ratio)}%`;
+        document.getElementById('compressStats').classList.remove('hidden');
+
+        downloadBlob(blob, `compressed_${State.activeFile.name}`);
+        showToast('圧縮が完了しました', 'success');
+      } catch (err) {
+        showToast('圧縮エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 4. 結合・分割
+    // =========================================================================
+    async function addMergeFiles(files) {
+      for (const f of files) {
+        if (f.type !== 'application/pdf') continue;
+        const pdf = await PDFLib.PDFDocument.load(await f.arrayBuffer());
+        State.mergeQueue.push({ file: f, pageCount: pdf.getPageCount() });
+      }
+      renderMergeQueue();
+    }
+
+    async function addActivePdfToMerge() {
+      if (!State.activeFile) return showToast('表示中のPDFがありません', 'warning');
+      await addMergeFiles([State.activeFile]);
+    }
+
+    function renderMergeQueue() {
+      const el = document.getElementById('mergeQueueList');
+      el.innerHTML = '';
+      State.mergeQueue.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs';
+        div.innerHTML = `
+          <span class="truncate text-zinc-200">${idx + 1}. ${item.file.name} <span class="text-zinc-500">(${item.pageCount}P)</span></span>
+          <div class="flex gap-1 shrink-0 ml-2">
+            <button onclick="moveMerge(${idx},-1)" class="text-zinc-400 hover:text-indigo-400"><i class="fa-solid fa-arrow-up"></i></button>
+            <button onclick="moveMerge(${idx},1)" class="text-zinc-400 hover:text-indigo-400"><i class="fa-solid fa-arrow-down"></i></button>
+            <button onclick="State.mergeQueue.splice(${idx},1);renderMergeQueue()" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-trash"></i></button>
+          </div>`;
+        el.appendChild(div);
+      });
+    }
+
+    function moveMerge(idx, dir) {
+      const t = idx + dir;
+      if (t < 0 || t >= State.mergeQueue.length) return;
+      [State.mergeQueue[idx], State.mergeQueue[t]] = [State.mergeQueue[t], State.mergeQueue[idx]];
+      renderMergeQueue();
+    }
+
+    async function executeMerge() {
+      if (!State.mergeQueue.length) return showToast('結合するPDFを追加してください', 'warning');
+      try {
+        showLoader('PDFを結合中...');
+        const merged = await PDFLib.PDFDocument.create();
+        for (const item of State.mergeQueue) {
+          const src = await PDFLib.PDFDocument.load(await item.file.arrayBuffer());
+          const pages = await merged.copyPages(src, src.getPageIndices());
+          pages.forEach(p => merged.addPage(p));
+        }
+        downloadBlob(new Blob([await merged.save()], { type: 'application/pdf' }), 'merged.pdf');
+        showToast('結合PDFを保存しました', 'success');
+      } catch (err) {
+        showToast('結合エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function toggleSplitRange() {
+      const mode = document.querySelector('input[name="splitMode"]:checked').value;
+      document.getElementById('splitRangeWrapper').classList.toggle('hidden', mode === 'each');
+    }
+
+    async function executeSplit() {
+      if (!State.activeFile) return showToast('まずPDFを読み込んでください', 'warning');
+      try {
+        showLoader('PDFを分割中...');
+        const src = await PDFLib.PDFDocument.load(await State.activeFile.arrayBuffer());
+        const total = src.getPageCount();
+        const mode = document.querySelector('input[name="splitMode"]:checked').value;
+
+        if (mode === 'range') {
+          const set = new Set();
+          document.getElementById('splitRangeInput').value.split(',').forEach(part => {
+            const p = part.trim();
+            if (p.includes('-')) {
+              const [s, e] = p.split('-').map(Number);
+              for (let i = Math.max(1, s); i <= Math.min(total, e); i++) set.add(i - 1);
+            } else {
+              const n = Number(p);
+              if (n >= 1 && n <= total) set.add(n - 1);
+            }
+          });
+          const indices = Array.from(set).sort((a, b) => a - b);
+          if (!indices.length) return showToast('有効なページ範囲を指定してください', 'warning');
+          const out = await PDFLib.PDFDocument.create();
+          (await out.copyPages(src, indices)).forEach(p => out.addPage(p));
+          downloadBlob(new Blob([await out.save()], { type: 'application/pdf' }), 'split_extracted.pdf');
+          showToast('指定範囲を抽出しました', 'success');
+        } else {
+          const zip = new JSZip();
+          for (let i = 0; i < total; i++) {
+            const single = await PDFLib.PDFDocument.create();
+            const [p] = await single.copyPages(src, [i]);
+            single.addPage(p);
+            zip.file(`page_${String(i + 1).padStart(3, '0')}.pdf`, await single.save());
+          }
+          downloadBlob(await zip.generateAsync({ type: 'blob' }), 'split_pages.zip');
+          showToast(`${total}ページをZIPで保存しました`, 'success');
+        }
+      } catch (err) {
+        showToast('分割エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 5. パスワード設定 (jsPDF Encryption)
+    // =========================================================================
+    async function protectFile(file, userPw, ownerPw, perms) {
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const { jsPDF } = window.jspdf;
+      let out = null;
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1.5 });
+        const c = document.createElement('canvas');
+        c.width = vp.width; c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        const w = c.width * 0.75, h = c.height * 0.75, orient = w > h ? 'l' : 'p';
+        if (!out) {
+          out = new jsPDF({
+            orientation: orient, unit: 'pt', format: [w, h],
+            encryption: { userPassword: userPw, ownerPassword: ownerPw || userPw + '_own', userPermissions: perms }
+          });
+        } else out.addPage([w, h], orient);
+        out.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, w, h);
+      }
+      return out.output('blob');
+    }
+
+    async function executeProtect() {
+      if (!State.activeFile) return showToast('まずPDFを読み込んでください', 'warning');
+      const userPw = document.getElementById('protectUserPw').value;
+      if (!userPw) return showToast('ユーザーパスワードを入力してください', 'warning');
+      const perms = [];
+      if (document.getElementById('permPrint').checked) perms.push('print');
+      if (document.getElementById('permCopy').checked) perms.push('copy');
+      if (document.getElementById('permModify').checked) perms.push('modify');
+      try {
+        showLoader('暗号化PDFを生成中...');
+        const blob = await protectFile(State.activeFile, userPw, document.getElementById('protectOwnerPw').value, perms);
+        downloadBlob(blob, `protected_${State.activeFile.name}`);
+        showToast('暗号化PDFを保存しました', 'success');
+      } catch (err) {
+        showToast('暗号化エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // 6. Excel / Word変換
+    // =========================================================================
+    async function extractExcelDataFromActivePdf() {
+      if (!State.activePdfDoc) return showToast('まずPDFを読み込んでください', 'warning');
+      try {
+        showLoader('表データを解析中...');
+        const lines = await extractTextLinesFromPdfDoc(State.activePdfDoc);
+        const rows = lines.map(l => l.split(/\s{2,}|\||\t|,/).map(c => c.trim()).filter(Boolean));
+        const tbody = document.getElementById('excelTableBody');
+        tbody.innerHTML = '';
+        const maxCols = Math.max(...rows.map(r => r.length), 3);
+        (rows.length ? rows : [['データなし']]).forEach(r => {
+          const tr = document.createElement('tr');
+          for (let c = 0; c < maxCols; c++) {
+            const td = document.createElement('td');
+            td.contentEditable = 'true';
+            td.className = 'px-3 py-2 border-r border-zinc-800 text-zinc-200 focus:bg-indigo-500/20 outline-none';
+            td.textContent = r[c] || '';
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        });
+        switchRightView('data');
+        showToast('Excelプレビューを生成しました', 'success');
+      } catch (err) {
+        showToast('解析エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function addExcelRow() {
+      const tbody = document.getElementById('excelTableBody');
+      const cols = tbody.rows[0]?.cells.length || 3;
+      const tr = document.createElement('tr');
+      for (let c = 0; c < cols; c++) {
+        const td = document.createElement('td');
+        td.contentEditable = 'true';
+        td.className = 'px-3 py-2 border-r border-zinc-800 text-zinc-200 focus:bg-indigo-500/20 outline-none';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+
+    function exportExcelFile() {
+      const tbody = document.getElementById('excelTableBody');
+      const data = Array.from(tbody.rows).map(tr => Array.from(tr.cells).map(td => td.textContent.trim()));
+      if (!data.length) return showToast('出力するデータがありません', 'warning');
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+      XLSX.writeFile(wb, 'converted_data.xlsx');
+      showToast('Excel (.xlsx) を保存しました', 'success');
+    }
+
+    async function exportWordFromText(text, filename) {
+      if (!text || !text.trim()) return showToast('テキストが空です', 'warning');
+      try {
+        showLoader('Word (.docx) を生成中...');
+        const paragraphs = [
+          new docx.Paragraph({ text: filename.replace(/\.docx$/i, ''), heading: docx.HeadingLevel.HEADING_1, spacing: { after: 200 } }),
+          ...text.split('\n').map(l => new docx.Paragraph({ children: [new docx.TextRun({ text: l, size: 22 })], spacing: { after: 100 } }))
+        ];
+        const doc = new docx.Document({ sections: [{ children: paragraphs }] });
+        downloadBlob(await docx.Packer.toBlob(doc), filename);
+        showToast(`${filename} を保存しました`, 'success');
+      } catch (err) {
+        showToast('Word生成エラー: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function exportWordFromActivePdf() {
+      if (!State.activePdfDoc) return showToast('まずPDFを読み込んでください', 'warning');
+      const lines = await extractTextLinesFromPdfDoc(State.activePdfDoc);
+      const title = document.getElementById('wordTitleInput').value || 'document';
+      await exportWordFromText(lines.join('\n'), `${title}.docx`);
+    }
+
+    // =========================================================================
+    // 7. 一括処理 (Batch)
+    // =========================================================================
+    function addBatchFiles(files) {
+      Array.from(files).forEach(f => {
+        if (f.type === 'application/pdf') State.batchQueue.push({ file: f, status: '待機中' });
+      });
+      renderBatchQueue();
+    }
+
+    function renderBatchQueue() {
+      const el = document.getElementById('batchQueueList');
+      el.innerHTML = '';
+      State.batchQueue.forEach(item => {
+        const color = item.status === '完了' ? 'text-emerald-400' : item.status === 'エラー' ? 'text-rose-400' : 'text-zinc-400';
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs';
+        div.innerHTML = `<span class="truncate text-zinc-200">${item.file.name}</span><span class="shrink-0 ml-2 font-semibold ${color}">${item.status}</span>`;
+        el.appendChild(div);
+      });
+    }
+
+    function clearBatchQueue() {
+      State.batchQueue = [];
+      renderBatchQueue();
+      document.getElementById('batchProgressArea').classList.add('hidden');
+    }
+
+    function toggleBatchPw() {
+      document.getElementById('batchPwArea').classList.toggle('hidden', document.getElementById('batchActionSelect').value !== 'protect');
+    }
+
+    async function executeBatch() {
+      if (!State.batchQueue.length) return showToast('ファイルを追加してください', 'warning');
+      const action = document.getElementById('batchActionSelect').value;
+      const area = document.getElementById('batchProgressArea');
+      const bar = document.getElementById('batchProgressBar');
+      const status = document.getElementById('batchStatusLabel');
+      const pct = document.getElementById('batchPercentLabel');
+      area.classList.remove('hidden');
+
+      if (action === 'merge') {
+        try {
+          const merged = await PDFLib.PDFDocument.create();
+          for (let i = 0; i < State.batchQueue.length; i++) {
+            const item = State.batchQueue[i];
+            const src = await PDFLib.PDFDocument.load(await item.file.arrayBuffer());
+            (await merged.copyPages(src, src.getPageIndices())).forEach(p => merged.addPage(p));
+            item.status = '完了';
+            const v = Math.round(((i + 1) / State.batchQueue.length) * 100);
+            bar.style.width = v + '%'; pct.textContent = v + '%';
+            renderBatchQueue();
+          }
+          downloadBlob(new Blob([await merged.save()], { type: 'application/pdf' }), 'batch_merged.pdf');
+          status.textContent = '一括結合が完了しました！';
+          showToast('一括結合PDFを保存しました', 'success');
+        } catch (err) {
+          showToast('一括結合エラー: ' + err.message, 'error');
+        }
+        return;
+      }
+
+      const zip = new JSZip();
+      for (let i = 0; i < State.batchQueue.length; i++) {
+        const item = State.batchQueue[i];
+        status.textContent = `処理中 (${i + 1}/${State.batchQueue.length}): ${item.file.name}`;
+        const base = item.file.name.replace(/\.pdf$/i, '');
+        try {
+          if (action === 'compress') {
+            zip.file(`${base}_comp.pdf`, await compressFile(item.file, 'image', 0.6, 1.1));
+          } else if (action === 'text') {
+            const pdf = await pdfjsLib.getDocument({ data: await item.file.arrayBuffer() }).promise;
+            const lines = await extractTextLinesFromPdfDoc(pdf);
+            zip.file(`${base}.txt`, lines.join('\n'));
+          } else if (action === 'protect') {
+            const pw = document.getElementById('batchPasswordInput').value || '1234';
+            zip.file(`${base}_protected.pdf`, await protectFile(item.file, pw, pw + '_own', ['print']));
+          }
+          item.status = '完了';
+        } catch (err) {
+          item.status = 'エラー';
+        }
+        const v = Math.round(((i + 1) / State.batchQueue.length) * 100);
+        bar.style.width = v + '%'; pct.textContent = v + '%';
+        renderBatchQueue();
+      }
+      status.textContent = 'ZIPを作成中...';
+      downloadBlob(await zip.generateAsync({ type: 'blob' }), `docuflow_batch_${action}.zip`);
+      status.textContent = '一括処理が完了しました！';
+      showToast('一括処理が完了し、ZIPを保存しました', 'success');
+    }
+
+    // =========================================================================
+    // 初期化 & ドラッグ＆ドロップ設定
+    // =========================================================================
+    function bindDrop(id, cb) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('drop-active'); }));
+      ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('drop-active'); }));
+      el.addEventListener('drop', e => { if (e.dataTransfer.files.length) cb(e.dataTransfer.files); });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.tool-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTool(btn.dataset.tool));
+      });
+      switchTool('edit');
+
+      document.getElementById('overlayTextInput').addEventListener('input', updateOverlayInteractionUI);
+      document.getElementById('mainPdfInput').addEventListener('change', e => e.target.files[0] && loadMainPdf(e.target.files[0]));
+      document.getElementById('mergeAddInput').addEventListener('change', e => addMergeFiles(Array.from(e.target.files)));
+      document.getElementById('batchFileInput').addEventListener('change', e => addBatchFiles(e.target.files));
+
+      bindDrop('mainDropZone', files => loadMainPdf(files[0]));
+      bindDrop('rightViewerContainer', files => loadMainPdf(files[0]));
+      bindDrop('batchDropZone', files => addBatchFiles(files));
+    });
+  </script>
+</body>
+</html>
