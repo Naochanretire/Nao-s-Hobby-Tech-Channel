@@ -85,15 +85,18 @@ button[data-c=toggle]{--a:#b4dcee;--b:#6ea6c2;--s:#28495c;color:#0b1c27;text-sha
 #list li.on{background:linear-gradient(#a9d3e8,#6b9fbc);color:#08161f;text-shadow:none}
 #list li.group{background:linear-gradient(#31556e,#213a4d);color:#e3f2fa}
 input[type=range],input[type=checkbox],.band:nth-of-type(n) input{accent-color:#7fb6d1}
+li small{display:block;opacity:.7;font-size:.85em}li.group.d1{background:#1d2d3b!important;position:static}#info{width:100%;margin:0;opacity:.8;font-size:.9em}
+#list li[hidden]{display:none}
+#list li,#list li.group{position:static;box-shadow:none;text-shadow:none}
 </style><body>
 <h1 id="title"><img alt="" src="data:image/png;base64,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">NAO MUSIC PLAYER</h1>
 <header><button data-c="files">🎵 ファイルを開く</button><button data-c="folder">📁 フォルダを開く</button><button data-c="drive" hidden>Driveから一覧取得</button>
-<label>表示 <select id="view"><option value="">全曲</option><option value="album">アルバム別</option><option value="artist">アーティスト別</option></select></label>
+<label>表示 <select id="view"><option value="tree" selected>アーティスト→アルバム→曲</option><option value="">全曲</option><option value="album">アルバム別</option><option value="artist">アーティスト別</option></select></label>
 <select id="dev" aria-label="出力先"></select><button data-c="devices">🔄 出力先を更新</button><label>文字 <select id="font"><option value="11">小</option><option value="13" selected>標準</option><option value="15">大</option><option value="17">特大</option></select></label><label><input type="checkbox" id="artopt" checked> 画像を表示</label><label><input type="checkbox" id="tagopt"> 曲情報を読む</label><button data-c="cancel">✋ 読込を中止</button><button data-c="panel">⚙️ ASIO設定</button><button id="clear">🗑️ 一覧を消去</button><button id="eqbtn">🎚 イコライザー</button><button id="help">📖 取扱説明書</button></header>
 <section id="eq" hidden aria-label="イコライザー"><label><input type="checkbox" id="eqon" checked> EQ ON</label>
 <select id="preset" aria-label="プリセット"><option value="">プリセット</option><option value="0,0,0,0,0,0,0,0,0,0">フラット</option><option value="6,5,4,2,0,0,0,0,0,0">低音強調</option><option value="5,3,1,-1,-2,-1,1,3,4,5">ロック</option><option value="-1,0,2,4,4,3,1,0,-1,-1">ポップ</option><option value="3,2,1,2,-1,-1,0,1,2,3">ジャズ</option><option value="-3,-2,-1,1,3,4,4,3,1,0">ボーカル</option></select></section>
 <ul id="list"><li>「ファイルを開く」か「フォルダを開く」で曲を追加してください</li></ul>
-<footer><img id="cover" alt="ジャケット画像" hidden><p id="now">曲が選ばれていません</p>
+<footer><p id="info"></p><img id="cover" alt="ジャケット画像" hidden><p id="now">曲が選ばれていません</p>
 <button id="prev">⏮ 前の曲</button><button data-c="toggle">⏯ 再生／一時停止</button><button data-c="stop">⏹ 停止</button><button id="next">⏭ 次の曲</button>
 <span id="time">0:00 / 0:00</span><input id="seek" type="range" min="0" value="0" aria-label="再生位置"><label>🔊 音量 <input id="volume" type="range" max="100" value="80"></label><p id="status"></p></footer>
 <dialog id="manual"><h2>取扱説明書</h2>
@@ -101,6 +104,7 @@ input[type=range],input[type=checkbox],.band:nth-of-type(n) input{accent-color:#
 <p>ファイルを移動・削除すると再生できません。「一覧を消去」してから追加し直してください（MP3本体は消えません）。フォルダに後で増えた曲は、もう一度「フォルダを開く」で追加します。</p>
 <h3>② 再生する</h3><p>出力先を選び、曲名をクリックします。下の欄で再生／一時停止、停止、前後の曲、再生位置、音量を操作できます。</p>
 <h3>③ まとめて表示する</h3><p>「表示」で全曲／アルバム別／アーティスト別を切り替えます。見出しをクリックすると開閉します。</p>
+<h3>詳しい情報と階層表示</h3><p>「表示」の「アーティスト→アルバム→曲」で3段に分けて表示します。曲の下に、年・ジャンル・再生時間・ビットレート・周波数・容量を出します。再生中の曲の情報は下の欄に表示します。全曲の情報を出すには「曲情報を読む」にチェックを入れます。タグがない場合は、フォルダ名をアーティスト名・アルバム名の代わりにします。</p>
 <h3>④ ジャケット画像</h3><p>「画像を表示」のチェックを外すと、画像を読み込みません（曲が多いときや動作が重いときに便利です）。この設定は記憶されます。チェックがある場合は、MP3に埋め込まれた画像を表示します。なければ曲と同じフォルダの cover.jpg または folder.jpg（png可）を使います。Driveから直接取得した曲は、一度再生した後に表示されます。</p>
 <h3>⑤ Google Drive</h3><p>パソコン版Google Driveを入れ、「フォルダを開く」でGドライブ内のフォルダを選びます。APIキーの登録は不要です。</p>
 <h3>⑥ 出力方式</h3><p>WASAPI共有：通常はこちら。WASAPI排他：他のアプリの音は出ません。DirectSound：互換性重視。ASIO：機器メーカーのドライバーが必要です。</p>
@@ -116,7 +120,7 @@ input[type=range],input[type=checkbox],.band:nth-of-type(n) input{accent-color:#
 if(!window.chrome?.webview){(()=>{
 const L=[],emit=data=>setTimeout(()=>L.forEach(f=>f({data})),0),status=text=>emit({type:"status",text});
 window.chrome=window.chrome||{};chrome.webview={addEventListener:(_,f)=>L.push(f),postMessage:s=>handle(JSON.parse(s)).catch(e=>status("エラー: "+e.message))};
-const opt={art:true,tags:false,font:"13",eq:"1,0,0,0,0,0,0,0,0,0,0",...JSON.parse(localStorage.getItem("nao")||"{}")};
+const opt={art:true,tags2:false,font:"13",eq:"1,0,0,0,0,0,0,0,0,0,0",...JSON.parse(localStorage.getItem("nao")||"{}")};
 const save=()=>localStorage.setItem("nao",JSON.stringify(opt));
 const db=new Promise((ok,ng)=>{const r=indexedDB.open("nao",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
 const idb=async v=>{const s=(await db).transaction("s",v?"readwrite":"readonly").objectStore("s");return new Promise(ok=>{const r=v?s.put(v,"lib"):s.get("lib");r.onsuccess=()=>ok(r.result)})};
@@ -125,7 +129,7 @@ const list=()=>emit({type:"tracks",items:lib.map(({handle,root,...t})=>t)});
 const find=src=>lib.find(t=>t.src==src);
 async function file(t,ask){if(await t.root.queryPermission()!="granted"&&(!ask||await t.root.requestPermission()!="granted"))throw new Error("ファイルの読み取りが許可されていません");return t.handle.getFile()}
 async function id3(f){
- const t={title:"",artist:"",album:"",no:0},h=new Uint8Array(await f.slice(0,10).arrayBuffer());
+ const t={title:"",artist:"",album:"",no:0,year:"",genre:"",size:f.size},h=new Uint8Array(await f.slice(0,10).arrayBuffer());
  if(String.fromCharCode(...h.slice(0,3))!="ID3")return t;
  const syn=(b,i)=>b[i]<<21|b[i+1]<<14|b[i+2]<<7|b[i+3],num=(b,i,n)=>b.slice(i,i+n).reduce((v,x)=>v*256+x,0);
  const v=h[3],b=new Uint8Array(await f.slice(10,10+Math.min(syn(h,6),5e6)).arrayBuffer()),H=v==2?6:10;
@@ -133,13 +137,19 @@ async function id3(f){
  while(p+H<=b.length&&b[p]){
   const id=String.fromCharCode(...b.slice(p,p+(v==2?3:4))),n=v==2?num(b,p+3,3):v==4?syn(b,p+4):num(b,p+4,4),d=b.slice(p+H,p+H+n);p+=H+n;if(n<=0)break;
   if(id=="APIC"||id=="PIC"){for(let i=0;i<Math.min(d.length,1024);i++)if((d[i]==255&&d[i+1]==216&&d[i+2]==255)||(d[i]==137&&d[i+1]==80&&d[i+2]==78)){t.pic=new Blob([d.slice(i)],{type:d[i]==255?"image/jpeg":"image/png"});break}continue}
-  const k={TIT2:"title",TT2:"title",TPE1:"artist",TP1:"artist",TALB:"album",TAL:"album",TRCK:"no",TRK:"no"}[id];if(!k)continue;
+  const k={TIT2:"title",TT2:"title",TPE1:"artist",TP1:"artist",TALB:"album",TAL:"album",TRCK:"no",TRK:"no",TYER:"year",TDRC:"year",TYE:"year",TCON:"genre",TCO:"genre"}[id];if(!k)continue;
   const enc=d[0]==0?"shift_jis":d[0]==3?"utf-8":(d[0]==2||d[1]==254)?"utf-16be":"utf-16le";
   const s=new TextDecoder(enc).decode(d.slice(1)).split("\0")[0].trim();t[k]=k=="no"?parseInt(s)||0:s}
- return t}
+ await mpeg(f,h,t);return t}
+async function mpeg(f,h,t){const start=10+(h[6]<<21|h[7]<<14|h[8]<<7|h[9]),b=new Uint8Array(await f.slice(start,start+8192).arrayBuffer());
+ for(let i=0;i+200<b.length;i++){if(b[i]!=255||(b[i+1]&230)!=226)continue;const v=b[i+1]>>3&3,br=b[i+2]>>4,sr=b[i+2]>>2&3;if(v==1||!br||br==15||sr==3)continue;
+  t.kbps=(v==3?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[br];t.hz=[44100,48000,32000][sr]/(v==3?1:v==2?2:4);
+  const mono=b[i+3]>>6==3,x=i+4+(v==3?(mono?17:32):(mono?9:17)),tag=String.fromCharCode(...b.slice(x,x+4));
+  if((tag=="Xing"||tag=="Info")&&b[x+7]&1){t.len=Math.floor((b[x+8]*16777216+b[x+9]*65536+b[x+10]*256+b[x+11])*(v==3?1152:576)/t.hz);if(tag=="Xing"&&t.len)t.kbps=Math.round((f.size-start)*8/t.len/1000)}
+  else t.len=Math.floor((f.size-start-i)*8/(t.kbps*1000));break}}
 async function add(found){
  const map=new Map(lib.map(t=>[t.src,t]));found.forEach(t=>map.set(t.src,{...map.get(t.src),...t}));lib=[...map.values()];await idb(lib);list();
- if(!opt.tags)return;const run=cancel;let n=0;
+ if(!opt.tags2)return;const run=cancel;let n=0;
  for(const x of found){if(run!=cancel)break;const t=find(x.src);try{const{pic,...tag}=await id3(await file(t));Object.assign(t,tag)}catch(e){}if(++n%20==0)status("曲情報を読み込み中… "+n+" / "+found.length)}
  await idb(lib);list();status(lib.length+"曲")}
 async function walk(dir,path,root,out,run){for await(const e of dir.values()){if(run!=cancel)return;
@@ -153,18 +163,18 @@ const data=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result
 audio.volume=.8;audio.onended=()=>emit({type:"ended"});audio.onerror=()=>status("エラー: この曲は再生できません");
 setInterval(()=>{if(audio.src)emit({type:"pos",pos:audio.currentTime,len:audio.duration||0,playing:!audio.paused})},300);
 async function handle(m){switch(m.cmd){
- case"library":lib=await idb()||[];emit({type:"opt",...opt,drive:false});list();break;
+ case"library":lib=await idb()||[];emit({type:"opt",...opt,tags:!!opt.tags2,drive:false});list();break;
  case"devices":emit({type:"devices",items:[{api:"ブラウザ",name:"既定の出力",id:""}]});break;
  case"files":{const hs=await showOpenFilePicker({multiple:true,types:[{description:"MP3",accept:{"audio/mpeg":[".mp3"]}}]});await add(hs.map(h=>({name:h.name,src:h.name,kind:"local",handle:h,root:h})));break}
  case"folder":{const d=await showDirectoryPicker(),out=[],run=++cancel;await walk(d,d.name,d,out,run);if(run==cancel){out.sort((a,b)=>a.src.localeCompare(b.src,"ja",{numeric:true}));await add(out)}break}
  case"play":{const me=++seq;audio.pause();graph();ctx.resume();const f=await file(find(m.src),true);if(me!=seq)return;
-  URL.revokeObjectURL(url);audio.src=url=URL.createObjectURL(f);await audio.play();status("再生中（ブラウザ）");break}
+  URL.revokeObjectURL(url);audio.src=url=URL.createObjectURL(f);await audio.play();status("再生中（ブラウザ）");const{pic,...d}=await id3(f);emit({type:"info",src:m.src,...d});break}
  case"toggle":if(audio.src)audio.paused?audio.play():audio.pause();break;
  case"stop":seq++;audio.pause();audio.removeAttribute("src");emit({type:"pos",pos:0,len:0});break;
  case"seek":audio.currentTime=+m.v;break; case"volume":audio.volume=m.v/100;break;
  case"art":{let d="";try{const{pic}=await id3(await file(find(m.src)));if(pic)d=await data(pic)}catch(e){}emit({type:"art",src:m.src,data:d});break}
  case"eq":opt.eq=m.v;save();eq();break; case"font":opt.font=m.v;save();break;
- case"artopt":opt.art=m.v=="1";save();break; case"tagopt":opt.tags=m.v=="1";if(!opt.tags)cancel++;save();break;
+ case"artopt":opt.art=m.v=="1";save();break; case"tagopt":opt.tags2=m.v=="1";save();if(!opt.tags2){cancel++;break}await add(lib.filter(t=>!t.size));break;
  case"cancel":cancel++;status("読み込みを中止しました");break;
  case"clear":cancel++;lib=[];await idb(lib);break}}
 document.addEventListener("DOMContentLoaded",()=>{});
@@ -180,20 +190,33 @@ const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){seen
 function art(t,img){if(!$("artopt").checked){img.hidden=true;return}const k=t.src;img.dataset.src=k;const d=arts.get(k);img.hidden=!d;if(d)img.src=d;else if(d===undefined){if(!imgs.has(k)){imgs.set(k,[]);send("art",{src:k,kind:t.kind})}imgs.get(k).push(img)}}
 const label=t=>(t.title||t.name)+(t.artist?"　／　"+t.artist:"");
 function row(text,fn){const li=document.createElement("li");li.textContent=text;li.tabIndex=0;li.onclick=fn;li.onkeydown=e=>{if(e.key=="Enter")fn()};return li}
+const collator=new Intl.Collator("ja",{numeric:true});
 function render(){
- const key=$("view").value, playing=tracks[cur], unknown=key=="album"?"アルバム不明":"アーティスト不明";
- const folder=t=>t.kind=="local"?t.src.split("\\").slice(-2,-1)[0]:"";
- const name=t=>key?(t[key]||(key=="album"&&folder(t))||unknown):"", cmp=(a,b)=>a.localeCompare(b,"ja",{numeric:true});
- tracks=[...original]; if(key)tracks.sort((a,b)=>cmp(name(a),name(b))||cmp(a.album,b.album)||a.no-b.no||cmp(a.name,b.name));
- cur=tracks.indexOf(playing); rows=[]; const out=[]; let last=null, members=[];
- seen.disconnect(); const count=new Map(); tracks.forEach(t=>count.set(name(t),(count.get(name(t))||0)+1));
- tracks.forEach((t,i)=>{
-  if(key&&name(t)!==last){last=name(t);const n=count.get(last), mine=members=[];
-   const head=row("▼ "+last+"（"+n+"曲）",()=>{const hide=!mine[0].hidden;mine.forEach(e=>e.hidden=hide);head.lastChild.textContent=(hide?"▶ ":"▼ ")+head.lastChild.textContent.slice(2)});
-   head.className="group";if(key=="album"&&$("artopt").checked){const im=document.createElement("img");im.alt="";im.hidden=true;head.prepend(im);head.load=()=>art(t,im);seen.observe(head)}out.push(head)}
-  const li=row(label(t),()=>play(i)); if(i==cur)li.className="on"; rows.push(li);members.push(li);out.push(li)});
+ const view=$("view").value, playing=tracks[cur], cmp=collator.compare;
+ const dir=(t,n)=>t.kind=="local"?t.src.split("\\").slice(-n-1,-n)[0]||"":"";
+ const memo=fn=>{const m=new Map();return t=>{let v=m.get(t);if(v===undefined)m.set(t,v=fn(t));return v}};
+ const artist=memo(t=>t.artist||dir(t,2)||"アーティスト不明"), album=memo(t=>t.album||dir(t,1)||"アルバム不明");
+ const levels=view=="tree"?[artist,album]:view=="artist"?[artist]:view=="album"?[album]:[];
+ tracks=[...original];
+ if(levels.length)tracks.sort((a,b)=>{for(const f of levels){const c=cmp(f(a),f(b));if(c)return c}return (view=="artist"?cmp(album(a),album(b)):0)||(a.no||0)-(b.no||0)||cmp(a.name,b.name)});
+ cur=tracks.indexOf(playing); rows=[]; seen.disconnect(); const out=[];
+ function build(items,depth,hidden){
+  if(depth==levels.length){for(const [t,i] of items){const li=row("",()=>play(i));li.className="song"+(i==cur?" on":"");li.style.paddingLeft=(16+depth*18)+"px";fill(li,t);rows[i]=li;out.push(li);hidden.push(li)}return}
+  const groups=new Map();for(const x of items){const k=levels[depth](x[0]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)}
+  for(const [k,list] of groups){
+   const isAlbum=levels[depth]===album, sec=list.reduce((n,x)=>n+(x[0].len||0),0), year=isAlbum?list[0][0].year:"";
+   const extra=[levels[depth]===artist&&view=="tree"?new Set(list.map(x=>album(x[0]))).size+"アルバム":"",list.length+"曲",sec?fmt(sec):"",year||""].filter(Boolean).join("・");
+   const mine=[],text=document.createElement("span");text.textContent="▼ "+(isAlbum?"💿 ":"🎤 ")+k+"（"+extra+"）";
+   const head=row("",()=>{const hide=head.dataset.closed!="1";head.dataset.closed=hide?"1":"";mine.forEach(e=>e.hidden=hide);text.textContent=(hide?"▶":"▼")+text.textContent.slice(1)});
+   head.className="group d"+depth;head.style.paddingLeft=(16+depth*18)+"px";head.append(text);
+   if(isAlbum&&$("artopt").checked){const im=document.createElement("img");im.alt="";im.hidden=true;head.prepend(im);head.load=()=>art(list[0][0],im);seen.observe(head)}
+   out.push(head);hidden.push(head);const before=out.length;build(list,depth+1,mine);hidden.push(...mine)}
+ }
+ build(tracks.map((t,i)=>[t,i]),0,[]);
  $("list").replaceChildren(...out);
 }
+const detail=t=>[t.artist,t.album,t.year,t.genre,t.len?fmt(t.len):"",t.kbps?t.kbps+"kbps":"",t.hz?t.hz/1000+"kHz":"",t.size?(t.size/1048576).toFixed(1)+"MB":""].filter(Boolean).join("　|　");
+function fill(li,t){li.textContent=(t.no?String(t.no).padStart(2,"0")+". ":"")+(t.title||t.name);const s=document.createElement("small");s.textContent=detail(t);li.append(s)}
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 function play(i){ if(i<0||i>=tracks.length)return; const d=devices[$("dev").value]; if(!d){$("status").textContent="出力先がありません";return}
  cur=i; rows.forEach((e,n)=>e.className=n==i?"on":""); $("now").textContent=label(tracks[i]); art(tracks[i],$("cover"));
@@ -210,6 +233,7 @@ chrome.webview.addEventListener("message",({data:m})=>{
  if(m.type=="tracks"){const now=tracks[cur];original=m.items;tracks=now?original.filter(t=>t.src==now.src):[];cur=tracks.length?0:-1;if(now&&cur<0)send("stop");render();$("status").textContent=original.length+"曲";if(!original.length)$("list").replaceChildren(row("「ファイルを開く」か「フォルダを開く」で曲を追加してください",()=>{}))}
  if(m.type=="art"){arts.set(m.src,m.data);(imgs.get(m.src)||[]).forEach(i=>{if(i.dataset.src==m.src&&m.data){i.src=m.data;i.hidden=false}});imgs.delete(m.src)}
  if(m.type=="status"&&m.text.startsWith("再生中")){const t=tracks[cur];if(t&&!arts.get(t.src)){arts.delete(t.src);art(t,$("cover"))}}
+ if(m.type=="info"){const {type,src,...d}=m;const i=tracks.findIndex(t=>t.src==src);if(i>=0){Object.assign(tracks[i],d);if(rows[i])fill(rows[i],tracks[i]);if(i==cur){$("now").textContent=label(tracks[i]);$("info").textContent=detail(tracks[i])}}}
  if(m.type=="status")$("status").textContent=m.text;
  if(m.type=="pos"){$("time").textContent=fmt(m.pos)+" / "+fmt(m.len);$("seek").max=m.len;if(!drag)$("seek").value=m.pos}
  if(m.type=="ended")play(cur+1);
