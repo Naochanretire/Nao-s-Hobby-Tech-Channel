@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "asOf": "2027-01-01",
-  "updatedAt": "2026-12-31T22:42:27+00:00",
+  "asOf": "2027-01-02",
+  "updatedAt": "2027-01-01T22:40:34+00:00",
   "source": "Yahoo Finance Chart API",
   "successCount": 40,
   "totalCount": 40,
@@ -12,7 +12,7 @@
       "ok": true,
       "price": 34.52,
       "yieldPct": 3.06,
-      "cagrPct": 9.69,
+      "cagrPct": 8.77,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -22,7 +22,7 @@
       "ok": true,
       "price": 158.82,
       "yieldPct": 1.72,
-      "cagrPct": 2.15,
+      "cagrPct": 1.95,
       "freq": "年3回",
       "isMonthly": false
     },
@@ -32,7 +32,7 @@
       "ok": true,
       "price": 30.16,
       "yieldPct": 3.02,
-      "cagrPct": 5.38,
+      "cagrPct": 4.88,
       "freq": "年8回",
       "isMonthly": false
     },
@@ -42,7 +42,7 @@
       "ok": true,
       "price": 46.89,
       "yieldPct": 4.62,
-      "cagrPct": 3.65,
+      "cagrPct": 3.31,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -52,7 +52,7 @@
       "ok": true,
       "price": 240.95,
       "yieldPct": 1.59,
-      "cagrPct": 7.69,
+      "cagrPct": 6.97,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -62,7 +62,7 @@
       "ok": true,
       "price": 78.27,
       "yieldPct": 2.01,
-      "cagrPct": 12.21,
+      "cagrPct": 11.04,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -72,7 +72,7 @@
       "ok": true,
       "price": 151.42,
       "yieldPct": 3.78,
-      "cagrPct": 7.81,
+      "cagrPct": 7.08,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -82,7 +82,7 @@
       "ok": true,
       "price": 157.13,
       "yieldPct": 2.49,
-      "cagrPct": 3.29,
+      "cagrPct": 2.98,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -92,7 +92,7 @@
       "ok": true,
       "price": 57.86,
       "yieldPct": 2.2,
-      "cagrPct": 8.27,
+      "cagrPct": 7.49,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -102,7 +102,7 @@
       "ok": true,
       "price": 96.47,
       "yieldPct": 3.88,
-      "cagrPct": 10.69,
+      "cagrPct": 9.67,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -112,7 +112,7 @@
       "ok": true,
       "price": 35.48,
       "yieldPct": 2.24,
-      "cagrPct": 0.68,
+      "cagrPct": 0.62,
       "freq": "毎月(年10回)",
       "isMonthly": true
     },
@@ -122,7 +122,7 @@
       "ok": true,
       "price": 113.18,
       "yieldPct": 2.85,
-      "cagrPct": 3.96,
+      "cagrPct": 3.59,
       "freq": "毎月(年10回)",
       "isMonthly": true
     },
@@ -131,8 +131,8 @@
       "ticker": "JEPI",
       "ok": true,
       "price": 55.87,
-      "yieldPct": 8.24,
-      "cagrPct": 6.08,
+      "yieldPct": 8.31,
+      "cagrPct": 5.32,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -141,8 +141,8 @@
       "ticker": "JEPQ",
       "ok": true,
       "price": 54.04,
-      "yieldPct": 13.02,
-      "cagrPct": 16.26,
+      "yieldPct": 13.3,
+      "cagrPct": 13.29,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -152,7 +152,7 @@
       "ok": true,
       "price": 16.45,
       "yieldPct": 15.7,
-      "cagrPct": 4.45,
+      "cagrPct": 4.04,
       "freq": "毎月(年13回)",
       "isMonthly": true
     },
@@ -162,7 +162,7 @@
       "ok": true,
       "price": 38.5,
       "yieldPct": 11.12,
-      "cagrPct": 11.26,
+      "cagrPct": 10.19,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -172,7 +172,7 @@
       "ok": true,
       "price": 15.01,
       "yieldPct": 12.32,
-      "cagrPct": 1.7,
+      "cagrPct": 1.49,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -182,7 +182,7 @@
       "ok": true,
       "price": 18.4,
       "yieldPct": 6.34,
-      "cagrPct": -1.66,
+      "cagrPct": -1.51,
       "freq": "毎月(年11回)",
       "isMonthly": true
     },
@@ -192,7 +192,7 @@
       "ok": true,
       "price": 20.57,
       "yieldPct": 9.92,
-      "cagrPct": -7.31,
+      "cagrPct": -6.66,
       "freq": "毎月(年11回)",
       "isMonthly": true
     },
@@ -202,7 +202,7 @@
       "ok": true,
       "price": 94.81,
       "yieldPct": 3.59,
-      "cagrPct": -1.55,
+      "cagrPct": -1.41,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -212,7 +212,7 @@
       "ok": true,
       "price": 19.1,
       "yieldPct": 11.7,
-      "cagrPct": -2.61,
+      "cagrPct": -2.38,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -232,7 +232,7 @@
       "ok": true,
       "price": 27.36,
       "yieldPct": 6.39,
-      "cagrPct": -2.18,
+      "cagrPct": -1.98,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -242,7 +242,7 @@
       "ok": true,
       "price": 75.58,
       "yieldPct": 6.29,
-      "cagrPct": 0.41,
+      "cagrPct": 0.37,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -252,7 +252,7 @@
       "ok": true,
       "price": 94.44,
       "yieldPct": 4.26,
-      "cagrPct": 4.51,
+      "cagrPct": 4.1,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -262,7 +262,7 @@
       "ok": true,
       "price": 70.1,
       "yieldPct": 3.88,
-      "cagrPct": 2.98,
+      "cagrPct": 2.7,
       "freq": "毎月(年11回)",
       "isMonthly": true
     },
@@ -272,7 +272,7 @@
       "ok": true,
       "price": 77.79,
       "yieldPct": 5.01,
-      "cagrPct": 2.31,
+      "cagrPct": 2.1,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -282,7 +282,7 @@
       "ok": true,
       "price": 88.62,
       "yieldPct": 5.22,
-      "cagrPct": -1.4,
+      "cagrPct": -1.27,
       "freq": "毎月(年11回)",
       "isMonthly": true
     },
@@ -292,7 +292,7 @@
       "ok": true,
       "price": 1231.0,
       "yieldPct": 10.64,
-      "cagrPct": 8.7,
+      "cagrPct": 6.46,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -302,7 +302,7 @@
       "ok": true,
       "price": 1129.0,
       "yieldPct": 9.03,
-      "cagrPct": 4.65,
+      "cagrPct": 3.47,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -312,7 +312,7 @@
       "ok": true,
       "price": 903.0,
       "yieldPct": 6.31,
-      "cagrPct": 3.11,
+      "cagrPct": 2.32,
       "freq": "毎月(年12回)",
       "isMonthly": true
     },
@@ -322,7 +322,7 @@
       "ok": true,
       "price": 3622.0,
       "yieldPct": 2.87,
-      "cagrPct": 13.71,
+      "cagrPct": 12.25,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -332,7 +332,7 @@
       "ok": true,
       "price": 59740.0,
       "yieldPct": 2.74,
-      "cagrPct": 11.92,
+      "cagrPct": 10.78,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -342,7 +342,7 @@
       "ok": true,
       "price": 3675.0,
       "yieldPct": 4.38,
-      "cagrPct": 14.45,
+      "cagrPct": 11.9,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -352,7 +352,7 @@
       "ok": true,
       "price": 2398.0,
       "yieldPct": 2.38,
-      "cagrPct": 23.51,
+      "cagrPct": 20.29,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -362,7 +362,7 @@
       "ok": true,
       "price": 4470.0,
       "yieldPct": 3.04,
-      "cagrPct": 13.1,
+      "cagrPct": 11.84,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -372,7 +372,7 @@
       "ok": true,
       "price": 43700.0,
       "yieldPct": 3.27,
-      "cagrPct": 16.39,
+      "cagrPct": 14.44,
       "freq": "年2回",
       "isMonthly": false
     },
@@ -382,7 +382,7 @@
       "ok": true,
       "price": 1909.0,
       "yieldPct": 4.88,
-      "cagrPct": 5.49,
+      "cagrPct": 4.98,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -392,7 +392,7 @@
       "ok": true,
       "price": 1829.0,
       "yieldPct": 4.92,
-      "cagrPct": 8.5,
+      "cagrPct": 7.62,
       "freq": "年4回",
       "isMonthly": false
     },
@@ -402,7 +402,7 @@
       "ok": true,
       "price": 1831.0,
       "yieldPct": 4.76,
-      "cagrPct": 6.58,
+      "cagrPct": 5.61,
       "freq": "年4回",
       "isMonthly": false
     }
