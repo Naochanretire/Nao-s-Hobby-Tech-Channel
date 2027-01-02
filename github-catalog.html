@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub Tool Catalog & Update Checker</title>
+<style>
+:root{--bg:#0d1321;--panel:#151f33;--panel2:#1b2941;--line:#2c3b55;--text:#edf3ff;--muted:#a7b6ce;--accent:#73d6b0;--accent2:#83aaff;--warn:#f0c674;--danger:#ff8e8e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#111d32 60%,#14243a);color:var(--text);font:14px/1.55 "Segoe UI",Meiryo,sans-serif}
+header{padding:18px max(18px,calc((100% - 1280px)/2));border-bottom:1px solid var(--line);background:#101a2bdc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:0;font-size:21px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1280px;margin:18px auto;padding:0 16px 40px;display:grid;grid-template-columns:300px 1fr;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 12px 30px #0003}
+h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:14px 0 6px;color:#dce8ff}
+label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
+input,select{width:100%;border:1px solid var(--line);border-radius:8px;background:#0e1829;color:var(--text);padding:8px 10px;font:inherit}
+button{border:0;border-radius:8px;padding:8px 12px;background:var(--accent);color:#092017;font-weight:700;cursor:pointer}
+button.secondary{background:#2b3c59;color:var(--text);border:1px solid #405574}
+button.accent2{background:var(--accent2);color:#09152b}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.status{padding:8px 10px;border-radius:8px;background:#101a2b;color:var(--muted);font-size:12px;margin-top:10px;white-space:pre-wrap}
+.status.ok{color:#a5f0cb}.status.err{color:#ffaaaa}
+.notice{border-left:3px solid #e7bd68;background:#2a261c;padding:9px 11px;border-radius:7px;color:#f5dfb4;font-size:11px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#0e1829;border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat .num{font-size:20px;font-weight:700;color:var(--accent)}
+.stat .lbl{font-size:11px;color:var(--muted)}
+.card{background:#0e1829;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:5px}
+.card-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.card a{color:#9fc1ff;text-decoration:none;font-weight:700}.card a:hover{text-decoration:underline}
+.meta{font-size:11px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;background:#1d2e4a;color:#b8d0ff;margin-right:6px}
+.badge.html{background:#184735;color:#9ef5cf}
+.badge.pages{background:#4f3c16;color:#ffd98a}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;font-size:12px}
+.links a{background:#1b2941;border:1px solid #354a6b;padding:4px 9px;border-radius:6px;font-weight:600;color:#dce8ff}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.toolbar input{flex:1;min-width:180px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tab{background:#1b2941;color:var(--muted);border:1px solid transparent}
+.tab.active{background:var(--accent);color:#092017}
+.title{font-size:16px;font-weight:700;color:#a5f0cb;overflow-wrap:anywhere}
+.path{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.tool-head{display:flex;gap:12px;align-items:center}
+.tool-icon{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#2563eb,#0ea5e9)}
+.tool-text{min-width:0}
+.tool-text .title{color:var(--text);font-size:18px}
+.desc{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+dialog{width:min(720px,calc(100% - 24px));max-height:85vh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text)}
+dialog::backdrop{background:#000a}
+.man-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.man-head h2{margin:0;font-size:18px}
+.man-body{padding:6px 20px 20px;font-size:15px;line-height:1.75}
+.man-body h3{font-size:16px;color:var(--accent);margin:18px 0 6px}
+.man-body ol,.man-body ul{margin:0;padding-left:22px}
+.links a.edit{background:var(--warn);border-color:var(--warn);color:#201800}
+.hidden{display:none!important}
+@media(max-width:860px){main{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>📦 GitHub Tool Catalog & Update Checker</h1>
+    <p>公開リポジトリのHTMLツール一覧・更新日時・コミット履歴をGitHub REST APIで自動取得（APIキー不要）</p>
+  </div>
+  <div class="actions" style="margin:0">
+    <button id="openManualBtn" type="button">📖 取扱説明書</button>
+    <button id="exportJsonBtn" class="secondary" disabled>JSON保存</button>
+    <button id="exportCsvBtn" class="accent2" disabled>CSV保存</button>
+  </div>
+</header>
+
+<main>
+  <aside class="panel">
+    <h2>GitHub 取得設定</h2>
+    <label for="username">GitHub ユーザー名</label>
+    <input id="username" value="Naochanretire" placeholder="例: Naochanretire">
+    <div class="actions">
+      <button id="fetchReposBtn">🔄 リポジトリ一覧を取得</button>
+    </div>
+
+    <label for="repoSelect">対象リポジトリ（HTML検索）</label>
+    <select id="repoSelect"><option value="">（先に一覧を取得）</option></select>
+    <div class="actions">
+      <button id="fetchFilesBtn" class="accent2" disabled>📄 HTML＆履歴を取得</button>
+    </div>
+
+    <div id="saveInfo" class="status">保存データ：なし</div>
+    <div class="actions"><button id="clearSavedBtn" class="secondary">保存データを消去</button></div>
+    <div id="rateInfo" class="status">API残量：未取得（公開APIは60回/時・認証不要）</div>
+    <div class="notice">APIキーなしで使えます。短時間に60回以上取得すると一時的に制限されるため、必要なときだけ「取得」を押してください。</div>
+  </aside>
+
+  <section class="panel">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statRepos">-</div><div class="lbl">公開リポジトリ数</div></div>
+      <div class="stat"><div class="num" id="statHtml">-</div><div class="lbl">検出HTMLファイル</div></div>
+      <div class="stat"><div class="num" id="statCommits">-</div><div class="lbl">直近コミット</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="tools">HTMLツール一覧</button>
+      <button class="tab" data-tab="repos">全リポジトリ</button>
+      <button class="tab" data-tab="commits">更新履歴（コミット）</button>
+    </div>
+
+    <div class="toolbar">
+      <input id="filterInput" placeholder="タイトル・説明文・ファイル名・リポジトリ名・メッセージで絞り込み…">
+    </div>
+
+    <div id="toolsView" class="view"></div>
+    <div id="reposView" class="view hidden"></div>
+    <div id="commitsView" class="view hidden"></div>
+  </section>
+</main>
+
+<dialog id="manual" aria-labelledby="manualTitle">
+  <div class="man-head"><h2 id="manualTitle">📖 取扱説明書</h2><button id="closeManualBtn" type="button" class="secondary">✕ 閉じる</button></div>
+  <div class="man-body">
+    <h3>このツールでできること</h3>
+    <p>GitHubの公開リポジトリにあるHTMLツールの一覧、タイトル、更新履歴を確認できます。APIキーは不要です。</p>
+    <h3>基本の使い方</h3>
+    <ol>
+      <li>「GitHub ユーザー名」を入力します。</li>
+      <li>「🔄 リポジトリ一覧を取得」を押します。</li>
+      <li>「対象リポジトリ」を選びます。</li>
+      <li>「📄 HTML＆履歴を取得」を押します。</li>
+      <li>各ツールの名称・説明文が順番に表示されます。</li>
+    </ol>
+    <h3>画面の見方</h3>
+    <ul>
+      <li><b>HTMLツール一覧</b>：アイコン・名称・説明文・ファイル名が出ます。「✏️ 編集」「ページを開く」「GitHubで見る」「Rawコード」を選べます。</li>
+      <li><b>全リポジトリ</b>：説明、使用言語、更新日時を確認できます。</li>
+      <li><b>更新履歴（コミット）</b>：選んだリポジトリの直近20件までを表示します。</li>
+      <li><b>絞り込み欄</b>：入力した言葉を含むものだけを表示します。</li>
+    </ul>
+    <h3>HTMLを編集する</h3>
+    <ol>
+      <li>直したいツールの「✏️ 編集」を押します。HTMLエディタ Pro が開き、そのファイルが読み込まれます。</li>
+      <li>コードを直して、プレビューで確認します。</li>
+      <li>「GitHub保存」を押すと、元のファイルに上書きされます。</li>
+    </ol>
+    <ul>
+      <li>保存にはGitHub Token（Contents: Read and write 権限、対象リポジトリを許可）が必要です。初回はエディタで入力します。</li>
+      <li>編集できるのは Naochanretire のリポジトリだけです。</li>
+      <li>公開ページへの反映には数分かかることがあります。</li>
+    </ul>
+    <h3>使う人と保存データ</h3>
+    <ul>
+      <li>保存データは、使ったPC・ブラウザの中だけにあります。別のPCの人には表示されません。</li>
+      <li>同じPC・ブラウザを別の人に渡すときは、先に「保存データを消去」を押し、ページを閉じてください。</li>
+    </ul>
+    <h3>表示内容の保存</h3>
+    <ul>
+      <li>取得した内容はこのブラウザに自動保存され、次回起動時に復元されます。</li>
+      <li>最新にするには、取得ボタンをもう一度押します。</li>
+      <li>削除するには「保存データを消去」を押します。画面の表示は、閉じるまで残ります。</li>
+    </ul>
+    <h3>ファイルへの書き出し</h3>
+    <ul>
+      <li><b>JSON保存</b>：リポジトリ、HTML一覧、履歴をまとめて保存します。</li>
+      <li><b>CSV保存</b>：HTML一覧（パス、名称、説明文、サイズ、URL）を保存します。Excelで開けます。</li>
+    </ul>
+    <h3>困ったとき</h3>
+    <ul>
+      <li><b>取得に失敗する（エラー403・429）</b>：回数制限（60回/時）の可能性があります。左側に表示されるリセット時刻の後に試してください。</li>
+      <li><b>エラー404</b>：ユーザー名が正しいか確認してください。</li>
+      <li><b>ページが開けない</b>：そのリポジトリでGitHub Pagesが有効か確認してください。</li>
+      <li><b>保存が復元されない</b>：別のブラウザやシークレットモードでは引き継がれません。</li>
+    </ul>
+  </div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+let reposData=[], htmlFilesData=[], commitsData=[], activeUser="Naochanretire";
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const fmtDate=iso=>iso?new Date(iso).toLocaleString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"-";
+const fmtSize=b=>b>=1024?(b/1024).toFixed(1)+" KB":b+" B";
+
+function updateRate(res){
+  const rem=res.headers.get("x-ratelimit-remaining");
+  const lim=res.headers.get("x-ratelimit-limit");
+  const rst=res.headers.get("x-ratelimit-reset");
+  if(rem!=null){
+    const t=rst?new Date(Number(rst)*1000).toLocaleTimeString("ja-JP"):"";
+    $("rateInfo").textContent=`API残量：${rem} / ${lim} 回（リセット ${t}）`;
+    $("rateInfo").className=Number(rem)<10?"status err":"status ok";
+  }
+}
+
+async function ghFetch(url){
+  const res=await fetch(url,{headers:{"Accept":"application/vnd.github+json"}});
+  updateRate(res);
+  if(!res.ok) throw new Error(`GitHub API エラー ${res.status}`);
+  return res.json();
+}
+
+// 保存・復元（ブラウザの localStorage）
+const STORE_KEY="githubCatalog.v1";
+const EDITOR_URL="https://naochanretire.github.io/Nao-s-Hobby-Tech-Channel/html-editor.html";
+
+// 一覧の1件を開くエディタのURLを、GitHubのURL（/blob/ブランチ/パス）から作る
+function editUrl(f){
+  const m=f.htmlUrl.match(/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
+  if(!m) return EDITOR_URL;
+  return EDITOR_URL+"?"+new URLSearchParams({ghowner:m[1],ghrepo:m[2],ghbranch:m[3],ghpath:decodeURIComponent(m[4])});
+}
+let filesRepo="", savedAt="";
+
+function saveState(keepTime){
+  if(!keepTime) savedAt=new Date().toISOString();
+  const repos=reposData.map(r=>({name:r.name,description:r.description,language:r.language,has_pages:r.has_pages,html_url:r.html_url,pushed_at:r.pushed_at,default_branch:r.default_branch,owner:{login:r.owner&&r.owner.login}}));
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({user:activeUser, selected:$("repoSelect").value, filesRepo, repos, htmlFiles:htmlFilesData, commits:commitsData, savedAt}));
+    $("saveInfo").textContent=`保存データ：${fmtDate(savedAt)}`+(filesRepo?`\n対象：${filesRepo}`:"");
+    $("saveInfo").className="status ok";
+  }catch(e){
+    $("saveInfo").textContent="このブラウザでは保存できませんでした"; $("saveInfo").className="status err";
+  }
+}
+
+function fillSelect(selected){
+  const sel=$("repoSelect"); sel.innerHTML="";
+  reposData.forEach(r=>{
+    const o=document.createElement("option");
+    o.value=r.name; o.textContent=`${r.name}${r.has_pages?" (Pages)":""}`;
+    sel.appendChild(o);
+  });
+  const pref=reposData.find(r=>r.name===selected)||reposData.find(r=>/realtrack|tool|portal|pages/i.test(r.name))||reposData[0];
+  if(pref) sel.value=pref.name;
+  $("fetchFilesBtn").disabled=!pref;
+}
+
+function updateStats(){
+  $("statRepos").textContent=reposData.length||"-";
+  $("statHtml").textContent=filesRepo?htmlFilesData.length:"-";
+  $("statCommits").textContent=filesRepo?commitsData.length:"-";
+  $("exportCsvBtn").disabled=!htmlFilesData.length;
+  $("exportJsonBtn").disabled=!reposData.length&&!htmlFilesData.length;
+}
+
+// 各HTMLを読み込んで、画面見出し（アイコン・名称・バージョン・説明文）と <title> を取り出す
+const VER_RE=/(?:^|[^A-Za-z])([vV]\d+(?:\.\d+)*)(?![\w.])/;
+const ICON_RE=/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/u;
+const clean=s=>String(s||"").replace(/\s+/g," ").trim();
+
+function extractInfo(doc){
+  const title=clean(doc.title);
+  const head=doc.querySelector("h1, .brand-title, header .title, .toolbar strong");
+  let name="", ver="", icon="", desc="";
+  if(head){
+    const h=head.cloneNode(true);
+    // 見出し内のバッジ類は名称から外し、バージョンがあれば拾う
+    h.querySelectorAll("span,small,sup").forEach(el=>{
+      const t=clean(el.textContent);
+      const m=t.match(VER_RE);
+      if(m&&!ver) ver=m[1];
+      if(m||/badge|ver|pill/i.test(el.className)) el.remove();
+    });
+    name=clean(h.textContent);
+    const m=name.match(VER_RE);
+    if(m){ ver=ver||m[1]; name=clean(name.replace(m[1],"").replace(/[（(]\s*[)）]/g,"")); }
+    const em=name.match(ICON_RE);
+    if(em){ icon=em[0]; name=clean(name.slice(icon.length)); }
+    // 見出しのすぐ下の説明文
+    const next=head.nextElementSibling;
+    if(next&&(next.tagName==="P"||/sub|desc|muted|lead/i.test(next.getAttribute("class")||""))) desc=clean(next.textContent);
+  }
+  if(!desc) desc=clean(doc.querySelector(".brand-sub")?.textContent||doc.querySelector('meta[name="description"]')?.content);
+  if(!ver) ver=title.match(VER_RE)?.[1]||"";
+  icon=clean(doc.querySelector(".brand-icon")?.textContent).match(ICON_RE)?.[0]||icon;
+  return {title:title||name, name:name||title, ver, icon, desc};
+}
+
+async function readInfo(url){
+  const res=await fetch(url,{cache:"no-cache"});
+  if(!res.ok) throw new Error(res.status);
+  const buf=await res.arrayBuffer();
+  let text=new TextDecoder("utf-8").decode(buf);
+  const cs=text.slice(0,2000).match(/<meta[^>]+charset\s*=\s*["']?([\w-]+)/i);
+  if(cs&&!/^utf-?8$/i.test(cs[1])){ try{ text=new TextDecoder(cs[1]).decode(buf); }catch(e){} }
+  return extractInfo(new DOMParser().parseFromString(text,"text/html"));
+}
+
+async function loadTitles(files){
+  let next=0;
+  const worker=async()=>{
+    while(next<files.length){
+      const f=files[next++];
+      try{ Object.assign(f, await readInfo(f.rawUrl)); }catch(e){ f.title=f.title||""; }
+      if(files===htmlFilesData) renderAll();
+    }
+  };
+  await Promise.all(Array.from({length:6},worker));
+}
+
+// タブ切替
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+  $(b.dataset.tab+"View").classList.remove("hidden");
+  renderAll();
+}));
+$("filterInput").addEventListener("input", renderAll);
+
+// HTML側に説明文がないツール用（HTMLに説明文を書けば、そちらを優先）
+const DESC_FALLBACK={
+  "fund-forecast.html":"インデックス投信の基準価額予報・実力比較・積立／取り崩しシミュレーション",
+  "invest-history.html":"資産・投信・日米マクロ指標の推移をグラフと表で比較（Excel書き出し対応）",
+  "google-map.html":"場所検索・ルート案内・経由地と有料道路の選択・お気に入り保存",
+  "html-editor.html":"プレビューを見ながらHTMLを編集し、GitHubへ直接保存",
+  "info-news.html":"天気・株式為替・ニュース・地震・Wikipediaを1画面で確認",
+  "language-trainer.html":"多言語ニュースで語学学習（読み上げ・ピンイン・単語帳）"
+};
+// 表示用：バージョン表記（v5.7など）を取り除く
+const noVer=t=>clean(String(t||"").replace(/(^|[^A-Za-z])[vV]\d+(?:\.\d+)*(?![\w.])/g,"$1").replace(/[（(]\s*[)）]/g,""));
+const descOf=f=>noVer(f.desc)||DESC_FALLBACK[f.path.split("/").pop()]||"";
+
+function renderAll(){
+  const q=$("filterInput").value.trim().toLowerCase();
+
+  // HTMLツール一覧
+  const tBox=$("toolsView"); tBox.innerHTML="";
+  const fHtml=htmlFilesData.filter(f=>!q||[f.path,noVer(f.title),noVer(f.name),descOf(f)].some(v=>(v||"").toLowerCase().includes(q)));
+  if(!fHtml.length){ tBox.innerHTML=`<div class="meta">該当するHTMLファイルがありません。左の「HTML＆履歴を取得」を押してください。</div>`; }
+  fHtml.forEach(f=>{
+    const d=document.createElement("div"); d.className="card";
+    const desc=descOf(f), title=noVer(f.title);
+    const name=noVer(f.name)||title||(f.title===undefined?"タイトル取得中…":"（タイトルなし）");
+    d.innerHTML=`
+      <div class="tool-head">
+        <div class="tool-icon" aria-hidden="true">${esc(f.icon||"📄")}</div>
+        <div class="tool-text">
+          <div><span class="title">${esc(name)}</span></div>
+          ${desc?`<div class="desc">${esc(desc)}</div>`:""}
+        </div>
+      </div>
+      ${title&&title!==name?`<div class="path">ページタイトル：${esc(title)}</div>`:""}
+      <div class="path"><span class="badge html">HTML</span>${esc(f.path)}（${fmtSize(f.size||0)}）</div>
+      <div class="links">
+        <a class="edit" href="${esc(editUrl(f))}" target="htmlEditor" rel="noopener">✏️ 編集</a>
+        <a href="${esc(f.pagesUrl)}" target="_blank" rel="noopener">🚀 ページを開く</a>
+        <a href="${esc(f.htmlUrl)}" target="_blank" rel="noopener">📄 GitHubで見る</a>
+        <a href="${esc(f.rawUrl)}" target="_blank" rel="noopener">Rawコード</a>
+      </div>`;
+    tBox.appendChild(d);
+  });
+
+  // 全リポジトリ
+  const rBox=$("reposView"); rBox.innerHTML="";
+  const fRepos=reposData.filter(r=>!q||r.name.toLowerCase().includes(q)||(r.description||"").toLowerCase().includes(q));
+  fRepos.forEach(r=>{
+    const d=document.createElement("div"); d.className="card";
+    const owner=(r.owner&&r.owner.login)||activeUser;
+    const pagesUrl=`https://${owner.toLowerCase()}.github.io/${r.name}/`;
+    d.innerHTML=`
+      <div class="card-top">
+        <div>${r.has_pages?'<span class="badge pages">Pages有効</span>':''}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a></div>
+        <span class="meta">更新：${fmtDate(r.pushed_at)}</span>
+      </div>
+      <div class="meta">${esc(r.description||"説明なし")} / 言語：${esc(r.language||"-")}</div>
+      <div class="links">
+        ${r.has_pages?`<a href="${esc(pagesUrl)}" target="_blank" rel="noopener">🌐 公開サイト</a>`:""}
+        <a href="${esc(r.html_url)}" target="_blank" rel="noopener">GitHub</a>
+      </div>`;
+    rBox.appendChild(d);
+  });
+
+  // コミット履歴
+  const cBox=$("commitsView"); cBox.innerHTML="";
+  const fCom=commitsData.filter(c=>!q||c.message.toLowerCase().includes(q)||c.author.toLowerCase().includes(q));
+  fCom.forEach(c=>{
+    const d=document.createElement("div"); d.className="card";
+    d.innerHTML=`
+      <div class="card-top">
+        <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.message)}</a>
+        <span class="meta">${fmtDate(c.date)}</span>
+      </div>
+      <div class="meta">更新者：${esc(c.author)} / SHA：${esc(c.sha)}</div>`;
+    cBox.appendChild(d);
+  });
+}
+
+// 1. リポジトリ一覧取得
+$("fetchReposBtn").addEventListener("click", async()=>{
+  const user=$("username").value.trim();
+  if(!user) return;
+  activeUser=user;
+  $("fetchReposBtn").disabled=true;
+  try{
+    reposData=await ghFetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=pushed`);
+    const owner=user.toLowerCase();
+    if(filesRepo && !htmlFilesData.every(f=>f.pagesUrl.startsWith(`https://${owner}.github.io/`))){
+      htmlFilesData=[]; commitsData=[]; filesRepo="";
+    }
+    fillSelect($("repoSelect").value);
+    updateStats();
+    renderAll();
+    saveState();
+  }catch(e){
+    $("rateInfo").textContent="取得失敗："+e.message; $("rateInfo").className="status err";
+  }finally{
+    $("fetchReposBtn").disabled=false;
+  }
+});
+
+// 2. HTMLファイル一覧＋コミット履歴取得
+$("fetchFilesBtn").addEventListener("click", async()=>{
+  const user=$("username").value.trim();
+  const repoName=$("repoSelect").value;
+  if(!user||!repoName) return;
+  activeUser=user;
+  $("fetchFilesBtn").disabled=true;
+  try{
+    const repoObj=reposData.find(r=>r.name===repoName);
+    const branch=(repoObj&&repoObj.default_branch)||"main";
+    const [treeRes, commitsRes]=await Promise.all([
+      ghFetch(`https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(repoName)}/git/trees/${encodeURIComponent(branch)}?recursive=1`),
+      ghFetch(`https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(repoName)}/commits?per_page=20`)
+    ]);
+    const enc=p=>p.split("/").map(encodeURIComponent).join("/");
+    const oldInfo=new Map(htmlFilesData.map(f=>[f.rawUrl,{title:f.title,name:f.name,ver:f.ver,icon:f.icon,desc:f.desc}]));
+    htmlFilesData=(treeRes.tree||[])
+      .filter(t=>t.type==="blob" && /\.html?$/i.test(t.path))
+      .map(t=>({
+        path:t.path,
+        size:t.size||0,
+        pagesUrl:`https://${user.toLowerCase()}.github.io/${repoName}/${enc(t.path)}`,
+        htmlUrl:`https://github.com/${user}/${repoName}/blob/${branch}/${enc(t.path)}`,
+        rawUrl:`https://raw.githubusercontent.com/${user}/${repoName}/${branch}/${enc(t.path)}`
+      })).map(f=>({...f,...oldInfo.get(f.rawUrl)}));
+    commitsData=(commitsRes||[]).map(c=>({
+      sha:(c.sha||"").slice(0,7),
+      message:(c.commit?.message||"").split("\n")[0],
+      author:c.commit?.author?.name||"-",
+      date:c.commit?.author?.date||"",
+      url:c.html_url||""
+    }));
+    filesRepo=repoName;
+    updateStats();
+    renderAll();
+    saveState();
+    await loadTitles(htmlFilesData);
+    saveState();
+  }catch(e){
+    $("rateInfo").textContent="詳細取得失敗："+e.message; $("rateInfo").className="status err";
+  }finally{
+    $("fetchFilesBtn").disabled=false;
+  }
+});
+
+// 書き出し
+function dl(name, content, type){
+  const a=document.createElement("a"), u=URL.createObjectURL(new Blob([content],{type}));
+  a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u);
+}
+$("exportJsonBtn").addEventListener("click",()=>{
+  dl("github-catalog.json", JSON.stringify({exportedAt:new Date().toISOString(), repos:reposData, htmlFiles:htmlFilesData, commits:commitsData},null,2), "application/json");
+});
+$("exportCsvBtn").addEventListener("click",()=>{
+  const q=v=>`"${String(v||"").replace(/"/g,'""')}"`;
+  const rows=[["path","name","description","size_bytes","pages_url","github_url"].join(","), ...htmlFilesData.map(f=>[f.path,noVer(f.name||f.title),descOf(f),f.size,f.pagesUrl,f.htmlUrl].map(q).join(","))];
+  dl("github-html-tools.csv", "\uFEFF"+rows.join("\r\n"), "text/csv;charset=utf-8");
+});
+
+$("repoSelect").addEventListener("change",()=>saveState(true));
+$("clearSavedBtn").addEventListener("click",()=>{
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  $("saveInfo").textContent="保存データ：なし（次回は空の状態で起動します）"; $("saveInfo").className="status";
+});
+
+// 取扱説明書（背景クリックでも閉じる。Escキーは標準対応）
+$("openManualBtn").addEventListener("click",()=>{ $("manual").showModal(); $("manual").scrollTop=0; });
+$("closeManualBtn").addEventListener("click",()=>$("manual").close());
+$("manual").addEventListener("click",e=>{ if(e.target===$("manual")) $("manual").close(); });
+
+// 前回の内容を復元
+function restoreSaved(){
+  try{
+    const d=JSON.parse(localStorage.getItem(STORE_KEY));
+    if(!d) return;
+    activeUser=d.user; $("username").value=d.user;
+    reposData=d.repos||[]; htmlFilesData=d.htmlFiles||[]; commitsData=d.commits||[];
+    filesRepo=d.filesRepo||""; savedAt=d.savedAt;
+    fillSelect(d.selected); updateStats(); renderAll(); saveState(true);
+    // 取得途中で閉じた場合や、旧版の保存データ（説明文なし）は読み込み直す
+    const rest=htmlFilesData.filter(f=>f.title===undefined||f.desc===undefined);
+    if(rest.length) loadTitles(rest).then(()=>{ renderAll(); saveState(true); });
+  }catch(e){ console.warn("保存データを復元できません",e); }
+}
+
+// 以前の版の合言葉データを削除して、そのまま復元
+try{ localStorage.removeItem("githubCatalog.auth"); }catch(e){}
+restoreSaved();
+</script>
+</body>
+</html>
