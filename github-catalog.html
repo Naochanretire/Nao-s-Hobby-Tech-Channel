@@ -2,25 +2,25 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GitHub Tool Catalog & Update Checker</title>
+<title>GitHub Tool Catalog &amp; Local HTML Explorer</title>
 <style>
-:root{--bg:#0d1321;--panel:#151f33;--panel2:#1b2941;--line:#2c3b55;--text:#edf3ff;--muted:#a7b6ce;--accent:#73d6b0;--accent2:#83aaff;--warn:#f0c674;--danger:#ff8e8e}
+:root{--bg:#0d1321;--panel:#151f33;--panel2:#1b2941;--line:#2c3b55;--text:#edf3ff;--muted:#a7b6ce;--accent:#73d6b0;--accent2:#83aaff;--warn:#f0c674;--danger:#ff8e8e;--tree-w:220px;--list-w:290px}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#111d32 60%,#14243a);color:var(--text);font:14px/1.55 "Segoe UI",Meiryo,sans-serif}
-header{padding:18px max(18px,calc((100% - 1280px)/2));border-bottom:1px solid var(--line);background:#101a2bdc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-h1{margin:0;font-size:21px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
-main{max-width:1280px;margin:18px auto;padding:0 16px 40px;display:grid;grid-template-columns:300px 1fr;gap:16px}
+header{padding:16px max(18px,calc((100% - 1340px)/2));border-bottom:1px solid var(--line);background:#101a2bdc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:0;font-size:20px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1340px;margin:16px auto;padding:0 16px 40px;display:grid;grid-template-columns:300px 1fr;gap:16px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 12px 30px #0003}
 h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:14px 0 6px;color:#dce8ff}
 label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
-input,select{width:100%;border:1px solid var(--line);border-radius:8px;background:#0e1829;color:var(--text);padding:8px 10px;font:inherit}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:#0e1829;color:var(--text);padding:8px 10px;font:inherit}
 button{border:0;border-radius:8px;padding:8px 12px;background:var(--accent);color:#092017;font-weight:700;cursor:pointer}
 button.secondary{background:#2b3c59;color:var(--text);border:1px solid #405574}
 button.accent2{background:var(--accent2);color:#09152b}
+button.danger{background:#471d24;color:#ffc4c4;border:1px solid #8b3a47}
 button:disabled{opacity:.45;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .status{padding:8px 10px;border-radius:8px;background:#101a2b;color:var(--muted);font-size:12px;margin-top:10px;white-space:pre-wrap}
 .status.ok{color:#a5f0cb}.status.err{color:#ffaaaa}
-.notice{border-left:3px solid #e7bd68;background:#2a261c;padding:9px 11px;border-radius:7px;color:#f5dfb4;font-size:11px;margin-top:10px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
 .stat{background:#0e1829;border:1px solid var(--line);border-radius:10px;padding:10px}
 .stat .num{font-size:20px;font-weight:700;color:var(--accent)}
@@ -46,23 +46,47 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tool-text{min-width:0}
 .tool-text .title{color:var(--text);font-size:18px}
 .desc{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-dialog{width:min(720px,calc(100% - 24px));max-height:85vh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text)}
+.links a.edit{background:var(--warn);border-color:var(--warn);color:#201800}
+.hidden{display:none!important}
+
+/* ローカルエクスプローラー（3ペイン＋可変スプリッター） */
+.exp-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0e1829;display:flex;flex-direction:column;height:660px}
+.exp-addr{display:flex;align-items:center;gap:6px;padding:7px 9px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.exp-crumb-box{flex:1;display:flex;align-items:center;gap:2px;background:#0c1424;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;overflow-x:auto;white-space:nowrap}
+.exp-crumb{color:#9fc1ff;cursor:pointer;padding:1px 4px;border-radius:4px}.exp-crumb:hover{background:#213250}
+.exp-grid{flex:1;display:grid;grid-template-columns:var(--tree-w) 5px var(--list-w) 5px 1fr;min-height:0}
+body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-events:none}
+.splitter{background:var(--line);cursor:col-resize}.splitter:hover,.splitter.active{background:var(--accent)}
+.exp-pane{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.exp-head{padding:5px 9px;font-size:11px;color:var(--muted);background:#101a2c;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.exp-scroll{flex:1;overflow-y:auto;padding:4px;font-size:12px}
+.exp-row{display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:6px;cursor:pointer;user-select:none}
+.exp-row:hover{background:#192842}.exp-row.active{background:#20385e;color:#9ed0ff;font-weight:700}
+.exp-row.drop{outline:2px dashed var(--accent);background:rgba(115,214,176,.14)}
+.exp-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 9px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:12px}
+.exp-work{flex:1;position:relative;min-height:0;display:flex;background:#000}
+#expIframe{width:100%;height:100%;border:0;background:#fff}
+#expEditorPane{display:none;flex-direction:column;width:100%;height:100%;background:#0c1424}
+#expCode{flex:1;border:0;border-radius:0;resize:none;outline:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;tab-size:2}
+
+dialog{width:min(740px,calc(100% - 24px));max-height:85vh;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text)}
 dialog::backdrop{background:#000a}
 .man-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:var(--panel2);border-bottom:1px solid var(--line)}
 .man-head h2{margin:0;font-size:18px}
-.man-body{padding:6px 20px 20px;font-size:15px;line-height:1.75}
-.man-body h3{font-size:16px;color:var(--accent);margin:18px 0 6px}
+.man-body{padding:6px 20px 20px;font-size:14.5px;line-height:1.75}
+.man-body h3{font-size:15.5px;color:var(--accent);margin:16px 0 6px}
 .man-body ol,.man-body ul{margin:0;padding-left:22px}
-.links a.edit{background:var(--warn);border-color:var(--warn);color:#201800}
-.hidden{display:none!important}
-@media(max-width:860px){main{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+.pick-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:#0d1626;padding:6px;margin:10px 0}
+.pick-item{display:flex;width:100%;text-align:left;padding:6px 8px;border-radius:6px;background:transparent;color:var(--text);font-weight:500;margin-bottom:2px}
+.pick-item.active{background:#20385e;color:#9ed0ff;font-weight:700}
+@media(max-width:900px){main{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.exp-grid{grid-template-columns:1fr;height:auto}.splitter{display:none}}
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>📦 GitHub Tool Catalog & Update Checker</h1>
-    <p>公開リポジトリのHTMLツール一覧・更新日時・コミット履歴をGitHub REST APIで自動取得（APIキー不要）</p>
+    <h1>📦 GitHub Tool Catalog &amp; Local HTML Explorer</h1>
+    <p>公開リポジトリのHTMLカタログ・更新確認（主機能）＋ ローカルフォルダRWエクスプローラー・エディタ統合</p>
   </div>
   <div class="actions" style="margin:0">
     <button id="openManualBtn" type="button">📖 取扱説明書</button>
@@ -88,8 +112,16 @@ dialog::backdrop{background:#000a}
 
     <div id="saveInfo" class="status">保存データ：なし</div>
     <div class="actions"><button id="clearSavedBtn" class="secondary">保存データを消去</button></div>
-    <div id="rateInfo" class="status">API残量：未取得（公開APIは60回/時・認証不要）</div>
-    <div class="notice">APIキーなしで使えます。短時間に60回以上取得すると一時的に制限されるため、必要なときだけ「取得」を押してください。</div>
+    <!-- エラー時のみ表示 -->
+    <div id="apiErrInfo" class="status err hidden"></div>
+
+    <h3>ローカルフォルダ（RW）</h3>
+    <div class="actions">
+      <button id="expAddDirBtn" class="accent2" type="button">+ フォルダ追加</button>
+      <button id="expResetWidthBtn" class="secondary" type="button">幅リセット</button>
+      <button id="expClearBtn" class="danger" type="button">記憶リセット</button>
+    </div>
+    <div id="expStatus" class="status">ローカル未選択</div>
   </aside>
 
   <section class="panel">
@@ -103,24 +135,86 @@ dialog::backdrop{background:#000a}
       <button class="tab active" data-tab="tools">HTMLツール一覧</button>
       <button class="tab" data-tab="repos">全リポジトリ</button>
       <button class="tab" data-tab="commits">更新履歴（コミット）</button>
+      <button class="tab" data-tab="explorer">ローカル Explorer（RW）</button>
     </div>
 
-    <div class="toolbar">
+    <div id="filterToolbar" class="toolbar">
       <input id="filterInput" placeholder="タイトル・説明文・ファイル名・リポジトリ名・メッセージで絞り込み…">
     </div>
 
     <div id="toolsView" class="view"></div>
     <div id="reposView" class="view hidden"></div>
     <div id="commitsView" class="view hidden"></div>
+
+    <!-- 追加機能：Windows風 3ペイン ローカル HTML Explorer -->
+    <div id="explorerView" class="view hidden">
+      <div class="exp-wrap">
+        <div class="exp-addr">
+          <button id="expBackBtn" class="secondary" type="button" disabled>←</button>
+          <button id="expFwdBtn" class="secondary" type="button" disabled>→</button>
+          <button id="expUpBtn" class="secondary" type="button" disabled>↑</button>
+          <div id="expBreadcrumb" class="exp-crumb-box"><span class="exp-crumb">PC</span></div>
+          <button id="expNewFolderBtn" class="secondary" type="button" disabled>+ フォルダ</button>
+          <button id="expNewHtmlBtn" class="secondary" type="button" disabled>+ HTML</button>
+          <button id="expMoveBtn" class="secondary" type="button" disabled>移動</button>
+          <button id="expDeleteBtn" class="danger" type="button" disabled>削除</button>
+        </div>
+
+        <div id="expGrid" class="exp-grid">
+          <div class="exp-pane">
+            <div class="exp-head"><span>フォルダツリー</span><span id="expTreeW">220px</span></div>
+            <div id="expTree" class="exp-scroll"></div>
+          </div>
+          <div id="expSplit1" class="splitter" title="ドラッグで幅変更（ダブルクリックで初期化）"></div>
+          <div class="exp-pane">
+            <div class="exp-head"><span id="expListTitle">内容</span><span id="expListW">290px</span></div>
+            <div id="expList" class="exp-scroll"></div>
+          </div>
+          <div id="expSplit2" class="splitter" title="ドラッグで幅変更（ダブルクリックで初期化）"></div>
+          <div class="exp-pane" style="background:#0c1424">
+            <div class="exp-bar">
+              <button id="expTabPreview" class="secondary" type="button">プレビュー</button>
+              <button id="expTabEditor" class="secondary" type="button">エディタ</button>
+              <span id="expFileLabel" class="path" style="margin-right:auto">未選択</span>
+              <span id="expDirty" class="badge pages" style="display:none">未保存</span>
+              <button id="expSaveBtn" type="button" disabled>上書き保存</button>
+              <button id="expSaveAsBtn" class="accent2" type="button" disabled>別名保存</button>
+              <button id="expRunBtn" class="secondary" type="button" disabled>別タブ実行</button>
+            </div>
+            <div class="exp-work">
+              <iframe id="expIframe" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+              <div id="expEditorPane">
+                <div class="exp-bar" style="font-size:11px">
+                  <button id="expApplyBtn" class="secondary" type="button">プレビュー反映</button>
+                  <button id="expRevertBtn" class="secondary" type="button">元に戻す</button>
+                  <span class="meta" style="margin-left:auto">Ctrl+S: 保存 / Tab: 2スペース</span>
+                </div>
+                <textarea id="expCode" spellcheck="false"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
+
+<dialog id="expPickerDialog">
+  <div class="man-head"><h2 id="expPickerTitle">移動先フォルダを選択</h2><button id="expPickerClose" type="button" class="secondary">✕</button></div>
+  <div class="man-body">
+    <div id="expPickerList" class="pick-list"></div>
+    <label for="expPickerName">ファイル名</label>
+    <input id="expPickerName" type="text">
+    <div class="actions"><button id="expPickerOk" type="button">実行</button></div>
+  </div>
+</dialog>
 
 <dialog id="manual" aria-labelledby="manualTitle">
   <div class="man-head"><h2 id="manualTitle">📖 取扱説明書</h2><button id="closeManualBtn" type="button" class="secondary">✕ 閉じる</button></div>
   <div class="man-body">
     <h3>このツールでできること</h3>
-    <p>GitHubの公開リポジトリにあるHTMLツールの一覧、タイトル、更新履歴を確認できます。APIキーは不要です。</p>
-    <h3>基本の使い方</h3>
+    <p>GitHub公開リポジトリのHTMLツール一覧・更新履歴・JSON/CSV出力（主機能）に加え、<strong>ローカル Explorer（RW）</strong>タブからPC上のHTMLフォルダを3ペインで閲覧・編集・移動・削除できます。APIキーは不要です。</p>
+    <h3>基本の使い方（GitHubカタログ）</h3>
     <ol>
       <li>「GitHub ユーザー名」を入力します。</li>
       <li>「🔄 リポジトリ一覧を取得」を押します。</li>
@@ -133,9 +227,17 @@ dialog::backdrop{background:#000a}
       <li><b>HTMLツール一覧</b>：アイコン・名称・説明文・ファイル名が出ます。「✏️ 編集」「ページを開く」「GitHubで見る」「Rawコード」を選べます。</li>
       <li><b>全リポジトリ</b>：説明、使用言語、更新日時を確認できます。</li>
       <li><b>更新履歴（コミット）</b>：選んだリポジトリの直近20件までを表示します。</li>
+      <li><b>ローカル Explorer（RW）</b>：左ツリー・中央一覧・右プレビュー/エディタの3ペイン構成。境界線ドラッグで横幅を変更できます（ダブルクリックまたは「幅リセット」で初期化）。</li>
       <li><b>絞り込み欄</b>：入力した言葉を含むものだけを表示します。</li>
     </ul>
-    <h3>HTMLを編集する</h3>
+    <h3>ローカルフォルダの操作（RW）</h3>
+    <ol>
+      <li>左パネルの「+ フォルダ追加」から対象フォルダ（例: <code>AITOOL</code>）を選びます。</li>
+      <li><code>←</code> / <code>→</code> / <code>↑</code> やパンくず、ダブルクリックで階層を行き来します。</li>
+      <li>ファイルのドラッグ＆ドロップ、または「移動」ボタンでフォルダへ移動できます。</li>
+      <li>「エディタ」タブでソースを編集し、<code>Ctrl+S</code>（上書き保存）または「別名保存」で書き込みます。</li>
+    </ol>
+    <h3>GitHub HTMLを編集する</h3>
     <ol>
       <li>直したいツールの「✏️ 編集」を押します。HTMLエディタ Pro が開き、そのファイルが読み込まれます。</li>
       <li>コードを直して、プレビューで確認します。</li>
@@ -146,16 +248,11 @@ dialog::backdrop{background:#000a}
       <li>編集できるのは Naochanretire のリポジトリだけです。</li>
       <li>公開ページへの反映には数分かかることがあります。</li>
     </ul>
-    <h3>使う人と保存データ</h3>
+    <h3>保存データの保持と別PCでのリセット</h3>
     <ul>
-      <li>保存データは、使ったPC・ブラウザの中だけにあります。別のPCの人には表示されません。</li>
-      <li>同じPC・ブラウザを別の人に渡すときは、先に「保存データを消去」を押し、ページを閉じてください。</li>
-    </ul>
-    <h3>表示内容の保存</h3>
-    <ul>
-      <li>取得した内容はこのブラウザに自動保存され、次回起動時に復元されます。</li>
-      <li>最新にするには、取得ボタンをもう一度押します。</li>
-      <li>削除するには「保存データを消去」を押します。画面の表示は、閉じるまで残ります。</li>
+      <li><b>同じPC・同じブラウザ</b>：取得したカタログ情報・ローカルフォルダ登録・ペイン幅はこのブラウザに自動保存され、次回起動時に復元されます。</li>
+      <li><b>別のPC・別のブラウザ</b>：保存先は各ブラウザ内部のみのため、前回の情報は引き継がれず自動で空（リセット）の状態から起動します。</li>
+      <li><b>同じPCを別の人に渡すとき</b>：先に「保存データを消去」と「記憶リセット」を押し、ページを閉じてください。</li>
     </ul>
     <h3>ファイルへの書き出し</h3>
     <ul>
@@ -164,9 +261,10 @@ dialog::backdrop{background:#000a}
     </ul>
     <h3>困ったとき</h3>
     <ul>
-      <li><b>取得に失敗する（エラー403・429）</b>：回数制限（60回/時）の可能性があります。左側に表示されるリセット時刻の後に試してください。</li>
+      <li><b>取得に失敗する（エラー403・429）</b>：公開APIの回数制限（60回/時）に達した可能性があります。時間を置いてから再度お試しください。</li>
       <li><b>エラー404</b>：ユーザー名が正しいか確認してください。</li>
       <li><b>ページが開けない</b>：そのリポジトリでGitHub Pagesが有効か確認してください。</li>
+      <li><b>ローカルRWが使えない</b>：Chrome / Edge 等の File System Access API 対応ブラウザをご利用ください。</li>
       <li><b>保存が復元されない</b>：別のブラウザやシークレットモードでは引き継がれません。</li>
     </ul>
   </div>
@@ -180,29 +278,20 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&
 const fmtDate=iso=>iso?new Date(iso).toLocaleString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"-";
 const fmtSize=b=>b>=1024?(b/1024).toFixed(1)+" KB":b+" B";
 
-function updateRate(res){
-  const rem=res.headers.get("x-ratelimit-remaining");
-  const lim=res.headers.get("x-ratelimit-limit");
-  const rst=res.headers.get("x-ratelimit-reset");
-  if(rem!=null){
-    const t=rst?new Date(Number(rst)*1000).toLocaleTimeString("ja-JP"):"";
-    $("rateInfo").textContent=`API残量：${rem} / ${lim} 回（リセット ${t}）`;
-    $("rateInfo").className=Number(rem)<10?"status err":"status ok";
-  }
+function showApiErr(msg){
+  const el=$("apiErrInfo");
+  if(!msg){ el.textContent=""; el.classList.add("hidden"); return; }
+  el.textContent=msg; el.classList.remove("hidden");
 }
 
 async function ghFetch(url){
   const res=await fetch(url,{headers:{"Accept":"application/vnd.github+json"}});
-  updateRate(res);
   if(!res.ok) throw new Error(`GitHub API エラー ${res.status}`);
   return res.json();
 }
 
-// 保存・復元（ブラウザの localStorage）
 const STORE_KEY="githubCatalog.v1";
 const EDITOR_URL="https://naochanretire.github.io/Nao-s-Hobby-Tech-Channel/html-editor.html";
-
-// 一覧の1件を開くエディタのURLを、GitHubのURL（/blob/ブランチ/パス）から作る
 function editUrl(f){
   const m=f.htmlUrl.match(/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/);
   if(!m) return EDITOR_URL;
@@ -224,11 +313,7 @@ function saveState(keepTime){
 
 function fillSelect(selected){
   const sel=$("repoSelect"); sel.innerHTML="";
-  reposData.forEach(r=>{
-    const o=document.createElement("option");
-    o.value=r.name; o.textContent=`${r.name}${r.has_pages?" (Pages)":""}`;
-    sel.appendChild(o);
-  });
+  reposData.forEach(r=>{ const o=document.createElement("option"); o.value=r.name; o.textContent=`${r.name}${r.has_pages?" (Pages)":""}`; sel.appendChild(o); });
   const pref=reposData.find(r=>r.name===selected)||reposData.find(r=>/realtrack|tool|portal|pages/i.test(r.name))||reposData[0];
   if(pref) sel.value=pref.name;
   $("fetchFilesBtn").disabled=!pref;
@@ -242,7 +327,6 @@ function updateStats(){
   $("exportJsonBtn").disabled=!reposData.length&&!htmlFilesData.length;
 }
 
-// 各HTMLを読み込んで、画面見出し（アイコン・名称・バージョン・説明文）と <title> を取り出す
 const VER_RE=/(?:^|[^A-Za-z])([vV]\d+(?:\.\d+)*)(?![\w.])/;
 const ICON_RE=/^(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+/u;
 const clean=s=>String(s||"").replace(/\s+/g," ").trim();
@@ -253,19 +337,10 @@ function extractInfo(doc){
   let name="", ver="", icon="", desc="";
   if(head){
     const h=head.cloneNode(true);
-    // 見出し内のバッジ類は名称から外し、バージョンがあれば拾う
-    h.querySelectorAll("span,small,sup").forEach(el=>{
-      const t=clean(el.textContent);
-      const m=t.match(VER_RE);
-      if(m&&!ver) ver=m[1];
-      if(m||/badge|ver|pill/i.test(el.className)) el.remove();
-    });
+    h.querySelectorAll("span,small,sup").forEach(el=>{ const t=clean(el.textContent); const m=t.match(VER_RE); if(m&&!ver) ver=m[1]; if(m||/badge|ver|pill/i.test(el.className)) el.remove(); });
     name=clean(h.textContent);
-    const m=name.match(VER_RE);
-    if(m){ ver=ver||m[1]; name=clean(name.replace(m[1],"").replace(/[（(]\s*[)）]/g,"")); }
-    const em=name.match(ICON_RE);
-    if(em){ icon=em[0]; name=clean(name.slice(icon.length)); }
-    // 見出しのすぐ下の説明文
+    const m=name.match(VER_RE); if(m){ ver=ver||m[1]; name=clean(name.replace(m[1],"").replace(/[（(]\s*[)）]/g,"")); }
+    const em=name.match(ICON_RE); if(em){ icon=em[0]; name=clean(name.slice(icon.length)); }
     const next=head.nextElementSibling;
     if(next&&(next.tagName==="P"||/sub|desc|muted|lead/i.test(next.getAttribute("class")||""))) desc=clean(next.textContent);
   }
@@ -287,26 +362,19 @@ async function readInfo(url){
 
 async function loadTitles(files){
   let next=0;
-  const worker=async()=>{
-    while(next<files.length){
-      const f=files[next++];
-      try{ Object.assign(f, await readInfo(f.rawUrl)); }catch(e){ f.title=f.title||""; }
-      if(files===htmlFilesData) renderAll();
-    }
-  };
+  const worker=async()=>{ while(next<files.length){ const f=files[next++]; try{ Object.assign(f, await readInfo(f.rawUrl)); }catch(e){ f.title=f.title||""; } if(files===htmlFilesData) renderAll(); } };
   await Promise.all(Array.from({length:6},worker));
 }
 
-// タブ切替
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
   $(b.dataset.tab+"View").classList.remove("hidden");
+  $("filterToolbar").classList.toggle("hidden", b.dataset.tab==="explorer");
   renderAll();
 }));
 $("filterInput").addEventListener("input", renderAll);
 
-// HTML側に説明文がないツール用（HTMLに説明文を書けば、そちらを優先）
 const DESC_FALLBACK={
   "fund-forecast.html":"インデックス投信の基準価額予報・実力比較・積立／取り崩しシミュレーション",
   "invest-history.html":"資産・投信・日米マクロ指標の推移をグラフと表で比較（Excel書き出し対応）",
@@ -315,186 +383,264 @@ const DESC_FALLBACK={
   "info-news.html":"天気・株式為替・ニュース・地震・Wikipediaを1画面で確認",
   "language-trainer.html":"多言語ニュースで語学学習（読み上げ・ピンイン・単語帳）"
 };
-// 表示用：バージョン表記（v5.7など）を取り除く
 const noVer=t=>clean(String(t||"").replace(/(^|[^A-Za-z])[vV]\d+(?:\.\d+)*(?![\w.])/g,"$1").replace(/[（(]\s*[)）]/g,""));
 const descOf=f=>noVer(f.desc)||DESC_FALLBACK[f.path.split("/").pop()]||"";
 
 function renderAll(){
   const q=$("filterInput").value.trim().toLowerCase();
-
-  // HTMLツール一覧
   const tBox=$("toolsView"); tBox.innerHTML="";
   const fHtml=htmlFilesData.filter(f=>!q||[f.path,noVer(f.title),noVer(f.name),descOf(f)].some(v=>(v||"").toLowerCase().includes(q)));
-  if(!fHtml.length){ tBox.innerHTML=`<div class="meta">該当するHTMLファイルがありません。左の「HTML＆履歴を取得」を押してください。</div>`; }
+  if(!fHtml.length) tBox.innerHTML=`<div class="meta">該当するHTMLファイルがありません。左の「HTML＆履歴を取得」を押してください。</div>`;
   fHtml.forEach(f=>{
     const d=document.createElement("div"); d.className="card";
-    const desc=descOf(f), title=noVer(f.title);
-    const name=noVer(f.name)||title||(f.title===undefined?"タイトル取得中…":"（タイトルなし）");
-    d.innerHTML=`
-      <div class="tool-head">
-        <div class="tool-icon" aria-hidden="true">${esc(f.icon||"📄")}</div>
-        <div class="tool-text">
-          <div><span class="title">${esc(name)}</span></div>
-          ${desc?`<div class="desc">${esc(desc)}</div>`:""}
-        </div>
-      </div>
-      ${title&&title!==name?`<div class="path">ページタイトル：${esc(title)}</div>`:""}
-      <div class="path"><span class="badge html">HTML</span>${esc(f.path)}（${fmtSize(f.size||0)}）</div>
-      <div class="links">
-        <a class="edit" href="${esc(editUrl(f))}" target="htmlEditor" rel="noopener">✏️ 編集</a>
-        <a href="${esc(f.pagesUrl)}" target="_blank" rel="noopener">🚀 ページを開く</a>
-        <a href="${esc(f.htmlUrl)}" target="_blank" rel="noopener">📄 GitHubで見る</a>
-        <a href="${esc(f.rawUrl)}" target="_blank" rel="noopener">Rawコード</a>
-      </div>`;
+    const desc=descOf(f), title=noVer(f.title), name=noVer(f.name)||title||(f.title===undefined?"タイトル取得中…":"（タイトルなし）");
+    d.innerHTML=`<div class="tool-head"><div class="tool-icon" aria-hidden="true">${esc(f.icon||"📄")}</div><div class="tool-text"><div><span class="title">${esc(name)}</span></div>${desc?`<div class="desc">${esc(desc)}</div>`:""}</div></div>${title&&title!==name?`<div class="path">ページタイトル：${esc(title)}</div>`:""}<div class="path"><span class="badge html">HTML</span>${esc(f.path)}（${fmtSize(f.size||0)}）</div><div class="links"><a class="edit" href="${esc(editUrl(f))}" target="htmlEditor" rel="noopener">✏️ 編集</a><a href="${esc(f.pagesUrl)}" target="_blank" rel="noopener">🚀 ページを開く</a><a href="${esc(f.htmlUrl)}" target="_blank" rel="noopener">📄 GitHubで見る</a><a href="${esc(f.rawUrl)}" target="_blank" rel="noopener">Rawコード</a></div>`;
     tBox.appendChild(d);
   });
 
-  // 全リポジトリ
   const rBox=$("reposView"); rBox.innerHTML="";
-  const fRepos=reposData.filter(r=>!q||r.name.toLowerCase().includes(q)||(r.description||"").toLowerCase().includes(q));
-  fRepos.forEach(r=>{
+  reposData.filter(r=>!q||r.name.toLowerCase().includes(q)||(r.description||"").toLowerCase().includes(q)).forEach(r=>{
     const d=document.createElement("div"); d.className="card";
-    const owner=(r.owner&&r.owner.login)||activeUser;
-    const pagesUrl=`https://${owner.toLowerCase()}.github.io/${r.name}/`;
-    d.innerHTML=`
-      <div class="card-top">
-        <div>${r.has_pages?'<span class="badge pages">Pages有効</span>':''}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a></div>
-        <span class="meta">更新：${fmtDate(r.pushed_at)}</span>
-      </div>
-      <div class="meta">${esc(r.description||"説明なし")} / 言語：${esc(r.language||"-")}</div>
-      <div class="links">
-        ${r.has_pages?`<a href="${esc(pagesUrl)}" target="_blank" rel="noopener">🌐 公開サイト</a>`:""}
-        <a href="${esc(r.html_url)}" target="_blank" rel="noopener">GitHub</a>
-      </div>`;
+    const owner=(r.owner&&r.owner.login)||activeUser, pagesUrl=`https://${owner.toLowerCase()}.github.io/${r.name}/`;
+    d.innerHTML=`<div class="card-top"><div>${r.has_pages?'<span class="badge pages">Pages有効</span>':''}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name)}</a></div><span class="meta">更新：${fmtDate(r.pushed_at)}</span></div><div class="meta">${esc(r.description||"説明なし")} / 言語：${esc(r.language||"-")}</div><div class="links">${r.has_pages?`<a href="${esc(pagesUrl)}" target="_blank" rel="noopener">🌐 公開サイト</a>`:""}<a href="${esc(r.html_url)}" target="_blank" rel="noopener">GitHub</a></div>`;
     rBox.appendChild(d);
   });
 
-  // コミット履歴
   const cBox=$("commitsView"); cBox.innerHTML="";
-  const fCom=commitsData.filter(c=>!q||c.message.toLowerCase().includes(q)||c.author.toLowerCase().includes(q));
-  fCom.forEach(c=>{
+  commitsData.filter(c=>!q||c.message.toLowerCase().includes(q)||c.author.toLowerCase().includes(q)).forEach(c=>{
     const d=document.createElement("div"); d.className="card";
-    d.innerHTML=`
-      <div class="card-top">
-        <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.message)}</a>
-        <span class="meta">${fmtDate(c.date)}</span>
-      </div>
-      <div class="meta">更新者：${esc(c.author)} / SHA：${esc(c.sha)}</div>`;
+    d.innerHTML=`<div class="card-top"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.message)}</a><span class="meta">${fmtDate(c.date)}</span></div><div class="meta">更新者：${esc(c.author)} / SHA：${esc(c.sha)}</div>`;
     cBox.appendChild(d);
   });
 }
 
-// 1. リポジトリ一覧取得
 $("fetchReposBtn").addEventListener("click", async()=>{
-  const user=$("username").value.trim();
-  if(!user) return;
-  activeUser=user;
-  $("fetchReposBtn").disabled=true;
+  const user=$("username").value.trim(); if(!user) return; activeUser=user; $("fetchReposBtn").disabled=true; showApiErr("");
   try{
     reposData=await ghFetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=pushed`);
-    const owner=user.toLowerCase();
-    if(filesRepo && !htmlFilesData.every(f=>f.pagesUrl.startsWith(`https://${owner}.github.io/`))){
-      htmlFilesData=[]; commitsData=[]; filesRepo="";
-    }
-    fillSelect($("repoSelect").value);
-    updateStats();
-    renderAll();
-    saveState();
-  }catch(e){
-    $("rateInfo").textContent="取得失敗："+e.message; $("rateInfo").className="status err";
-  }finally{
-    $("fetchReposBtn").disabled=false;
-  }
+    if(filesRepo && !htmlFilesData.every(f=>f.pagesUrl.startsWith(`https://${user.toLowerCase()}.github.io/`))){ htmlFilesData=[]; commitsData=[]; filesRepo=""; }
+    fillSelect($("repoSelect").value); updateStats(); renderAll(); saveState();
+  }catch(e){ showApiErr("取得失敗："+e.message); }
+  finally{ $("fetchReposBtn").disabled=false; }
 });
 
-// 2. HTMLファイル一覧＋コミット履歴取得
 $("fetchFilesBtn").addEventListener("click", async()=>{
-  const user=$("username").value.trim();
-  const repoName=$("repoSelect").value;
-  if(!user||!repoName) return;
-  activeUser=user;
-  $("fetchFilesBtn").disabled=true;
+  const user=$("username").value.trim(), repoName=$("repoSelect").value; if(!user||!repoName) return;
+  activeUser=user; $("fetchFilesBtn").disabled=true; showApiErr("");
   try{
-    const repoObj=reposData.find(r=>r.name===repoName);
-    const branch=(repoObj&&repoObj.default_branch)||"main";
+    const repoObj=reposData.find(r=>r.name===repoName), branch=(repoObj&&repoObj.default_branch)||"main";
     const [treeRes, commitsRes]=await Promise.all([
       ghFetch(`https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(repoName)}/git/trees/${encodeURIComponent(branch)}?recursive=1`),
       ghFetch(`https://api.github.com/repos/${encodeURIComponent(user)}/${encodeURIComponent(repoName)}/commits?per_page=20`)
     ]);
     const enc=p=>p.split("/").map(encodeURIComponent).join("/");
     const oldInfo=new Map(htmlFilesData.map(f=>[f.rawUrl,{title:f.title,name:f.name,ver:f.ver,icon:f.icon,desc:f.desc}]));
-    htmlFilesData=(treeRes.tree||[])
-      .filter(t=>t.type==="blob" && /\.html?$/i.test(t.path))
-      .map(t=>({
-        path:t.path,
-        size:t.size||0,
-        pagesUrl:`https://${user.toLowerCase()}.github.io/${repoName}/${enc(t.path)}`,
-        htmlUrl:`https://github.com/${user}/${repoName}/blob/${branch}/${enc(t.path)}`,
-        rawUrl:`https://raw.githubusercontent.com/${user}/${repoName}/${branch}/${enc(t.path)}`
-      })).map(f=>({...f,...oldInfo.get(f.rawUrl)}));
-    commitsData=(commitsRes||[]).map(c=>({
-      sha:(c.sha||"").slice(0,7),
-      message:(c.commit?.message||"").split("\n")[0],
-      author:c.commit?.author?.name||"-",
-      date:c.commit?.author?.date||"",
-      url:c.html_url||""
-    }));
-    filesRepo=repoName;
-    updateStats();
-    renderAll();
-    saveState();
-    await loadTitles(htmlFilesData);
-    saveState();
-  }catch(e){
-    $("rateInfo").textContent="詳細取得失敗："+e.message; $("rateInfo").className="status err";
-  }finally{
-    $("fetchFilesBtn").disabled=false;
-  }
+    htmlFilesData=(treeRes.tree||[]).filter(t=>t.type==="blob"&&/\.html?$/i.test(t.path)).map(t=>({
+      path:t.path, size:t.size||0,
+      pagesUrl:`https://${user.toLowerCase()}.github.io/${repoName}/${enc(t.path)}`,
+      htmlUrl:`https://github.com/${user}/${repoName}/blob/${branch}/${enc(t.path)}`,
+      rawUrl:`https://raw.githubusercontent.com/${user}/${repoName}/${branch}/${enc(t.path)}`
+    })).map(f=>({...f,...oldInfo.get(f.rawUrl)}));
+    commitsData=(commitsRes||[]).map(c=>({sha:(c.sha||"").slice(0,7),message:(c.commit?.message||"").split("\n")[0],author:c.commit?.author?.name||"-",date:c.commit?.author?.date||"",url:c.html_url||""}));
+    filesRepo=repoName; updateStats(); renderAll(); saveState(); await loadTitles(htmlFilesData); saveState();
+  }catch(e){ showApiErr("詳細取得失敗："+e.message); }
+  finally{ $("fetchFilesBtn").disabled=false; }
 });
 
-// 書き出し
-function dl(name, content, type){
-  const a=document.createElement("a"), u=URL.createObjectURL(new Blob([content],{type}));
-  a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u);
-}
-$("exportJsonBtn").addEventListener("click",()=>{
-  dl("github-catalog.json", JSON.stringify({exportedAt:new Date().toISOString(), repos:reposData, htmlFiles:htmlFilesData, commits:commitsData},null,2), "application/json");
-});
-$("exportCsvBtn").addEventListener("click",()=>{
-  const q=v=>`"${String(v||"").replace(/"/g,'""')}"`;
-  const rows=[["path","name","description","size_bytes","pages_url","github_url"].join(","), ...htmlFilesData.map(f=>[f.path,noVer(f.name||f.title),descOf(f),f.size,f.pagesUrl,f.htmlUrl].map(q).join(","))];
-  dl("github-html-tools.csv", "\uFEFF"+rows.join("\r\n"), "text/csv;charset=utf-8");
-});
-
+function dl(name,content,type){ const a=document.createElement("a"),u=URL.createObjectURL(new Blob([content],{type})); a.href=u;a.download=name;a.click();URL.revokeObjectURL(u); }
+$("exportJsonBtn").addEventListener("click",()=>dl("github-catalog.json",JSON.stringify({exportedAt:new Date().toISOString(),repos:reposData,htmlFiles:htmlFilesData,commits:commitsData},null,2),"application/json"));
+$("exportCsvBtn").addEventListener("click",()=>{ const q=v=>`"${String(v||"").replace(/"/g,'""')}"`; const rows=[["path","name","description","size_bytes","pages_url","github_url"].join(","),...htmlFilesData.map(f=>[f.path,noVer(f.name||f.title),descOf(f),f.size,f.pagesUrl,f.htmlUrl].map(q).join(","))]; dl("github-html-tools.csv","\uFEFF"+rows.join("\r\n"),"text/csv;charset=utf-8"); });
 $("repoSelect").addEventListener("change",()=>saveState(true));
-$("clearSavedBtn").addEventListener("click",()=>{
-  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
-  $("saveInfo").textContent="保存データ：なし（次回は空の状態で起動します）"; $("saveInfo").className="status";
-});
-
-// 取扱説明書（背景クリックでも閉じる。Escキーは標準対応）
+$("clearSavedBtn").addEventListener("click",()=>{ try{localStorage.removeItem(STORE_KEY);}catch(e){} $("saveInfo").textContent="保存データ：なし（次回は空の状態で起動します）"; $("saveInfo").className="status"; });
 $("openManualBtn").addEventListener("click",()=>{ $("manual").showModal(); $("manual").scrollTop=0; });
 $("closeManualBtn").addEventListener("click",()=>$("manual").close());
 $("manual").addEventListener("click",e=>{ if(e.target===$("manual")) $("manual").close(); });
 
-// 前回の内容を復元
 function restoreSaved(){
   try{
-    const d=JSON.parse(localStorage.getItem(STORE_KEY));
-    if(!d) return;
-    activeUser=d.user; $("username").value=d.user;
-    reposData=d.repos||[]; htmlFilesData=d.htmlFiles||[]; commitsData=d.commits||[];
-    filesRepo=d.filesRepo||""; savedAt=d.savedAt;
+    const d=JSON.parse(localStorage.getItem(STORE_KEY)); if(!d) return;
+    activeUser=d.user; $("username").value=d.user; reposData=d.repos||[]; htmlFilesData=d.htmlFiles||[]; commitsData=d.commits||[]; filesRepo=d.filesRepo||""; savedAt=d.savedAt;
     fillSelect(d.selected); updateStats(); renderAll(); saveState(true);
-    // 取得途中で閉じた場合や、旧版の保存データ（説明文なし）は読み込み直す
     const rest=htmlFilesData.filter(f=>f.title===undefined||f.desc===undefined);
     if(rest.length) loadTitles(rest).then(()=>{ renderAll(); saveState(true); });
-  }catch(e){ console.warn("保存データを復元できません",e); }
+  }catch(e){}
 }
-
-// 以前の版の合言葉データを削除して、そのまま復元
 try{ localStorage.removeItem("githubCatalog.auth"); }catch(e){}
 restoreSaved();
+
+// ===== ローカル Explorer（RW・可変スプリッター・エディタ） =====
+const EXP_DB="GithubCatalogExplorerDB", EXP_STORE="handles", EXP_WIDTH_KEY="githubCatalog.expWidths.v1";
+let expRoots=[], expExpanded=new Set(), expHist=[{rootId:null,path:""}], expIdx=0;
+let expSel=null, expOpen=null, expOrig="", expDirty=false, expTab="preview", expBlob=null, expDrag=null;
+let expTreeW=220, expListW=290;
+const expKey=(r,p)=>`${r}:${p}`, expRoot=id=>expRoots.find(x=>x.id===id)||null, expCur=()=>expHist[expIdx];
+const expFindDir=(n,p)=>!n?null:(n.path===p?n:n.dirs.map(d=>expFindDir(d,p)).find(Boolean)||null);
+
+function applyExpWidths(tw,lw){
+  expTreeW=Math.max(140,Math.min(520,Math.round(tw))); expListW=Math.max(160,Math.min(600,Math.round(lw)));
+  document.documentElement.style.setProperty("--tree-w",expTreeW+"px"); document.documentElement.style.setProperty("--list-w",expListW+"px");
+  $("expTreeW").textContent=expTreeW+"px"; $("expListW").textContent=expListW+"px";
+  try{localStorage.setItem(EXP_WIDTH_KEY,JSON.stringify({expTreeW,expListW}));}catch{}
+}
+(function initExpSplit(){
+  try{const s=JSON.parse(localStorage.getItem(EXP_WIDTH_KEY)||"null");if(s?.expTreeW&&s?.expListW)applyExpWidths(s.expTreeW,s.expListW);}catch{}
+  let mode=null;
+  $("expSplit1").onmousedown=e=>{e.preventDefault();mode="t";$("expSplit1").classList.add("active");document.body.classList.add("resizing");};
+  $("expSplit2").onmousedown=e=>{e.preventDefault();mode="l";$("expSplit2").classList.add("active");document.body.classList.add("resizing");};
+  $("expSplit1").ondblclick=()=>applyExpWidths(220,expListW);
+  $("expSplit2").ondblclick=()=>applyExpWidths(expTreeW,290);
+  $("expResetWidthBtn").onclick=()=>applyExpWidths(220,290);
+  window.addEventListener("mousemove",e=>{if(!mode)return;const r=$("expGrid").getBoundingClientRect();if(mode==="t")applyExpWidths(e.clientX-r.left,expListW);else applyExpWidths(expTreeW,e.clientX-r.left-expTreeW-5);});
+  window.addEventListener("mouseup",()=>{if(!mode)return;mode=null;$("expSplit1").classList.remove("active");$("expSplit2").classList.remove("active");document.body.classList.remove("resizing");});
+})();
+
+function openExpDB(){return new Promise((res,rej)=>{const q=indexedDB.open(EXP_DB,1);q.onupgradeneeded=()=>q.result.createObjectStore(EXP_STORE);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+async function saveExpHandles(){const db=await openExpDB();return new Promise((res,rej)=>{const tx=db.transaction(EXP_STORE,"readwrite");tx.objectStore(EXP_STORE).put(expRoots.map(r=>({id:r.id,handle:r.handle})),"roots");tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function loadExpHandles(){const db=await openExpDB();return new Promise((res,rej)=>{const tx=db.transaction(EXP_STORE,"readonly");const q=tx.objectStore(EXP_STORE).get("roots");q.onsuccess=()=>res(Array.isArray(q.result)?q.result:[]);q.onerror=()=>rej(q.error);});}
+async function clearExpHandles(){const db=await openExpDB();return new Promise((res,rej)=>{const tx=db.transaction(EXP_STORE,"readwrite");tx.objectStore(EXP_STORE).delete("roots");tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+
+async function ensureExpRW(h){if(!h?.queryPermission)return true;if(await h.queryPermission({mode:"readwrite"})==="granted")return true;return(await h.requestPermission({mode:"readwrite"}))==="granted";}
+async function buildExpTree(rootId,handle,path=""){
+  const n={rootId,name:path?path.split("/").pop():handle.name,path,handle,dirs:[],files:[]};
+  for await(const [name,entry] of handle.entries()){
+    const rel=path?`${path}/${name}`:name;
+    if(entry.kind==="directory")n.dirs.push(await buildExpTree(rootId,entry,rel));
+    else if(entry.kind==="file"&&/\.html?$/i.test(name))n.files.push({rootId,path:rel,name,parentPath:path,parentHandle:handle,fileHandle:entry,getFile:()=>entry.getFile()});
+  }
+  n.dirs.sort((a,b)=>a.name.localeCompare(b.name,"ja"));n.files.sort((a,b)=>a.name.localeCompare(b.name,"ja"));return n;
+}
+async function ensureExpDir(rootH,p){let d=rootH;for(const s of p.split("/").filter(Boolean))d=await d.getDirectoryHandle(s,{create:true});return d;}
+
+function expNavTo(rootId,path="",push=true){
+  const cur=expCur();
+  if(push&&(cur.rootId!==rootId||cur.path!==path)){expHist=expHist.slice(0,expIdx+1);expHist.push({rootId,path});expIdx=expHist.length-1;}
+  if(rootId!==null)expExpanded.add(expKey(rootId,path));
+  expSel=null;renderExp();
+}
+
+function renderExp(){
+  const cur=expCur();
+  $("expBackBtn").disabled=expIdx<=0;$("expFwdBtn").disabled=expIdx>=expHist.length-1;$("expUpBtn").disabled=cur.rootId===null;
+  const bc=$("expBreadcrumb");bc.innerHTML="";
+  const pc=document.createElement("span");pc.className="exp-crumb";pc.textContent="PC";pc.onclick=()=>expNavTo(null,"");bc.appendChild(pc);
+  if(cur.rootId!==null){const r=expRoot(cur.rootId);if(r){
+    const rc=document.createElement("span");rc.className="exp-crumb";rc.textContent="/ "+r.handle.name;rc.onclick=()=>expNavTo(r.id,"");bc.appendChild(rc);
+    const parts=cur.path.split("/").filter(Boolean);
+    parts.forEach((seg,i)=>{const p=parts.slice(0,i+1).join("");const c=document.createElement("span");c.className="exp-crumb";c.textContent="/ "+seg;c.onclick=()=>expNavTo(r.id,p);bc.appendChild(c);});
+  }}
+
+  const tb=$("expTree");tb.innerHTML="";
+  const walk=(node,depth)=>{
+    const k=expKey(node.rootId,node.path),isOpen=expExpanded.has(k);
+    const row=document.createElement("div");row.className="exp-row"+(cur.rootId===node.rootId&&cur.path===node.path?" active":"");
+    row.style.paddingLeft=(6+depth*13)+"px";
+    row.innerHTML=`<span>${node.dirs.length?(isOpen?"▾":"▸"):" "}</span><span>📁 ${esc(node.name)}</span>`;
+    row.onclick=()=>expNavTo(node.rootId,node.path);
+    row.ondragover=e=>{if(expDrag){e.preventDefault();row.classList.add("drop");}};row.ondragleave=()=>row.classList.remove("drop");
+    row.ondrop=async e=>{e.preventDefault();row.classList.remove("drop");if(!expDrag)return;const f=expDrag;expDrag=null;await moveExpFile(f,node.rootId,node.path,f.name);};
+    tb.appendChild(row);if(isOpen)node.dirs.forEach(d=>walk(d,depth+1));
+  };
+  expRoots.forEach(r=>walk(r.tree,0));
+
+  const lb=$("expList");lb.innerHTML="";
+  let items=[];
+  if(cur.rootId===null){$("expListTitle").textContent="PC";items=expRoots.map(r=>({kind:"dir",rootId:r.id,path:"",name:r.handle.name}));}
+  else{const r=expRoot(cur.rootId),n=r?expFindDir(r.tree,cur.path):null;if(n){$("expListTitle").textContent=n.name;n.dirs.forEach(d=>items.push({kind:"dir",rootId:d.rootId,path:d.path,name:d.name}));n.files.forEach(f=>items.push({kind:"file",...f}));}}
+  items.forEach(it=>{
+    const row=document.createElement("div");const sel=expSel&&expSel.kind===it.kind&&expSel.rootId===it.rootId&&expSel.path===it.path;
+    row.className="exp-row"+(sel?" active":"");row.textContent=(it.kind==="dir"?"📁 ":"📄 ")+it.name;
+    row.onclick=()=>{expSel=it;updateExpBtns();renderExp();if(it.kind==="file")openExpFile(it);};
+    row.ondblclick=()=>it.kind==="dir"?expNavTo(it.rootId,it.path):openExpFile(it);
+    if(it.kind==="file"){row.draggable=true;row.ondragstart=()=>{expDrag=it;};row.ondragend=()=>{expDrag=null;};}
+    else{row.ondragover=e=>{if(expDrag){e.preventDefault();row.classList.add("drop");}};row.ondragleave=()=>row.classList.remove("drop");row.ondrop=async e=>{e.preventDefault();row.classList.remove("drop");if(!expDrag)return;const f=expDrag;expDrag=null;await moveExpFile(f,it.rootId,it.path,f.name);};}
+    lb.appendChild(row);
+  });
+  updateExpBtns();
+  $("expStatus").textContent=expRoots.length?`${expRoots.length}フォルダ登録中`:"ローカル未選択";
+}
+
+function updateExpBtns(){
+  const hasR=expCur().rootId!==null;
+  $("expNewFolderBtn").disabled=!hasR;$("expNewHtmlBtn").disabled=!hasR;
+  $("expMoveBtn").disabled=!(expOpen||expSel?.kind==="file");$("expDeleteBtn").disabled=!expSel;
+  $("expSaveBtn").disabled=!expOpen;$("expSaveAsBtn").disabled=!expOpen;$("expRunBtn").disabled=!expOpen;
+  $("expDirty").style.display=expDirty?"inline-block":"none";
+}
+
+function switchExpTab(t){
+  expTab=t;$("expTabPreview").classList.toggle("active",t==="preview");$("expTabEditor").classList.toggle("active",t==="editor");
+  if(!expOpen){$("expIframe").style.display=$("expEditorPane").style.display="none";return;}
+  if(t==="preview"){
+    if(expBlob)URL.revokeObjectURL(expBlob);
+    const html=/<head[^>]*>/i.test($("expCode").value)?$("expCode").value.replace(/<head([^>]*)>/i,'<head$1><base target="_blank">'):'<base target="_blank">'+$("expCode").value;
+    expBlob=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
+    $("expIframe").src=expBlob;$("expIframe").style.display="block";$("expEditorPane").style.display="none";
+  }else{$("expIframe").style.display="none";$("expEditorPane").style.display="flex";$("expCode").focus();}
+}
+
+async function openExpFile(item){
+  if(expDirty&&!confirm("未保存の変更があります。破棄しますか？"))return;
+  expOpen=item;expOrig=await(await item.getFile()).text();$("expCode").value=expOrig;expDirty=false;
+  $("expFileLabel").textContent=item.name;switchExpTab(expTab);updateExpBtns();
+}
+
+async function refreshExp(){for(const r of expRoots)r.tree=await buildExpTree(r.id,r.handle);renderExp();}
+
+async function moveExpFile(fileItem,destRootId,destPath,destName){
+  const sr=expRoot(fileItem.rootId),dr=expRoot(destRootId),cleanName=destName.trim().replace(/[\\/]/g,"");
+  if(!sr||!dr||!cleanName||!await ensureExpRW(sr.handle)||!await ensureExpRW(dr.handle))return;
+  const dir=await ensureExpDir(dr.handle,destPath);
+  const content=(expOpen?.rootId===fileItem.rootId&&expOpen?.path===fileItem.path)?$("expCode").value:await(await fileItem.getFile()).text();
+  const h=await dir.getFileHandle(cleanName,{create:true});const w=await h.createWritable();await w.write(content);await w.close();
+  await fileItem.parentHandle.removeEntry(fileItem.name);expDirty=false;await refreshExp();
+}
+
+function pickExpFolder(title,initRoot,initPath,initName){
+  return new Promise(res=>{
+    $("expPickerTitle").textContent=title;$("expPickerName").value=initName;
+    let chosenR=initRoot,chosenP=initPath;const box=$("expPickerList");box.innerHTML="";
+    expRoots.forEach(r=>{
+      const walk=n=>{
+        const b=document.createElement("button");b.type="button";b.className="pick-item"+(n.rootId===chosenR&&n.path===chosenP?" active":"");
+        b.style.paddingLeft=(8+(n.path?n.path.split("/").length:0)*14)+"px";b.textContent="📁 "+(n.path?`${r.handle.name}/${n.path}`:r.handle.name);
+        b.onclick=()=>{chosenR=n.rootId;chosenP=n.path;box.querySelectorAll(".pick-item").forEach(x=>x.classList.remove("active"));b.classList.add("active");};
+        box.appendChild(b);n.dirs.forEach(walk);
+      };walk(r.tree);
+    });
+    const done=v=>{$("expPickerDialog").close();res(v);};
+    $("expPickerOk").onclick=()=>done({rootId:chosenR,path:chosenP,name:$("expPickerName").value.trim()});
+    $("expPickerClose").onclick=()=>done(null);$("expPickerDialog").showModal();
+  });
+}
+
+$("expAddDirBtn").onclick=async()=>{
+  if(!window.showDirectoryPicker)return alert("Chrome / Edge をご利用ください。");
+  try{const h=await window.showDirectoryPicker({mode:"readwrite"});const id="r_"+Date.now();expRoots.push({id,handle:h,tree:await buildExpTree(id,h)});expExpanded.add(expKey(id,""));await saveExpHandles();expNavTo(id,"");}catch(e){if(e?.name!=="AbortError")$("expStatus").textContent="エラー: "+e.message;}
+};
+$("expBackBtn").onclick=()=>{if(expIdx>0){expIdx--;expSel=null;renderExp();}};
+$("expFwdBtn").onclick=()=>{if(expIdx<expHist.length-1){expIdx++;expSel=null;renderExp();}};
+$("expUpBtn").onclick=()=>{const c=expCur();if(c.rootId===null)return;if(!c.path)expNavTo(null,"");else{const p=c.path.split("/").filter(Boolean);p.pop();expNavTo(c.rootId,p.join("/"));}};
+$("expNewFolderBtn").onclick=async()=>{const c=expCur(),r=expRoot(c.rootId);if(!r)return;const name=prompt("作成するフォルダ名","new_folder");if(!name?.trim()||!await ensureExpRW(r.handle))return;await ensureExpDir(r.handle,c.path?`${c.path}/${name.trim()}`:name.trim());await refreshExp();};
+$("expNewHtmlBtn").onclick=async()=>{const c=expCur(),r=expRoot(c.rootId);if(!r)return;const name=prompt("新規HTML名","page.html");if(!name?.trim()||!await ensureExpRW(r.handle))return;const fn=/\.html?$/i.test(name.trim())?name.trim():name.trim()+".html";const d=await ensureExpDir(r.handle,c.path);const h=await d.getFileHandle(fn,{create:true});const w=await h.createWritable();await w.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${fn}</title></head><body><h1>${fn}</h1></body></html>`);await w.close();await refreshExp();};
+$("expMoveBtn").onclick=async()=>{const t=expSel?.kind==="file"?expSel:expOpen;if(!t)return;const p=await pickExpFolder("移動先フォルダを選択",t.rootId,t.parentPath,t.name);if(p?.name)await moveExpFile(t,p.rootId,p.path,p.name);};
+$("expDeleteBtn").onclick=async()=>{
+  if(!expSel)return;
+  if(expSel.kind==="dir"&&expSel.path===""){if(!confirm(`「${expSel.name}」を登録解除しますか？`))return;expRoots=expRoots.filter(r=>r.id!==expSel.rootId);await saveExpHandles();expNavTo(null,"");return;}
+  if(!confirm(`削除しますか？\n\n${expSel.path}`))return;const r=expRoot(expSel.rootId);if(!r||!await ensureExpRW(r.handle))return;
+  if(expSel.kind==="file"){await expSel.parentHandle.removeEntry(expSel.name);if(expOpen?.path===expSel.path){expOpen=null;$("expFileLabel").textContent="未選択";switchExpTab(expTab);}}
+  else{const p=expSel.path.split("/");const n=p.pop();await expFindDir(r.tree,p.join("/")).handle.removeEntry(n,{recursive:true});}
+  expSel=null;await refreshExp();
+};
+$("expSaveBtn").onclick=async()=>{if(!expOpen)return;const r=expRoot(expOpen.rootId);if(!r||!await ensureExpRW(r.handle))return;const w=await expOpen.fileHandle.createWritable();await w.write($("expCode").value);await w.close();expOrig=$("expCode").value;expDirty=false;updateExpBtns();$("expStatus").textContent="保存完了: "+expOpen.name;};
+$("expSaveAsBtn").onclick=async()=>{if(!expOpen)return;const p=await pickExpFolder("保存先フォルダを選択",expOpen.rootId,expOpen.parentPath,expOpen.name);if(!p?.name)return;const r=expRoot(p.rootId);if(!r||!await ensureExpRW(r.handle))return;const fn=/\.html?$/i.test(p.name)?p.name:p.name+".html";const d=await ensureExpDir(r.handle,p.path);const h=await d.getFileHandle(fn,{create:true});const w=await h.createWritable();await w.write($("expCode").value);await w.close();expDirty=false;await refreshExp();};
+$("expRunBtn").onclick=()=>{if(expOpen){switchExpTab("preview");if(expBlob)window.open(expBlob,"_blank","noopener");}};
+$("expClearBtn").onclick=async()=>{if(!confirm("ローカルExplorerの記憶をリセットしますか？"))return;await clearExpHandles();expRoots=[];expHist=[{rootId:null,path:""}];expIdx=0;expOpen=expSel=null;$("expFileLabel").textContent="未選択";renderExp();switchExpTab(expTab);};
+$("expTabPreview").onclick=()=>switchExpTab("preview");$("expTabEditor").onclick=()=>switchExpTab("editor");
+$("expApplyBtn").onclick=()=>switchExpTab("preview");$("expRevertBtn").onclick=()=>{$("expCode").value=expOrig;expDirty=false;updateExpBtns();};
+$("expCode").oninput=()=>{expDirty=$("expCode").value!==expOrig;updateExpBtns();};
+$("expCode").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();if(!$("expSaveBtn").disabled)$("expSaveBtn").click();}if(e.key==="Tab"){e.preventDefault();const s=$("expCode").selectionStart,end=$("expCode").selectionEnd;$("expCode").value=$("expCode").value.slice(0,s)+"  "+$("expCode").value.slice(end);$("expCode").selectionStart=$("expCode").selectionEnd=s+2;expDirty=$("expCode").value!==expOrig;updateExpBtns();}};
+
+(async()=>{try{const saved=await loadExpHandles();const valid=[];for(const it of saved){if(await it.handle.queryPermission?.({mode:"readwrite"})==="granted"){valid.push({id:it.id,handle:it.handle,tree:await buildExpTree(it.id,it.handle)});expExpanded.add(expKey(it.id,""));}}expRoots=valid;if(expRoots.length)expNavTo(expRoots[0].id,"",false);else renderExp();}catch{renderExp();}})();
 </script>
 </body>
 </html>
