@@ -4,16 +4,19 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GitHub Tool Catalog &amp; Local HTML Explorer</title>
 <style>
-:root{--bg:#0d1321;--panel:#151f33;--panel2:#1b2941;--line:#2c3b55;--text:#edf3ff;--muted:#a7b6ce;--accent:#73d6b0;--accent2:#83aaff;--warn:#f0c674;--danger:#ff8e8e;--tree-w:220px;--list-w:290px}
+:root{--bg:#0d1321;--panel:#151f33;--panel2:#1b2941;--line:#2c3b55;--text:#edf3ff;--muted:#a7b6ce;--accent:#73d6b0;--accent2:#83aaff;--warn:#f0c674;--danger:#ff8e8e;--tree-w:210px;--list-w:260px}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1220,#111d32 60%,#14243a);color:var(--text);font:14px/1.55 "Segoe UI",Meiryo,sans-serif}
-header{padding:16px max(18px,calc((100% - 1340px)/2));border-bottom:1px solid var(--line);background:#101a2bdc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-h1{margin:0;font-size:20px}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
-main{max-width:1340px;margin:16px auto;padding:0 16px 40px;display:grid;grid-template-columns:300px 1fr;gap:16px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 12px 30px #0003}
+header{padding:14px max(16px,calc((100% - 1440px)/2));border-bottom:1px solid var(--line);background:#101a2bdc;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:0;font-size:20px}header p{margin:2px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1440px;margin:14px auto;padding:0 14px 36px;display:grid;grid-template-columns:280px 1fr;gap:14px}
+/* ローカルExplorer表示時は左サイドバーを折りたたんで全幅を使う */
+main.exp-wide{grid-template-columns:1fr;max-width:100%}
+main.exp-wide > aside.panel{display:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 12px 30px #0003}
 h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:14px 0 6px;color:#dce8ff}
 label{display:block;color:var(--muted);font-size:12px;margin:9px 0 4px}
 input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:#0e1829;color:var(--text);padding:8px 10px;font:inherit}
-button{border:0;border-radius:8px;padding:8px 12px;background:var(--accent);color:#092017;font-weight:700;cursor:pointer}
+button{border:0;border-radius:8px;padding:7px 11px;background:var(--accent);color:#092017;font-weight:700;cursor:pointer;font-size:13px}
 button.secondary{background:#2b3c59;color:var(--text);border:1px solid #405574}
 button.accent2{background:var(--accent2);color:#09152b}
 button.danger{background:#471d24;color:#ffc4c4;border:1px solid #8b3a47}
@@ -21,8 +24,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .status{padding:8px 10px;border-radius:8px;background:#101a2b;color:var(--muted);font-size:12px;margin-top:10px;white-space:pre-wrap}
 .status.ok{color:#a5f0cb}.status.err{color:#ffaaaa}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.stat{background:#0e1829;border:1px solid var(--line);border-radius:10px;padding:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#0e1829;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .stat .num{font-size:20px;font-weight:700;color:var(--accent)}
 .stat .lbl{font-size:11px;color:var(--muted)}
 .card{background:#0e1829;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:5px}
@@ -36,7 +39,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .links a{background:#1b2941;border:1px solid #354a6b;padding:4px 9px;border-radius:6px;font-weight:600;color:#dce8ff}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .toolbar input{flex:1;min-width:180px}
-.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
 .tab{background:#1b2941;color:var(--muted);border:1px solid transparent}
 .tab.active{background:var(--accent);color:#092017}
 .title{font-size:16px;font-weight:700;color:#a5f0cb;overflow-wrap:anywhere}
@@ -49,16 +52,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .links a.edit{background:var(--warn);border-color:var(--warn);color:#201800}
 .hidden{display:none!important}
 
-/* ローカルエクスプローラー（3ペイン＋可変スプリッター） */
-.exp-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0e1829;display:flex;flex-direction:column;height:660px}
-.exp-addr{display:flex;align-items:center;gap:6px;padding:7px 9px;background:var(--panel2);border-bottom:1px solid var(--line)}
-.exp-crumb-box{flex:1;display:flex;align-items:center;gap:2px;background:#0c1424;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;overflow-x:auto;white-space:nowrap}
+/* ローカルエクスプローラー（全幅・2ペイン/3ペイン切替対応） */
+.exp-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0e1829;display:flex;flex-direction:column;height:calc(100vh - 190px);min-height:560px}
+.exp-addr{display:flex;align-items:center;gap:6px;padding:7px 9px;background:var(--panel2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.exp-crumb-box{flex:1;min-width:140px;display:flex;align-items:center;gap:2px;background:#0c1424;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;overflow-x:auto;white-space:nowrap}
 .exp-crumb{color:#9fc1ff;cursor:pointer;padding:1px 4px;border-radius:4px}.exp-crumb:hover{background:#213250}
 .exp-grid{flex:1;display:grid;grid-template-columns:var(--tree-w) 5px var(--list-w) 5px 1fr;min-height:0}
+/* 2ペイン（ツリー非表示） */
+.exp-grid.no-tree{grid-template-columns:var(--list-w) 5px 1fr}
+.exp-grid.no-tree .tree-pane,.exp-grid.no-tree #expSplit1{display:none}
+/* 1ペイン（プレビュー/エディタ全画面） */
+.exp-grid.only-view{grid-template-columns:1fr}
+.exp-grid.only-view .tree-pane,.exp-grid.only-view .list-pane,.exp-grid.only-view .splitter{display:none}
+
 body.resizing{cursor:col-resize;user-select:none}body.resizing iframe{pointer-events:none}
 .splitter{background:var(--line);cursor:col-resize}.splitter:hover,.splitter.active{background:var(--accent)}
 .exp-pane{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.exp-head{padding:5px 9px;font-size:11px;color:var(--muted);background:#101a2c;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.exp-head{padding:5px 9px;font-size:11px;color:var(--muted);background:#101a2c;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:4px}
 .exp-scroll{flex:1;overflow-y:auto;padding:4px;font-size:12px}
 .exp-row{display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:6px;cursor:pointer;user-select:none}
 .exp-row:hover{background:#192842}.exp-row.active{background:#20385e;color:#9ed0ff;font-weight:700}
@@ -86,7 +96,7 @@ dialog::backdrop{background:#000a}
 <header>
   <div>
     <h1>📦 GitHub Tool Catalog &amp; Local HTML Explorer</h1>
-    <p>公開リポジトリのHTMLカタログ・更新確認（主機能）＋ ローカルフォルダRWエクスプローラー・エディタ統合</p>
+    <p>公開リポジトリのHTMLカタログ・更新確認（主機能）＋ ローカルフォルダRWエクスプローラー（全幅2ペイン/3ペイン切替対応）</p>
   </div>
   <div class="actions" style="margin:0">
     <button id="openManualBtn" type="button">📖 取扱説明書</button>
@@ -95,7 +105,7 @@ dialog::backdrop{background:#000a}
   </div>
 </header>
 
-<main>
+<main id="mainGrid">
   <aside class="panel">
     <h2>GitHub 取得設定</h2>
     <label for="username">GitHub ユーザー名</label>
@@ -112,20 +122,19 @@ dialog::backdrop{background:#000a}
 
     <div id="saveInfo" class="status">保存データ：なし</div>
     <div class="actions"><button id="clearSavedBtn" class="secondary">保存データを消去</button></div>
-    <!-- エラー時のみ表示 -->
     <div id="apiErrInfo" class="status err hidden"></div>
 
     <h3>ローカルフォルダ（RW）</h3>
     <div class="actions">
-      <button id="expAddDirBtn" class="accent2" type="button">+ フォルダ追加</button>
-      <button id="expResetWidthBtn" class="secondary" type="button">幅リセット</button>
-      <button id="expClearBtn" class="danger" type="button">記憶リセット</button>
+      <button id="expAddDirBtnSide" class="accent2" type="button">+ フォルダ追加</button>
+      <button id="expResetWidthBtnSide" class="secondary" type="button">幅リセット</button>
+      <button id="expClearBtnSide" class="danger" type="button">記憶リセット</button>
     </div>
-    <div id="expStatus" class="status">ローカル未選択</div>
+    <div id="expStatusSide" class="status">ローカル未選択</div>
   </aside>
 
-  <section class="panel">
-    <div class="stats">
+  <section class="panel" style="min-width:0">
+    <div id="statsBar" class="stats">
       <div class="stat"><div class="num" id="statRepos">-</div><div class="lbl">公開リポジトリ数</div></div>
       <div class="stat"><div class="num" id="statHtml">-</div><div class="lbl">検出HTMLファイル</div></div>
       <div class="stat"><div class="num" id="statCommits">-</div><div class="lbl">直近コミット</div></div>
@@ -146,28 +155,31 @@ dialog::backdrop{background:#000a}
     <div id="reposView" class="view hidden"></div>
     <div id="commitsView" class="view hidden"></div>
 
-    <!-- 追加機能：Windows風 3ペイン ローカル HTML Explorer -->
     <div id="explorerView" class="view hidden">
       <div class="exp-wrap">
         <div class="exp-addr">
+          <button id="expAddDirBtn" class="accent2" type="button">+ フォルダ追加</button>
           <button id="expBackBtn" class="secondary" type="button" disabled>←</button>
           <button id="expFwdBtn" class="secondary" type="button" disabled>→</button>
           <button id="expUpBtn" class="secondary" type="button" disabled>↑</button>
           <div id="expBreadcrumb" class="exp-crumb-box"><span class="exp-crumb">PC</span></div>
-          <button id="expNewFolderBtn" class="secondary" type="button" disabled>+ フォルダ</button>
-          <button id="expNewHtmlBtn" class="secondary" type="button" disabled>+ HTML</button>
-          <button id="expMoveBtn" class="secondary" type="button" disabled>移動</button>
-          <button id="expDeleteBtn" class="danger" type="button" disabled>削除</button>
+          <button id="expToggleTreeBtn" class="secondary" type="button" title="フォルダツリーの表示/非表示">ツリー表示</button>
+          <button id="expOnlyViewBtn" class="secondary" type="button" title="プレビュー/エディタを全画面表示">全画面表示</button>
+          <button id="expResetWidthBtn" class="secondary" type="button">幅リセット</button>
+          <button id="expClearBtn" class="danger" type="button">記憶リセット</button>
         </div>
 
-        <div id="expGrid" class="exp-grid">
-          <div class="exp-pane">
-            <div class="exp-head"><span>フォルダツリー</span><span id="expTreeW">220px</span></div>
+        <div id="expGrid" class="exp-grid no-tree">
+          <div class="exp-pane tree-pane">
+            <div class="exp-head"><span>フォルダツリー</span><span id="expTreeW">210px</span></div>
             <div id="expTree" class="exp-scroll"></div>
           </div>
           <div id="expSplit1" class="splitter" title="ドラッグで幅変更（ダブルクリックで初期化）"></div>
-          <div class="exp-pane">
-            <div class="exp-head"><span id="expListTitle">内容</span><span id="expListW">290px</span></div>
+          <div class="exp-pane list-pane">
+            <div class="exp-head">
+              <span id="expListTitle">内容</span>
+              <span style="display:flex;gap:4px;align-items:center"><span id="expListW">260px</span><button id="expNewFolderBtn" class="secondary" style="padding:2px 6px;font-size:11px" type="button" disabled>+フォルダ</button><button id="expNewHtmlBtn" class="secondary" style="padding:2px 6px;font-size:11px" type="button" disabled>+HTML</button></span>
+            </div>
             <div id="expList" class="exp-scroll"></div>
           </div>
           <div id="expSplit2" class="splitter" title="ドラッグで幅変更（ダブルクリックで初期化）"></div>
@@ -177,6 +189,8 @@ dialog::backdrop{background:#000a}
               <button id="expTabEditor" class="secondary" type="button">エディタ</button>
               <span id="expFileLabel" class="path" style="margin-right:auto">未選択</span>
               <span id="expDirty" class="badge pages" style="display:none">未保存</span>
+              <button id="expMoveBtn" class="secondary" type="button" disabled>移動</button>
+              <button id="expDeleteBtn" class="danger" type="button" disabled>削除</button>
               <button id="expSaveBtn" type="button" disabled>上書き保存</button>
               <button id="expSaveAsBtn" class="accent2" type="button" disabled>別名保存</button>
               <button id="expRunBtn" class="secondary" type="button" disabled>別タブ実行</button>
@@ -194,6 +208,7 @@ dialog::backdrop{background:#000a}
             </div>
           </div>
         </div>
+        <div id="expStatus" class="status" style="margin:0;border-radius:0;border-top:1px solid var(--line)">ローカル未選択</div>
       </div>
     </div>
   </section>
@@ -213,59 +228,39 @@ dialog::backdrop{background:#000a}
   <div class="man-head"><h2 id="manualTitle">📖 取扱説明書</h2><button id="closeManualBtn" type="button" class="secondary">✕ 閉じる</button></div>
   <div class="man-body">
     <h3>このツールでできること</h3>
-    <p>GitHub公開リポジトリのHTMLツール一覧・更新履歴・JSON/CSV出力（主機能）に加え、<strong>ローカル Explorer（RW）</strong>タブからPC上のHTMLフォルダを3ペインで閲覧・編集・移動・削除できます。APIキーは不要です。</p>
+    <p>GitHub公開リポジトリのHTMLツール一覧・更新履歴・JSON/CSV出力（主機能）に加え、<strong>ローカル Explorer（RW）</strong>タブからPC上のHTMLフォルダを広い作業領域で閲覧・編集・移動・削除できます。</p>
+    <h3>ローカル Explorer の画面改良（広さ対策）</h3>
+    <ul>
+      <li><b>自動で全幅表示</b>：「ローカル Explorer（RW）」タブを開くと、左側のGitHub設定パネルを自動で折りたたみ、画面横幅いっぱいに作業領域を広げます。</li>
+      <li><b>初期状態は2ペイン</b>：「内容一覧」＋「プレビュー/エディタ」の2ペインで広く表示します。</li>
+      <li><b>ツリー表示（3ペイン切替）</b>：必要なときだけツールバーの「ツリー表示」を押すと左にフォルダツリーが開きます。</li>
+      <li><b>全画面表示（1ペイン）</b>：「全画面表示」でプレビュー/エディタだけを大きく表示できます。</li>
+      <li><b>横幅の調整</b>：境界線のドラッグで幅を変更できます（ダブルクリックまたは「幅リセット」で初期幅へ戻ります）。</li>
+    </ul>
+    <h3>ローカルフォルダの操作（RW）</h3>
+    <ol>
+      <li>「+ フォルダ追加」から対象フォルダ（例: <code>AITOOL</code>）を選びます。</li>
+      <li><code>←</code> / <code>→</code> / <code>↑</code> やパンくず、フォルダのダブルクリックで階層を行き来します。</li>
+      <li>ファイルのドラッグ＆ドロップ、または「移動」ボタンでフォルダへ移動できます。</li>
+      <li>「エディタ」タブでソースを編集し、<code>Ctrl+S</code>（上書き保存）または「別名保存」で書き込みます。</li>
+    </ol>
     <h3>基本の使い方（GitHubカタログ）</h3>
     <ol>
       <li>「GitHub ユーザー名」を入力します。</li>
       <li>「🔄 リポジトリ一覧を取得」を押します。</li>
       <li>「対象リポジトリ」を選びます。</li>
       <li>「📄 HTML＆履歴を取得」を押します。</li>
-      <li>各ツールの名称・説明文が順番に表示されます。</li>
     </ol>
-    <h3>画面の見方</h3>
-    <ul>
-      <li><b>HTMLツール一覧</b>：アイコン・名称・説明文・ファイル名が出ます。「✏️ 編集」「ページを開く」「GitHubで見る」「Rawコード」を選べます。</li>
-      <li><b>全リポジトリ</b>：説明、使用言語、更新日時を確認できます。</li>
-      <li><b>更新履歴（コミット）</b>：選んだリポジトリの直近20件までを表示します。</li>
-      <li><b>ローカル Explorer（RW）</b>：左ツリー・中央一覧・右プレビュー/エディタの3ペイン構成。境界線ドラッグで横幅を変更できます（ダブルクリックまたは「幅リセット」で初期化）。</li>
-      <li><b>絞り込み欄</b>：入力した言葉を含むものだけを表示します。</li>
-    </ul>
-    <h3>ローカルフォルダの操作（RW）</h3>
-    <ol>
-      <li>左パネルの「+ フォルダ追加」から対象フォルダ（例: <code>AITOOL</code>）を選びます。</li>
-      <li><code>←</code> / <code>→</code> / <code>↑</code> やパンくず、ダブルクリックで階層を行き来します。</li>
-      <li>ファイルのドラッグ＆ドロップ、または「移動」ボタンでフォルダへ移動できます。</li>
-      <li>「エディタ」タブでソースを編集し、<code>Ctrl+S</code>（上書き保存）または「別名保存」で書き込みます。</li>
-    </ol>
-    <h3>GitHub HTMLを編集する</h3>
-    <ol>
-      <li>直したいツールの「✏️ 編集」を押します。HTMLエディタ Pro が開き、そのファイルが読み込まれます。</li>
-      <li>コードを直して、プレビューで確認します。</li>
-      <li>「GitHub保存」を押すと、元のファイルに上書きされます。</li>
-    </ol>
-    <ul>
-      <li>保存にはGitHub Token（Contents: Read and write 権限、対象リポジトリを許可）が必要です。初回はエディタで入力します。</li>
-      <li>編集できるのは Naochanretire のリポジトリだけです。</li>
-      <li>公開ページへの反映には数分かかることがあります。</li>
-    </ul>
     <h3>保存データの保持と別PCでのリセット</h3>
     <ul>
-      <li><b>同じPC・同じブラウザ</b>：取得したカタログ情報・ローカルフォルダ登録・ペイン幅はこのブラウザに自動保存され、次回起動時に復元されます。</li>
+      <li><b>同じPC・同じブラウザ</b>：取得したカタログ情報・ローカルフォルダ登録・ペイン幅・表示モードはこのブラウザに自動保存され、次回起動時に復元されます。</li>
       <li><b>別のPC・別のブラウザ</b>：保存先は各ブラウザ内部のみのため、前回の情報は引き継がれず自動で空（リセット）の状態から起動します。</li>
       <li><b>同じPCを別の人に渡すとき</b>：先に「保存データを消去」と「記憶リセット」を押し、ページを閉じてください。</li>
     </ul>
-    <h3>ファイルへの書き出し</h3>
-    <ul>
-      <li><b>JSON保存</b>：リポジトリ、HTML一覧、履歴をまとめて保存します。</li>
-      <li><b>CSV保存</b>：HTML一覧（パス、名称、説明文、サイズ、URL）を保存します。Excelで開けます。</li>
-    </ul>
     <h3>困ったとき</h3>
     <ul>
-      <li><b>取得に失敗する（エラー403・429）</b>：公開APIの回数制限（60回/時）に達した可能性があります。時間を置いてから再度お試しください。</li>
-      <li><b>エラー404</b>：ユーザー名が正しいか確認してください。</li>
-      <li><b>ページが開けない</b>：そのリポジトリでGitHub Pagesが有効か確認してください。</li>
-      <li><b>ローカルRWが使えない</b>：Chrome / Edge 等の File System Access API 対応ブラウザをご利用ください。</li>
-      <li><b>保存が復元されない</b>：別のブラウザやシークレットモードでは引き継がれません。</li>
+      <li><b>ローカルフォルダが追加されない</b>：<code>file://</code> 直開きではなく <code>http://localhost</code> / <code>127.0.0.1</code> または <code>https://</code>（GitHub Pages等）経由でChrome / Edgeから開いてください。</li>
+      <li><b>取得に失敗する（エラー403・429）</b>：公開APIの回数制限に達した可能性があります。時間を置いてから再度お試しください。</li>
     </ul>
   </div>
 </dialog>
@@ -369,8 +364,11 @@ async function loadTitles(files){
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
   document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+  const isExp=b.dataset.tab==="explorer";
   $(b.dataset.tab+"View").classList.remove("hidden");
-  $("filterToolbar").classList.toggle("hidden", b.dataset.tab==="explorer");
+  $("filterToolbar").classList.toggle("hidden", isExp);
+  $("statsBar").classList.toggle("hidden", isExp);
+  $("mainGrid").classList.toggle("exp-wide", isExp);
   renderAll();
 }));
 $("filterInput").addEventListener("input", renderAll);
@@ -468,29 +466,69 @@ function restoreSaved(){
 try{ localStorage.removeItem("githubCatalog.auth"); }catch(e){}
 restoreSaved();
 
-// ===== ローカル Explorer（RW・可変スプリッター・エディタ） =====
-const EXP_DB="GithubCatalogExplorerDB", EXP_STORE="handles", EXP_WIDTH_KEY="githubCatalog.expWidths.v1";
+// ===== ローカル Explorer（全幅・2ペイン/3ペイン切替・耐障害走査） =====
+const EXP_DB="GithubCatalogExplorerDB", EXP_STORE="handles", EXP_WIDTH_KEY="githubCatalog.expWidths.v2";
 let expRoots=[], expExpanded=new Set(), expHist=[{rootId:null,path:""}], expIdx=0;
 let expSel=null, expOpen=null, expOrig="", expDirty=false, expTab="preview", expBlob=null, expDrag=null;
-let expTreeW=220, expListW=290;
+let expTreeW=210, expListW=260, showTree=false, onlyView=false;
 const expKey=(r,p)=>`${r}:${p}`, expRoot=id=>expRoots.find(x=>x.id===id)||null, expCur=()=>expHist[expIdx];
 const expFindDir=(n,p)=>!n?null:(n.path===p?n:n.dirs.map(d=>expFindDir(d,p)).find(Boolean)||null);
+
+function setExpStatus(msg){
+  $("expStatus").textContent=msg;
+  $("expStatusSide").textContent=msg;
+}
+
+function expReasonText(err){
+  if(!err)return"不明なエラー";
+  if(location.protocol==="file:")return"file:// 直開きのためフォルダRWがブロックされています（localhost または https:// で開いてください）";
+  if(err.name==="NotAllowedError")return"権限が拒否されました（保護フォルダやブラウザ設定を確認してください）";
+  if(err.name==="SecurityError")return"セキュリティ制限により開けません（HTTPS / localhost を確認してください）";
+  return`${err.name}: ${err.message}`;
+}
+
+function applyExpLayout(){
+  $("expGrid").classList.toggle("no-tree", !showTree && !onlyView);
+  $("expGrid").classList.toggle("only-view", onlyView);
+  $("expToggleTreeBtn").textContent=showTree?"ツリー隠す":"ツリー表示";
+  $("expOnlyViewBtn").textContent=onlyView?"一覧に戻す":"全画面表示";
+  try{localStorage.setItem(EXP_WIDTH_KEY,JSON.stringify({expTreeW,expListW,showTree}));}catch{}
+}
 
 function applyExpWidths(tw,lw){
   expTreeW=Math.max(140,Math.min(520,Math.round(tw))); expListW=Math.max(160,Math.min(600,Math.round(lw)));
   document.documentElement.style.setProperty("--tree-w",expTreeW+"px"); document.documentElement.style.setProperty("--list-w",expListW+"px");
   $("expTreeW").textContent=expTreeW+"px"; $("expListW").textContent=expListW+"px";
-  try{localStorage.setItem(EXP_WIDTH_KEY,JSON.stringify({expTreeW,expListW}));}catch{}
+  try{localStorage.setItem(EXP_WIDTH_KEY,JSON.stringify({expTreeW,expListW,showTree}));}catch{}
 }
+
 (function initExpSplit(){
-  try{const s=JSON.parse(localStorage.getItem(EXP_WIDTH_KEY)||"null");if(s?.expTreeW&&s?.expListW)applyExpWidths(s.expTreeW,s.expListW);}catch{}
+  try{
+    const s=JSON.parse(localStorage.getItem(EXP_WIDTH_KEY)||"null");
+    if(s?.expTreeW&&s?.expListW)applyExpWidths(s.expTreeW,s.expListW);
+    if(typeof s?.showTree==="boolean")showTree=s.showTree;
+  }catch{}
+  applyExpLayout();
+
   let mode=null;
   $("expSplit1").onmousedown=e=>{e.preventDefault();mode="t";$("expSplit1").classList.add("active");document.body.classList.add("resizing");};
   $("expSplit2").onmousedown=e=>{e.preventDefault();mode="l";$("expSplit2").classList.add("active");document.body.classList.add("resizing");};
-  $("expSplit1").ondblclick=()=>applyExpWidths(220,expListW);
-  $("expSplit2").ondblclick=()=>applyExpWidths(expTreeW,290);
-  $("expResetWidthBtn").onclick=()=>applyExpWidths(220,290);
-  window.addEventListener("mousemove",e=>{if(!mode)return;const r=$("expGrid").getBoundingClientRect();if(mode==="t")applyExpWidths(e.clientX-r.left,expListW);else applyExpWidths(expTreeW,e.clientX-r.left-expTreeW-5);});
+  $("expSplit1").ondblclick=()=>applyExpWidths(210,expListW);
+  $("expSplit2").ondblclick=()=>applyExpWidths(expTreeW,260);
+  const doResetW=()=>applyExpWidths(210,260);
+  $("expResetWidthBtn").onclick=doResetW;
+  $("expResetWidthBtnSide").onclick=doResetW;
+  $("expToggleTreeBtn").onclick=()=>{onlyView=false;showTree=!showTree;applyExpLayout();};
+  $("expOnlyViewBtn").onclick=()=>{onlyView=!onlyView;applyExpLayout();};
+  window.addEventListener("mousemove",e=>{
+    if(!mode)return;
+    const r=$("expGrid").getBoundingClientRect();
+    if(mode==="t")applyExpWidths(e.clientX-r.left,expListW);
+    else{
+      const offset=showTree?(expTreeW+5):0;
+      applyExpWidths(expTreeW,e.clientX-r.left-offset);
+    }
+  });
   window.addEventListener("mouseup",()=>{if(!mode)return;mode=null;$("expSplit1").classList.remove("active");$("expSplit2").classList.remove("active");document.body.classList.remove("resizing");});
 })();
 
@@ -502,11 +540,15 @@ async function clearExpHandles(){const db=await openExpDB();return new Promise((
 async function ensureExpRW(h){if(!h?.queryPermission)return true;if(await h.queryPermission({mode:"readwrite"})==="granted")return true;return(await h.requestPermission({mode:"readwrite"}))==="granted";}
 async function buildExpTree(rootId,handle,path=""){
   const n={rootId,name:path?path.split("/").pop():handle.name,path,handle,dirs:[],files:[]};
-  for await(const [name,entry] of handle.entries()){
-    const rel=path?`${path}/${name}`:name;
-    if(entry.kind==="directory")n.dirs.push(await buildExpTree(rootId,entry,rel));
-    else if(entry.kind==="file"&&/\.html?$/i.test(name))n.files.push({rootId,path:rel,name,parentPath:path,parentHandle:handle,fileHandle:entry,getFile:()=>entry.getFile()});
-  }
+  try{
+    for await(const [name,entry] of handle.entries()){
+      const rel=path?`${path}/${name}`:name;
+      try{
+        if(entry.kind==="directory")n.dirs.push(await buildExpTree(rootId,entry,rel));
+        else if(entry.kind==="file"&&/\.html?$/i.test(name))n.files.push({rootId,path:rel,name,parentPath:path,parentHandle:handle,fileHandle:entry,getFile:()=>entry.getFile()});
+      }catch(_){}
+    }
+  }catch(_){}
   n.dirs.sort((a,b)=>a.name.localeCompare(b.name,"ja"));n.files.sort((a,b)=>a.name.localeCompare(b.name,"ja"));return n;
 }
 async function ensureExpDir(rootH,p){let d=rootH;for(const s of p.split("/").filter(Boolean))d=await d.getDirectoryHandle(s,{create:true});return d;}
@@ -526,7 +568,7 @@ function renderExp(){
   if(cur.rootId!==null){const r=expRoot(cur.rootId);if(r){
     const rc=document.createElement("span");rc.className="exp-crumb";rc.textContent="/ "+r.handle.name;rc.onclick=()=>expNavTo(r.id,"");bc.appendChild(rc);
     const parts=cur.path.split("/").filter(Boolean);
-    parts.forEach((seg,i)=>{const p=parts.slice(0,i+1).join("");const c=document.createElement("span");c.className="exp-crumb";c.textContent="/ "+seg;c.onclick=()=>expNavTo(r.id,p);bc.appendChild(c);});
+    parts.forEach((seg,i)=>{const p=parts.slice(0,i+1).join("/");const c=document.createElement("span");c.className="exp-crumb";c.textContent="/ "+seg;c.onclick=()=>expNavTo(r.id,p);bc.appendChild(c);});
   }}
 
   const tb=$("expTree");tb.innerHTML="";
@@ -556,7 +598,7 @@ function renderExp(){
     lb.appendChild(row);
   });
   updateExpBtns();
-  $("expStatus").textContent=expRoots.length?`${expRoots.length}フォルダ登録中`:"ローカル未選択";
+  setExpStatus(expRoots.length?`${expRoots.length}フォルダ登録中`:"ローカル未選択");
 }
 
 function updateExpBtns(){
@@ -613,10 +655,37 @@ function pickExpFolder(title,initRoot,initPath,initName){
   });
 }
 
-$("expAddDirBtn").onclick=async()=>{
-  if(!window.showDirectoryPicker)return alert("Chrome / Edge をご利用ください。");
-  try{const h=await window.showDirectoryPicker({mode:"readwrite"});const id="r_"+Date.now();expRoots.push({id,handle:h,tree:await buildExpTree(id,h)});expExpanded.add(expKey(id,""));await saveExpHandles();expNavTo(id,"");}catch(e){if(e?.name!=="AbortError")$("expStatus").textContent="エラー: "+e.message;}
-};
+async function addLocalDir(){
+  if(typeof window.showDirectoryPicker!=="function"){
+    setExpStatus("このブラウザはフォルダRW非対応です（Chrome / Edge かつ localhost/HTTPS が必要）");
+    return;
+  }
+  try{
+    const h=await window.showDirectoryPicker({mode:"readwrite"});
+    if(!await ensureExpRW(h)){setExpStatus("読み書き（RW）権限が許可されませんでした");return;}
+    const id="r_"+(crypto.randomUUID?crypto.randomUUID():`${Date.now()}_${Math.random().toString(36).slice(2,7)}`);
+    expRoots.push({id,handle:h,tree:await buildExpTree(id,h)});
+    expExpanded.add(expKey(id,""));
+    await saveExpHandles();
+    expNavTo(id,"");
+    setExpStatus(`${h.name} を追加しました（${expRoots.length}件登録中）`);
+  }catch(e){
+    if(e?.name==="AbortError")return;
+    setExpStatus("追加失敗: "+expReasonText(e));
+  }
+}
+
+async function clearLocalAll(){
+  if(!confirm("ローカルExplorerの記憶をリセットしますか？"))return;
+  await clearExpHandles();expRoots=[];expHist=[{rootId:null,path:""}];expIdx=0;expOpen=expSel=null;
+  $("expFileLabel").textContent="未選択";renderExp();switchExpTab(expTab);
+}
+
+$("expAddDirBtn").onclick=addLocalDir;
+$("expAddDirBtnSide").onclick=addLocalDir;
+$("expClearBtn").onclick=clearLocalAll;
+$("expClearBtnSide").onclick=clearLocalAll;
+
 $("expBackBtn").onclick=()=>{if(expIdx>0){expIdx--;expSel=null;renderExp();}};
 $("expFwdBtn").onclick=()=>{if(expIdx<expHist.length-1){expIdx++;expSel=null;renderExp();}};
 $("expUpBtn").onclick=()=>{const c=expCur();if(c.rootId===null)return;if(!c.path)expNavTo(null,"");else{const p=c.path.split("/").filter(Boolean);p.pop();expNavTo(c.rootId,p.join("/"));}};
@@ -631,10 +700,9 @@ $("expDeleteBtn").onclick=async()=>{
   else{const p=expSel.path.split("/");const n=p.pop();await expFindDir(r.tree,p.join("/")).handle.removeEntry(n,{recursive:true});}
   expSel=null;await refreshExp();
 };
-$("expSaveBtn").onclick=async()=>{if(!expOpen)return;const r=expRoot(expOpen.rootId);if(!r||!await ensureExpRW(r.handle))return;const w=await expOpen.fileHandle.createWritable();await w.write($("expCode").value);await w.close();expOrig=$("expCode").value;expDirty=false;updateExpBtns();$("expStatus").textContent="保存完了: "+expOpen.name;};
+$("expSaveBtn").onclick=async()=>{if(!expOpen)return;const r=expRoot(expOpen.rootId);if(!r||!await ensureExpRW(r.handle))return;const w=await expOpen.fileHandle.createWritable();await w.write($("expCode").value);await w.close();expOrig=$("expCode").value;expDirty=false;updateExpBtns();setExpStatus("保存完了: "+expOpen.name);};
 $("expSaveAsBtn").onclick=async()=>{if(!expOpen)return;const p=await pickExpFolder("保存先フォルダを選択",expOpen.rootId,expOpen.parentPath,expOpen.name);if(!p?.name)return;const r=expRoot(p.rootId);if(!r||!await ensureExpRW(r.handle))return;const fn=/\.html?$/i.test(p.name)?p.name:p.name+".html";const d=await ensureExpDir(r.handle,p.path);const h=await d.getFileHandle(fn,{create:true});const w=await h.createWritable();await w.write($("expCode").value);await w.close();expDirty=false;await refreshExp();};
 $("expRunBtn").onclick=()=>{if(expOpen){switchExpTab("preview");if(expBlob)window.open(expBlob,"_blank","noopener");}};
-$("expClearBtn").onclick=async()=>{if(!confirm("ローカルExplorerの記憶をリセットしますか？"))return;await clearExpHandles();expRoots=[];expHist=[{rootId:null,path:""}];expIdx=0;expOpen=expSel=null;$("expFileLabel").textContent="未選択";renderExp();switchExpTab(expTab);};
 $("expTabPreview").onclick=()=>switchExpTab("preview");$("expTabEditor").onclick=()=>switchExpTab("editor");
 $("expApplyBtn").onclick=()=>switchExpTab("preview");$("expRevertBtn").onclick=()=>{$("expCode").value=expOrig;expDirty=false;updateExpBtns();};
 $("expCode").oninput=()=>{expDirty=$("expCode").value!==expOrig;updateExpBtns();};
