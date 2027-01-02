@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTMLフォルダマネージャー（RW・エディタ付・黒バック）</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-hover: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-bg: #1f3a5f;
+      --danger: #f85149;
+      --danger-bg: #3d1c1e;
+      --ok: #3fb950;
+      --warn: #d29922;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 14px;
+      margin: 0 6px 0 0;
+      font-weight: 600;
+    }
+
+    button, .file-label, select {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #21262d;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled), .file-label:hover {
+      background: #30363d;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.save {
+      background: #238636;
+      border-color: #2ea043;
+      color: #fff;
+    }
+
+    button.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: #ffb3ae;
+    }
+
+    input[type="file"] { display: none; }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 38vw;
+    }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 0;
+    }
+
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .search-box {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .tree-wrap {
+      overflow-y: auto;
+      flex: 1;
+      padding: 6px;
+      font-size: 12px;
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tree-row:hover { background: var(--panel-hover); }
+
+    .tree-row.active {
+      background: var(--accent-bg);
+      color: #79c0ff;
+      font-weight: 600;
+    }
+
+    .tree-row.folder-selected {
+      outline: 1px solid var(--accent);
+      background: rgba(47, 129, 247, 0.12);
+    }
+
+    .tree-toggle {
+      width: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .tree-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .tree-actions { display: none; gap: 2px; }
+    .tree-row:hover .tree-actions { display: flex; }
+
+    .mini-btn {
+      padding: 1px 5px;
+      font-size: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    .viewer-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-wrap: wrap;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-right: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 0;
+      padding: 4px 10px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-bg);
+      color: #79c0ff;
+      font-weight: 600;
+    }
+
+    .viewer-bar .path {
+      color: var(--text);
+      font-weight: 600;
+      margin-right: auto;
+      word-break: break-all;
+    }
+
+    .dirty-badge {
+      color: var(--warn);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .workspace {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      background: #000;
+      display: flex;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+
+    #editorPane {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+    }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #11161d;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .editor-toolbar .hint {
+      margin-left: auto;
+    }
+
+    #codeEditor {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 12px 14px;
+      background: #0b0f14;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      tab-size: 2;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      padding: 28px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+      background: var(--bg);
+      z-index: 2;
+    }
+
+    .badge-ok { color: var(--ok); }
+    .badge-warn { color: var(--warn); }
+
+    dialog {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-width: 580px;
+      width: 92vw;
+      padding: 16px 20px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+    dialog h2 { font-size: 15px; margin: 0 0 10px; }
+    dialog p, dialog li { font-size: 13px; line-height: 1.65; color: var(--muted); }
+    dialog code { color: #79c0ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HTMLフォルダマネージャー</h1>
+    <button id="pickDirBtn" class="primary" type="button">フォルダを選択（RW）</button>
+    <label class="file-label" for="fallbackInput">互換モード（閲覧のみ）</label>
+    <input id="fallbackInput" type="file" webkitdirectory directory multiple accept=".html,.htm" />
+    <button id="newFolderBtn" type="button" disabled>+ サブフォルダ</button>
+    <button id="newHtmlBtn" type="button" disabled>+ 新規HTML</button>
+    <button id="refreshBtn" type="button" disabled>再読込</button>
+    <button id="manualBtn" type="button">取説</button>
+    <span id="status" class="status">未選択</span>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <div class="search-box">
+        <input id="filterInput" type="search" placeholder="ファイル・フォルダ名で絞り込み..." />
+      </div>
+      <div id="tree" class="tree-wrap"></div>
+    </aside>
+
+    <main>
+      <div class="viewer-bar">
+        <div class="tab-group">
+          <button id="tabPreviewBtn" class="tab-btn active" type="button">プレビュー</button>
+          <button id="tabEditorBtn" class="tab-btn" type="button">エディタ</button>
+        </div>
+        <span id="currentFile" class="path">対象フォルダ: /（未選択）</span>
+        <span id="dirtyBadge" class="dirty-badge" style="display:none;">● 未保存</span>
+        <button id="saveBtn" type="button" class="save" disabled>上書き保存</button>
+        <button id="saveAsBtn" type="button" disabled>サブフォルダへ保存</button>
+        <button id="runBtn" type="button" class="primary" disabled>別タブで実行</button>
+        <button id="moveBtn" type="button" disabled>移動 / リネーム</button>
+        <button id="deleteBtn" type="button" class="danger" disabled>削除</button>
+      </div>
+
+      <div class="workspace">
+        <iframe id="viewer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+
+        <div id="editorPane">
+          <div class="editor-toolbar">
+            <button id="applyPreviewBtn" type="button">プレビューへ反映</button>
+            <button id="revertBtn" type="button">編集を元に戻す</button>
+            <span class="hint">ショートカット: <code>Ctrl+S</code>（上書き保存） / <code>Tab</code>（スペース2文字）</span>
+          </div>
+          <textarea id="codeEditor" spellcheck="false" placeholder="左メニューからHTMLを選択するとここにソースコードが表示されます..."></textarea>
+        </div>
+
+        <div id="emptyState" class="empty">
+          <strong>「フォルダを選択（RW）」</strong>からルートフォルダを開くと、サブフォルダ階層ごと読み書き・ソース編集できます。<br />
+          <span class="badge-ok">● エディタタブ</span>：選択したHTMLのソースコードを編集し、<strong>上書き保存</strong>または<strong>サブフォルダへ保存</strong>で直接書き込めます。<br />
+          <span class="badge-warn">● プレビュー連携</span>：保存せずに「プレビュー」タブへ切り替えても、現在の編集内容がそのまま反映されます。
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="manualDialog">
+    <h2>取扱説明（取説・サブフォルダRW & エディタ）</h2>
+    <ul>
+      <li><strong>プレビュー / エディタタブ</strong>：右上のタブで表示実行とソース編集を切替できます。</li>
+      <li><strong>上書き保存（Ctrl+S）</strong>：選択中のHTMLファイルへ直接上書き保存します。</li>
+      <li><strong>サブフォルダへ保存</strong>：<code>sub/edited.html</code> のように相対パスを指定すると、途中のサブフォルダを自動作成して保存します（元ファイルは残ります）。</li>
+      <li><strong>未保存ガード</strong>：編集後に別ファイルへ移る際、未保存の変更があれば確認ダイアログを表示します。</li>
+      <li><strong>互換モード</strong>：編集・プレビュー反映・別タブ実行のみ可能です（直接保存は非対応）。</li>
+    </ul>
+    <div style="text-align:right; margin-top:12px;">
+      <button id="closeManualBtn" type="button">閉じる</button>
+    </div>
+  </dialog>
+
+  <script>
+    const pickDirBtn = document.getElementById('pickDirBtn');
+    const fallbackInput = document.getElementById('fallbackInput');
+    const newFolderBtn = document.getElementById('newFolderBtn');
+    const newHtmlBtn = document.getElementById('newHtmlBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const filterInput = document.getElementById('filterInput');
+    const treeEl = document.getElementById('tree');
+    const statusEl = document.getElementById('status');
+    const currentFileEl = document.getElementById('currentFile');
+    const dirtyBadge = document.getElementById('dirtyBadge');
+
+    const tabPreviewBtn = document.getElementById('tabPreviewBtn');
+    const tabEditorBtn = document.getElementById('tabEditorBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const saveAsBtn = document.getElementById('saveAsBtn');
+    const runBtn = document.getElementById('runBtn');
+    const moveBtn = document.getElementById('moveBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    const viewer = document.getElementById('viewer');
+    const editorPane = document.getElementById('editorPane');
+    const codeEditor = document.getElementById('codeEditor');
+    const applyPreviewBtn = document.getElementById('applyPreviewBtn');
+    const revertBtn = document.getElementById('revertBtn');
+    const emptyState = document.getElementById('emptyState');
+
+    const manualBtn = document.getElementById('manualBtn');
+    const manualDialog = document.getElementById('manualDialog');
+    const closeManualBtn = document.getElementById('closeManualBtn');
+
+    let rootDirHandle = null;
+    let treeData = null;
+    let expandedPaths = new Set(['']);
+    let selectedFolderPath = '';
+    let selectedFile = null;
+    let originalText = '';
+    let isDirty = false;
+    let activeTab = 'preview'; // 'preview' | 'editor'
+    let currentBlobUrl = null;
+
+    async function ensureRWPermission(handle) {
+      if (!handle || !handle.queryPermission) return true;
+      const opts = { mode: 'readwrite' };
+      let state = await handle.queryPermission(opts);
+      if (state === 'granted') return true;
+      state = await handle.requestPermission(opts);
+      return state === 'granted';
+    }
+
+    async function buildTree(dirHandle, path = '') {
+      const node = {
+        name: path ? path.split('/').pop() : dirHandle.name,
+        path,
+        handle: dirHandle,
+        dirs: [],
+        files: []
+      };
+      for await (const [name, handle] of dirHandle.entries()) {
+        const relPath = path ? `${path}/${name}` : name;
+        if (handle.kind === 'directory') {
+          node.dirs.push(await buildTree(handle, relPath));
+        } else if (handle.kind === 'file' && /\.html?$/i.test(name)) {
+          node.files.push({
+            path: relPath,
+            name,
+            parentPath: path,
+            parentHandle: dirHandle,
+            fileHandle: handle,
+            getFile: () => handle.getFile()
+          });
+        }
+      }
+      node.dirs.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      node.files.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      return node;
+    }
+
+    function countFiles(node) {
+      return node.files.length + node.dirs.reduce((acc, d) => acc + countFiles(d), 0);
+    }
+
+    function findFolderNode(node, targetPath) {
+      if (!node) return null;
+      if (node.path === targetPath) return node;
+      for (const d of node.dirs) {
+        const found = findFolderNode(d, targetPath);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    async function ensureParentDir(root, relPath) {
+      const parts = relPath.replace(/\\/g, '/').split('/').filter(Boolean);
+      const fileName = parts.pop();
+      let dir = root;
+      for (const seg of parts) {
+        dir = await dir.getDirectoryHandle(seg, { create: true });
+      }
+      return { dir, fileName };
+    }
+
+    function updateDirtyUI() {
+      dirtyBadge.style.display = isDirty ? 'inline' : 'none';
+      const writable = Boolean(rootDirHandle && selectedFile && selectedFile.fileHandle);
+      saveBtn.disabled = !writable;
+      saveAsBtn.disabled = !Boolean(rootDirHandle && selectedFile);
+    }
+
+    function renderPreviewFromText(text) {
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      const blob = new Blob([text], { type: 'text/html;charset=utf-8' });
+      currentBlobUrl = URL.createObjectURL(blob);
+      viewer.src = currentBlobUrl;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      tabPreviewBtn.classList.toggle('active', tab === 'preview');
+      tabEditorBtn.classList.toggle('active', tab === 'editor');
+
+      if (!selectedFile) {
+        viewer.style.display = 'none';
+        editorPane.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+      }
+
+      emptyState.style.display = 'none';
+      if (tab === 'preview') {
+        renderPreviewFromText(codeEditor.value);
+        viewer.style.display = 'block';
+        editorPane.style.display = 'none';
+      } else {
+        viewer.style.display = 'none';
+        editorPane.style.display = 'flex';
+        codeEditor.focus();
+      }
+    }
+
+    function confirmDiscardIfDirty() {
+      if (!isDirty) return true;
+      return confirm('未保存の変更があります。破棄して続けますか？');
+    }
+
+    function matchesFilter(node, q) {
+      if (!q) return true;
+      if (node.path.toLowerCase().includes(q)) return true;
+      if (node.files.some(f => f.path.toLowerCase().includes(q))) return true;
+      return node.dirs.some(d => matchesFilter(d, q));
+    }
+
+    function renderTree() {
+      treeEl.innerHTML = '';
+      if (!treeData) return;
+      const q = filterInput.value.trim().toLowerCase();
+
+      function renderNode(node, depth) {
+        if (!matchesFilter(node, q)) return;
+
+        const dirRow = document.createElement('div');
+        dirRow.className = 'tree-row' + (selectedFolderPath === node.path ? ' folder-selected' : '');
+        dirRow.style.paddingLeft = `${6 + depth * 14}px`;
+
+        const isOpen = q ? true : expandedPaths.has(node.path);
+        const toggle = document.createElement('span');
+        toggle.className = 'tree-toggle';
+        toggle.textContent = isOpen ? '▼' : '▶';
+        toggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (expandedPaths.has(node.path)) expandedPaths.delete(node.path);
+          else expandedPaths.add(node.path);
+          renderTree();
+        });
+
+        const label = document.createElement('span');
+        label.className = 'tree-label';
+        label.textContent = `📁 ${node.path === '' ? node.name + ' (root)' : node.name}`;
+        dirRow.append(toggle, label);
+
+        if (rootDirHandle && node.path !== '') {
+          const actions = document.createElement('span');
+          actions.className = 'tree-actions';
+          const delDirBtn = document.createElement('button');
+          delDirBtn.type = 'button';
+          delDirBtn.className = 'mini-btn';
+          delDirBtn.textContent = '削除';
+          delDirBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await deleteFolder(node);
+          });
+          actions.appendChild(delDirBtn);
+          dirRow.appendChild(actions);
+        }
+
+        dirRow.addEventListener('click', () => {
+          selectedFolderPath = node.path;
+          updateHeaderTarget();
+          renderTree();
+        });
+
+        treeEl.appendChild(dirRow);
+
+        if (isOpen) {
+          for (const d of node.dirs) renderNode(d, depth + 1);
+          for (const f of node.files) {
+            if (q && !f.path.toLowerCase().includes(q) && !node.path.toLowerCase().includes(q)) continue;
+            const fileRow = document.createElement('div');
+            fileRow.className = 'tree-row' + (selectedFile && selectedFile.path === f.path ? ' active' : '');
+            fileRow.style.paddingLeft = `${24 + depth * 14}px`;
+            fileRow.textContent = `📄 ${f.name}`;
+            fileRow.title = f.path;
+            fileRow.addEventListener('click', () => openFile(f));
+            treeEl.appendChild(fileRow);
+          }
+        }
+      }
+
+      renderNode(treeData, 0);
+    }
+
+    function updateHeaderTarget() {
+      const folderLabel = selectedFolderPath ? `/${selectedFolderPath}` : '/';
+      if (selectedFile) {
+        currentFileEl.textContent = `${selectedFile.path}  [作成先: ${folderLabel}]`;
+      } else {
+        currentFileEl.textContent = `対象フォルダ: ${folderLabel}`;
+      }
+    }
+
+    function clearSelection() {
+      selectedFile = null;
+      originalText = '';
+      isDirty = false;
+      codeEditor.value = '';
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = null;
+      }
+      viewer.src = 'about:blank';
+      runBtn.disabled = true;
+      moveBtn.disabled = true;
+      deleteBtn.disabled = true;
+      updateDirtyUI();
+      updateHeaderTarget();
+      switchTab(activeTab);
+    }
+
+    async function openFile(item, skipDirtyCheck = false) {
+      if (!skipDirtyCheck && selectedFile && selectedFile.path !== item.path && !confirmDiscardIfDirty()) {
+        return;
+      }
+      selectedFile = item;
+      selectedFolderPath = item.parentPath;
+
+      const file = await item.getFile();
+      const text = await file.text();
+      originalText = text;
+      codeEditor.value = text;
+      isDirty = false;
+
+      renderPreviewFromText(text);
+      runBtn.disabled = false;
+      const writable = Boolean(rootDirHandle && item.parentHandle);
+      moveBtn.disabled = !writable;
+      deleteBtn.disabled = !writable;
+
+      updateDirtyUI();
+      updateHeaderTarget();
+      renderTree();
+      switchTab(activeTab);
+    }
+
+    async function saveCurrentFile() {
+      if (!rootDirHandle || !selectedFile || !selectedFile.fileHandle) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        const writable = await selectedFile.fileHandle.createWritable();
+        await writable.write(codeEditor.value);
+        await writable.close();
+
+        originalText = codeEditor.value;
+        isDirty = false;
+        renderPreviewFromText(originalText);
+        updateDirtyUI();
+        statusEl.textContent = `上書き保存完了: ${selectedFile.path}`;
+      } catch (err) {
+        alert(`保存に失敗しました: ${err.message}`);
+      }
+    }
+
+    async function saveToSubfolder() {
+      if (!rootDirHandle || !selectedFile) return;
+      const defaultPath = selectedFile.path;
+      const input = prompt(
+        '保存先の相対パスを入力してください（存在しないサブフォルダは自動作成）\n例: edited/sample.html',
+        defaultPath
+      );
+      if (!input || !input.trim()) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        let rel = input.trim().replace(/^\/+/, '');
+        if (!/\.html?$/i.test(rel)) rel += '.html';
+
+        const { dir, fileName } = await ensureParentDir(rootDirHandle, rel);
+        const handle = await dir.getFileHandle(fileName, { create: true });
+        const writable = await handle.createWritable();
+        await writable.write(codeEditor.value);
+        await writable.close();
+
+        const parentPath = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '';
+        expandedPaths.add(parentPath);
+        isDirty = false;
+        statusEl.textContent = `保存完了: ${rel}`;
+        await refreshTree();
+        const node = findFolderNode(treeData, parentPath);
+        const saved = node?.files.find(f => f.path === rel);
+        if (saved) await openFile(saved, true);
+      } catch (err) {
+        alert(`サブフォルダ保存に失敗しました: ${err.message}`);
+      }
+    }
+
+    async function refreshTree() {
+      if (!rootDirHandle) return;
+      statusEl.textContent = `走査中: ${rootDirHandle.name}`;
+      treeData = await buildTree(rootDirHandle);
+      const total = countFiles(treeData);
+      statusEl.textContent = `${rootDirHandle.name}（${total}件・サブフォルダRW）`;
+      newFolderBtn.disabled = false;
+      newHtmlBtn.disabled = false;
+      refreshBtn.disabled = false;
+      renderTree();
+    }
+
+    async function deleteFolder(node) {
+      if (!rootDirHandle || !node.path) return;
+      const ok = confirm(`サブフォルダごと削除しますか？（元に戻せません）\n\n${node.path}`);
+      if (!ok) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        const parts = node.path.split('/');
+        const targetName = parts.pop();
+        const parentNode = findFolderNode(treeData, parts.join('/'));
+        if (!parentNode) return;
+        await parentNode.handle.removeEntry(targetName, { recursive: true });
+        if (selectedFile && (selectedFile.path === node.path || selectedFile.path.startsWith(node.path + '/'))) {
+          clearSelection();
+        }
+        if (selectedFolderPath === node.path || selectedFolderPath.startsWith(node.path + '/')) {
+          selectedFolderPath = parts.join('/');
+        }
+        statusEl.textContent = `フォルダ削除完了: ${node.path}`;
+        await refreshTree();
+      } catch (err) {
+        alert(`フォルダ削除に失敗しました: ${err.message}`);
+      }
+    }
+
+    // イベント登録
+    tabPreviewBtn.addEventListener('click', () => switchTab('preview'));
+    tabEditorBtn.addEventListener('click', () => switchTab('editor'));
+
+    codeEditor.addEventListener('input', () => {
+      isDirty = codeEditor.value !== originalText;
+      updateDirtyUI();
+    });
+
+    // Tabキーでスペース2文字挿入、Ctrl+Sで上書き保存
+    codeEditor.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (!saveBtn.disabled) saveCurrentFile();
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = codeEditor.selectionStart;
+        const end = codeEditor.selectionEnd;
+        codeEditor.value = codeEditor.value.slice(0, start) + '  ' + codeEditor.value.slice(end);
+        codeEditor.selectionStart = codeEditor.selectionEnd = start + 2;
+        isDirty = codeEditor.value !== originalText;
+        updateDirtyUI();
+      }
+    });
+
+    applyPreviewBtn.addEventListener('click', () => switchTab('preview'));
+    revertBtn.addEventListener('click', () => {
+      if (!selectedFile) return;
+      codeEditor.value = originalText;
+      isDirty = false;
+      updateDirtyUI();
+    });
+
+    saveBtn.addEventListener('click', saveCurrentFile);
+    saveAsBtn.addEventListener('click', saveToSubfolder);
+
+    pickDirBtn.addEventListener('click', async () => {
+      if (!window.showDirectoryPicker) {
+        alert('このブラウザはサブフォルダRW（showDirectoryPicker）非対応です。');
+        return;
+      }
+      if (!confirmDiscardIfDirty()) return;
+      try {
+        rootDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        expandedPaths = new Set(['']);
+        selectedFolderPath = '';
+        clearSelection();
+        await refreshTree();
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          statusEl.textContent = `エラー: ${err.message}`;
+        }
+      }
+    });
+
+    fallbackInput.addEventListener('change', () => {
+      if (!confirmDiscardIfDirty()) return;
+      rootDirHandle = null;
+      newFolderBtn.disabled = true;
+      newHtmlBtn.disabled = true;
+      refreshBtn.disabled = true;
+      clearSelection();
+
+      const root = { name: '選択フォルダ', path: '', handle: null, dirs: [], files: [] };
+      const dirMap = new Map([['', root]]);
+      const getOrCreateDir = (relDir) => {
+        if (dirMap.has(relDir)) return dirMap.get(relDir);
+        const parts = relDir.split('/');
+        const name = parts.pop();
+        const parent = getOrCreateDir(parts.join('/'));
+        const node = { name, path: relDir, handle: null, dirs: [], files: [] };
+        parent.dirs.push(node);
+        dirMap.set(relDir, node);
+        return node;
+      };
+
+      for (const f of Array.from(fallbackInput.files || [])) {
+        if (!/\.html?$/i.test(f.name)) continue;
+        const relPath = (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name;
+        const parts = relPath.split('/');
+        const fileName = parts.pop();
+        const parentPath = parts.join('/');
+        const parentNode = getOrCreateDir(parentPath);
+        parentNode.files.push({
+          path: relPath,
+          name: fileName,
+          parentPath,
+          parentHandle: null,
+          fileHandle: null,
+          getFile: async () => f
+        });
+      }
+
+      treeData = root;
+      expandedPaths = new Set(['', ...dirMap.keys()]);
+      statusEl.textContent = `互換モード（${countFiles(root)}件・閲覧のみ）`;
+      renderTree();
+    });
+
+    newFolderBtn.addEventListener('click', async () => {
+      if (!rootDirHandle) return;
+      const base = selectedFolderPath ? `${selectedFolderPath}/` : '';
+      const input = prompt(`作成するサブフォルダ名（相対パス可）\n作成先: /${selectedFolderPath}`, `${base}new_folder`);
+      if (!input || !input.trim()) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        const rel = input.trim().replace(/^\/+|\/+$/g, '');
+        const parts = rel.split('/').filter(Boolean);
+        let dir = rootDirHandle;
+        for (const seg of parts) {
+          dir = await dir.getDirectoryHandle(seg, { create: true });
+        }
+        expandedPaths.add(rel);
+        selectedFolderPath = rel;
+        statusEl.textContent = `フォルダ作成完了: ${rel}`;
+        await refreshTree();
+      } catch (err) {
+        alert(`フォルダ作成に失敗しました: ${err.message}`);
+      }
+    });
+
+    newHtmlBtn.addEventListener('click', async () => {
+      if (!rootDirHandle) return;
+      const base = selectedFolderPath ? `${selectedFolderPath}/` : '';
+      const input = prompt('新規HTMLファイル名（相対パス可）', `${base}page.html`);
+      if (!input || !input.trim()) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        let rel = input.trim().replace(/^\/+/, '');
+        if (!/\.html?$/i.test(rel)) rel += '.html';
+        const { dir, fileName } = await ensureParentDir(rootDirHandle, rel);
+        const handle = await dir.getFileHandle(fileName, { create: true });
+        const writable = await handle.createWritable();
+        const title = fileName.replace(/\.html?$/i, '');
+        await writable.write(`<!DOCTYPE html>\n<html lang="ja">\n<head>\n  <meta charset="UTF-8" />\n  <title>${title}</title>\n</head>\n<body>\n  <h1>${title}</h1>\n</body>\n</html>\n`);
+        await writable.close();
+        expandedPaths.add(rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
+        statusEl.textContent = `HTML作成完了: ${rel}`;
+        await refreshTree();
+        const node = findFolderNode(treeData, rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
+        const created = node?.files.find(f => f.path === rel);
+        if (created) await openFile(created, true);
+      } catch (err) {
+        alert(`HTML作成に失敗しました: ${err.message}`);
+      }
+    });
+
+    refreshBtn.addEventListener('click', refreshTree);
+    runBtn.addEventListener('click', () => {
+      if (selectedFile) renderPreviewFromText(codeEditor.value);
+      if (currentBlobUrl) window.open(currentBlobUrl, '_blank', 'noopener');
+    });
+
+    moveBtn.addEventListener('click', async () => {
+      if (!selectedFile || !rootDirHandle) return;
+      const newRelPath = prompt('移動先／新しいファイル名（サブフォルダ指定可）', selectedFile.path);
+      if (!newRelPath || !newRelPath.trim() || newRelPath === selectedFile.path) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        const normalized = newRelPath.trim().replace(/^\/+/, '');
+        const { dir: destDir, fileName: destName } = await ensureParentDir(rootDirHandle, normalized);
+
+        const destHandle = await destDir.getFileHandle(destName, { create: true });
+        const writable = await destHandle.createWritable();
+        await writable.write(codeEditor.value);
+        await writable.close();
+
+        await selectedFile.parentHandle.removeEntry(selectedFile.name);
+        statusEl.textContent = `移動完了: ${normalized}`;
+        clearSelection();
+        await refreshTree();
+        const parentPath = normalized.includes('/') ? normalized.slice(0, normalized.lastIndexOf('/')) : '';
+        const node = findFolderNode(treeData, parentPath);
+        const moved = node?.files.find(f => f.path === normalized);
+        if (moved) await openFile(moved, true);
+      } catch (err) {
+        alert(`移動に失敗しました: ${err.message}`);
+      }
+    });
+
+    deleteBtn.addEventListener('click', async () => {
+      if (!selectedFile || !rootDirHandle) return;
+      const ok = confirm(`本当に削除しますか？（元に戻せません）\n\n${selectedFile.path}`);
+      if (!ok) return;
+      try {
+        if (!await ensureRWPermission(rootDirHandle)) return;
+        await selectedFile.parentHandle.removeEntry(selectedFile.name);
+        statusEl.textContent = `削除完了: ${selectedFile.path}`;
+        clearSelection();
+        await refreshTree();
+      } catch (err) {
+        alert(`削除に失敗しました: ${err.message}`);
+      }
+    });
+
+    filterInput.addEventListener('input', renderTree);
+    manualBtn.addEventListener('click', () => manualDialog.showModal());
+    closeManualBtn.addEventListener('click', () => manualDialog.close());
+  </script>
+</body>
+</html>
